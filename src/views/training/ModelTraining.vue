@@ -357,188 +357,194 @@ onMounted(() => {
       
       <!-- 内容区域 -->
       <div class="content-area">
-        <!-- 标题区域 -->
-        <div class="title-area">
-          <div class="title">
-            <img src="/pic/trainingManagement/模型训练-正常.png" alt="模型训练">
-            <span>训练任务创建</span>
-          </div>
-          
-          <!-- 任务导入按钮 -->
-          <div class="task-import-button"
-               @mouseenter="handleMouseEnter('taskImport')"
-               @mouseleave="handleMouseLeave('taskImport')"
-               @mousedown="handleMouseDown('taskImport')"
-               @mouseup="handleMouseUp('taskImport')">
-            <img :src="
-              buttonStates.taskImport === 'normal' ? '/pic/trainingManagement/任务导入-正常.png' : 
-              buttonStates.taskImport === 'hover' ? '/pic/trainingManagement/任务导入-悬浮.png' : 
-              '/pic/trainingManagement/任务导入-点击.png'" alt="任务导入">
-          </div>
-        </div>
-        
-        <!-- 步骤区域 -->
-        <div class="steps-area">
-          <div class="step">
-            <div class="step-icon">
-              <img src="/pic/trainingManagement/1-正常.png" alt="步骤1">
-            </div>
-            <span>算法设置</span>
-            <div class="step-arrow" v-if="currentStep === 1">
-              <img src="/pic/trainingManagement/步骤-箭头.png" alt="箭头">
-            </div>
-            <div class="step-check" v-if="currentStep === 2">
-              <img src="/pic/trainingManagement/步骤-对号.png" alt="对号">
-            </div>
-          </div>
-          
-          <div class="step">
-            <div class="step-icon">
-              <img :src="currentStep === 1 ? '/pic/trainingManagement/2-未激活.png' : '/pic/trainingManagement/2-正常.png'" alt="步骤2">
-            </div>
-            <span>数据集选择</span>
-            <div class="step-arrow" v-if="currentStep === 2">
-              <img src="/pic/trainingManagement/步骤-箭头.png" alt="箭头">
-            </div>
-          </div>
-        </div>
-        
-        <!-- 算法设置步骤 -->
-        <div class="algorithm-setup" v-if="currentStep === 1">
-          <!-- 算法选择区域 -->
-          <div class="algorithm-selection-area">
-            <!-- 算法名称 -->
-            <div class="algorithm-name">
-              <span>算法名称：</span>
-              <select v-model="selectedAlgorithm" @change="handleAlgorithmChange">
-                <option value="" disabled>选择算法</option>
-                <option v-for="algo in algorithmList" :key="algo.id" :value="algo.name">{{ algo.name }}</option>
-              </select>
+        <div class="training-main">
+          <!-- 标题区域 -->
+          <div class="title-area">
+            <div class="title">
+              <img src="/pic/trainingManagement/模型训练-正常.png" alt="模型训练">
+              <span>训练任务创建</span>
             </div>
             
-            <!-- 算法适用场景 -->
-            <div class="algorithm-scene">
-              <span>算法适用场景：</span>
-              <input type="text" v-model="algorithmScene" placeholder="请输入算法适用场景">
+            <!-- 任务导入按钮 -->
+            <div class="task-import-button"
+                @mouseenter="handleMouseEnter('taskImport')"
+                @mouseleave="handleMouseLeave('taskImport')"
+                @mousedown="handleMouseDown('taskImport')"
+                @mouseup="handleMouseUp('taskImport')">
+              <img :src="
+                buttonStates.taskImport === 'normal' ? '/pic/trainingManagement/任务导入-正常.png' : 
+                buttonStates.taskImport === 'hover' ? '/pic/trainingManagement/任务导入-悬浮.png' : 
+                '/pic/trainingManagement/任务导入-点击.png'" alt="任务导入">
             </div>
           </div>
-          
-          <!-- 参数方案选择 -->
-          <div class="param-scheme-selection">
-            <div class="section-title">方案选择：</div>
-            <div class="param-scheme-list">
-              <div class="param-scheme-item" v-for="scheme in paramSchemeList" :key="scheme.id">
-                <div class="param-scheme-header">
-                  <input type="radio" :id="`scheme-${scheme.id}`" name="paramScheme" :value="scheme.id" v-model="selectedParamScheme">
-                  <label :for="`scheme-${scheme.id}`">参数方案{{ scheme.name.slice(-1) }}</label>
-                </div>
-                <div class="param-scheme-desc">{{ scheme.describe }}</div>
-                <div class="param-scheme-detail" @click="viewParamSchemeDetail(scheme.id)">查看详情</div>
+          <!-- 虚线分隔线 -->
+          <div class="divider-line">
+            <img src="/pic/trainingManagement/虚线横向.png" alt="分隔线">
+          </div>
+        </div>
+        <div class="steps-container">
+          <!-- 步骤区域 -->
+          <div class="steps-area">
+            <div class="step">
+              <div class="step-icon">
+                <img src="/pic/trainingManagement/1-正常.png" alt="步骤1">
+              </div>
+              <span>算法设置</span>
+              <div class="step-arrow" v-if="currentStep === 1">
+                <img src="/pic/trainingManagement/步骤-箭头.png" alt="箭头">
+              </div>
+              <div class="step-check" v-if="currentStep === 2">
+                <img src="/pic/trainingManagement/步骤-对号.png" alt="对号">
+              </div>
+            </div>
+            <div class="step-divider">
+              <img src="/pic/trainingManagement/虚线.png" alt="分隔线" style="margin-left: -30px">
+            </div>
+            <div class="step">
+              <div class="step-icon">
+                <img :src="currentStep === 1 ? '/pic/trainingManagement/2-未激活.png' : '/pic/trainingManagement/2-正常.png'" alt="步骤2">
+              </div>
+              <span>数据集选择</span>
+              <div class="step-arrow" v-if="currentStep === 2">
+                <img src="/pic/trainingManagement/步骤-箭头.png" alt="箭头">
               </div>
             </div>
           </div>
-          
-          <!-- 筛选类型 -->
-          <div class="filter-type-selection">
-            <div class="section-title">筛选类型：</div>
-            <div class="filter-type-list">
-              <div class="filter-type-item" v-for="type in filterTypeList" :key="type.id">
-                <input type="checkbox" :id="`type-${type.id}`" :value="type.id" v-model="selectedFilterTypes">
-                <label :for="`type-${type.id}`">筛选类型{{ type.id }}</label>
-              </div>
-            </div>
-          </div>
-          
-          <!-- 权重选择 -->
-          <div class="weight-selection">
-            <!-- 权重筛选区域 -->
-            <div class="weight-filter-area">
-              <!-- 权重创建用户 -->
-              <div class="weight-creator">
-                <span>权重创建用户：</span>
-                <select v-model="weightCreator">
-                  <option value="">全部用户</option>
-                  <option value="用户X">用户X</option>
-                  <option value="用户Y">用户Y</option>
+        
+          <!-- 算法设置步骤 -->
+          <div class="algorithm-setup" v-if="currentStep === 1">
+            <!-- 算法选择区域 -->
+            <div class="algorithm-selection-area">
+              <!-- 算法名称 -->
+              <div class="algorithm-name">
+                <span>算法名称：</span>
+                <select v-model="selectedAlgorithm" @change="handleAlgorithmChange">
+                  <option value="" disabled>选择算法</option>
+                  <option v-for="algo in algorithmList" :key="algo.id" :value="algo.name">{{ algo.name }}</option>
                 </select>
+              </div>
+
+              <!-- 算法适用场景 -->
+              <div class="algorithm-scene">
+                <span>算法适用场景：</span>
+                <input type="text" v-model="algorithmScene" placeholder="请输入算法适用场景">
+              </div>
+            </div>
+            
+            <!-- 参数方案选择 -->
+            <div class="param-scheme-selection">
+              <div class="section-title">方案选择：</div>
+              <div class="param-scheme-list">
+                <div class="param-scheme-item" v-for="scheme in paramSchemeList" :key="scheme.id">
+                  <div class="param-scheme-header">
+                    <input type="radio" :id="`scheme-${scheme.id}`" name="paramScheme" :value="scheme.id" v-model="selectedParamScheme">
+                    <label :for="`scheme-${scheme.id}`">参数方案{{ scheme.name.slice(-1) }}</label>
+                  </div>
+                  <div class="param-scheme-desc">{{ scheme.describe }}</div>
+                  <div class="param-scheme-detail" @click="viewParamSchemeDetail(scheme.id)">查看详情</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 筛选类型 -->
+            <div class="filter-type-selection">
+              <div class="section-title">筛选类型：</div>
+              <div class="filter-type-list">
+                <div class="filter-type-item" v-for="type in filterTypeList" :key="type.id">
+                  <input type="checkbox" :id="`type-${type.id}`" :value="type.id" v-model="selectedFilterTypes">
+                  <label :for="`type-${type.id}`">筛选类型{{ type.id }}</label>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 权重选择 -->
+            <div class="weight-selection">
+              <!-- 权重筛选区域 -->
+              <div class="weight-filter-area">
+                <!-- 权重创建用户 -->
+                <div class="weight-creator">
+                  <span>权重创建用户：</span>
+                  <select v-model="weightCreator">
+                    <option value="">全部用户</option>
+                    <option value="用户X">用户X</option>
+                    <option value="用户Y">用户Y</option>
+                  </select>
+                </div>
+                
+                <!-- 时间排序 -->
+                <div class="time-sort">
+                  <span>时间排序方式：</span>
+                  <select v-model="timeSort">
+                    <option value="时间正序">时间正序</option>
+                    <option value="时间倒序">时间倒序</option>
+                  </select>
+                </div>
               </div>
               
-              <!-- 时间排序 -->
-              <div class="time-sort">
-                <span>时间排序方式：</span>
-                <select v-model="timeSort">
-                  <option value="时间正序">时间正序</option>
-                  <option value="时间倒序">时间倒序</option>
-                </select>
+              <!-- 权重列表 -->
+              <div class="weight-list">
+                <div class="weight-item" v-for="weight in filteredWeightList" :key="weight.id">
+                  <div class="weight-header">
+                    <input type="radio" :id="`weight-${weight.id}`" name="weight" :value="weight.id">
+                    <label :for="`weight-${weight.id}`">权重{{ weight.name.slice(-1) }}</label>
+                  </div>
+                  <div class="weight-info">
+                    <div>权重创建用户：{{ weight.creator }}</div>
+                    <div>创建创建日期：{{ weight.date }}</div>
+                    <div>得分：{{ weight.score }}</div>
+                  </div>
+                </div>
+              </div>  
+            </div>
+          </div>
+        
+          <!-- 数据集选择步骤 -->
+          <div class="dataset-selection" v-if="currentStep === 2">
+            <!-- 数据集选择内容 -->
+            <div class="dataset-content">
+              <div class="dataset-list">
+                <div class="dataset-item" v-for="dataset in datasetList" :key="dataset.id">
+                  <input type="radio" :id="`dataset-${dataset.id}`" name="dataset" :value="dataset.id" v-model="selectedDataset">
+                  <label :for="`dataset-${dataset.id}`">{{ dataset.name }}</label>
+                </div>
               </div>
             </div>
             
-            <!-- 权重列表 -->
-            <div class="weight-list">
-              <div class="weight-item" v-for="weight in filteredWeightList" :key="weight.id">
-                <div class="weight-header">
-                  <input type="radio" :id="`weight-${weight.id}`" name="weight" :value="weight.id">
-                  <label :for="`weight-${weight.id}`">权重{{ weight.name.slice(-1) }}</label>
-                </div>
-                <div class="weight-info">
-                  <div>权重创建用户：{{ weight.creator }}</div>
-                  <div>创建创建日期：{{ weight.date }}</div>
-                  <div>得分：{{ weight.score }}</div>
-                </div>
+            <!-- 按钮区域 -->
+            <div class="button-area">
+              <!-- 上一步按钮 -->
+              <div class="prev-step-button"
+                  @mouseenter="handleMouseEnter('prevStep')"
+                  @mouseleave="handleMouseLeave('prevStep')"
+                  @mousedown="handleMouseDown('prevStep')"
+                  @mouseup="handleMouseUp('prevStep')"
+                  @click="currentStep = 1"
+                  >
+                  上一步
+                  </div>
+              
+              <!-- 开始训练按钮 -->
+              <div class="start-train-button"
+                  @mouseenter="handleMouseEnter('startTrain')"
+                  @mouseleave="handleMouseLeave('startTrain')"
+                  @mousedown="handleMouseDown('startTrain')"
+                  @mouseup="handleMouseUp('startTrain')"
+                  @click="handleStartTrain">
+                开始训练
               </div>
+              
             </div>
           </div>
-          <!-- 下一步按钮 -->
-        <div class="next-step-button"
-             @mouseenter="handleMouseEnter('nextStep')"
-             @mouseleave="handleMouseLeave('nextStep')"
-             @mousedown="handleMouseDown('nextStep')"
-             @mouseup="handleMouseUp('nextStep')"
-             @click="handleNextStep"
-             style="position: fixed; right: 20px; bottom: 20px; background-color: #4a6baf; color: white; padding: 10px 20px; border-radius: 4px; cursor: pointer; transition: background-color 0.3s;">
+        </div>  
+        <!-- 下一步按钮 -->
+        <div class="next-step-button" v-if="currentStep === 1"
+            @mouseenter="handleMouseEnter('nextStep')"
+            @mouseleave="handleMouseLeave('nextStep')"
+            @mousedown="handleMouseDown('nextStep')"
+            @mouseup="handleMouseUp('nextStep')"
+            @click="handleNextStep">
           下一步
         </div>
-        </div>
-        
-        <!-- 数据集选择步骤 -->
-        <div class="dataset-selection" v-if="currentStep === 2">
-          <!-- 数据集选择内容 -->
-          <div class="dataset-content">
-            <div class="dataset-list">
-              <div class="dataset-item" v-for="dataset in datasetList" :key="dataset.id">
-                <input type="radio" :id="`dataset-${dataset.id}`" name="dataset" :value="dataset.id" v-model="selectedDataset">
-                <label :for="`dataset-${dataset.id}`">{{ dataset.name }}</label>
-              </div>
-            </div>
-          </div>
-          
-          <!-- 按钮区域 -->
-          <div class="button-area">
-            <!-- 上一步按钮 -->
-            <div class="prev-step-button"
-                 @mouseenter="handleMouseEnter('prevStep')"
-                 @mouseleave="handleMouseLeave('prevStep')"
-                 @mousedown="handleMouseDown('prevStep')"
-                 @mouseup="handleMouseUp('prevStep')"
-                 @click="currentStep = 1"
-                 style="position: fixed; right: 20px; bottom: 20px; background-color: #4a6baf; color: white; padding: 10px 20px; border-radius: 4px; cursor: pointer; transition: background-color 0.3s;">
-                上一步
-                </div>
-            
-            <!-- 开始训练按钮 -->
-            <div class="start-train-button"
-                 @mouseenter="handleMouseEnter('startTrain')"
-                 @mouseleave="handleMouseLeave('startTrain')"
-                 @mousedown="handleMouseDown('startTrain')"
-                 @mouseup="handleMouseUp('startTrain')"
-                 @click="handleStartTrain">
-              开始训练
-            </div>
-            
-          </div>
-        </div>
-        
-        
       </div>
     </div>
   </div>
@@ -610,6 +616,7 @@ onMounted(() => {
   padding: 20px;
   overflow-y: auto;
   position: relative;
+  height: 100%;
 }
 .top-bar {
   height: 60px;
@@ -687,27 +694,52 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   margin-bottom: 20px;
-  border-left: 2px solid #4a6baf;
   padding-left: 20px;
+  flex: 1;
+  margin-right: 20px;
 }
 
 .step {
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  margin-right: 40px;
+  position: relative;
 }
 
 .step-icon img {
-  width: 30px;
-  height: 30px;
+  width: 100px;
+  height: 100px;
   margin-right: 10px;
 }
 
-.step-arrow img,
+.step span{
+  font-size: 25px;
+  font-weight: bold;
+  margin-left: 20px;
+}
+
+.step-arrow {
+  position: absolute;
+  left: 95px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.step-arrow img {
+  width: 20px;
+  height: 20px;
+}
+
+.step-check {
+  position: absolute;
+  right: 57%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
 .step-check img {
   width: 20px;
   height: 20px;
-  margin-left: 10px;
 }
 
 /* 算法设置步骤样式 */
@@ -716,6 +748,9 @@ onMounted(() => {
   border-radius: 5px;
   padding: 20px;
   margin-bottom: 20px;
+  flex: 4;
+  margin-right: 5%;
+  margin-left: 5%;
 }
 
 .algorithm-selection-area {
@@ -726,7 +761,7 @@ onMounted(() => {
 .algorithm-name,
 .algorithm-scene {
   flex: 1;
-  margin-right: 20px;
+  margin-right: 11%;
 }
 
 .algorithm-name select,
@@ -740,6 +775,7 @@ onMounted(() => {
 .section-title {
   font-weight: bold;
   margin-bottom: 10px;
+  margin-right: 10%;
 }
 
 .param-scheme-list,
@@ -748,6 +784,7 @@ onMounted(() => {
   grid-template-columns: repeat(3, 1fr);
   gap: 15px;
   margin-bottom: 20px;
+  margin-right: 10%;
 }
 
 .param-scheme-item,
@@ -780,11 +817,13 @@ onMounted(() => {
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
   margin-bottom: 20px;
+  margin-right: 10%;
 }
 
 .weight-filter-area {
   display: flex;
   margin-bottom: 15px;
+  margin-right: 10%;
 }
 
 .weight-creator,
@@ -813,6 +852,7 @@ onMounted(() => {
   margin-bottom: 20px;
   position: relative;
   min-height: 400px;
+  flex: 5;
 }
 
 .dataset-content {
@@ -846,28 +886,21 @@ onMounted(() => {
   gap: 20px;
 }
 
-.prev-step-button,
-.start-train-button {
-  cursor: pointer;
-}
-
-.prev-step-button img,
-.start-train-button img {
-  height: 40px;
-}
-
 /* 下一步按钮样式 */
 .next-step-button {
   position: absolute;
-  bottom: 20px;
+  bottom: 5px;
   right: 20px;
   cursor: pointer;
+  margin-right: 5%;
+  margin-bottom: 5%;
 }
 
 .next-step-button img {
   height: 40px;
 }
-
+.next-step-button,
+.prev-step-button,
 .start-train-button {
   background-color: #4a6baf;
   color: white;
@@ -876,8 +909,34 @@ onMounted(() => {
   cursor: pointer;
   transition: background-color 0.3s;
 }
-
+.next-step-button:hover,
+.prev-step-button:hover,
 .start-train-button:hover {
   background-color: #3a5a9f;
+}
+
+.steps-container {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 20px;
+  background-color: white;
+  height: 80%;
+}
+/* 推理演示主体区域 */
+.training-main {
+  background-color: white;
+  border-radius: 5px;
+  padding: 20px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.step-divider{
+  margin-left: -50%;
+}
+
+.divider-line img{
+  width: 100%;
+  margin-bottom: 20px;
+
 }
 </style>
