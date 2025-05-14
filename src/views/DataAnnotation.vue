@@ -1,8 +1,10 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+
+const isEditing = ref(false) // Track editing state
 import { useRouter } from 'vue-router'
 import { ElMessageBox, ElMessage, ElDialog, ElInput, ElTable, ElTableColumn } from 'element-plus'
-import { Edit, View, CopyDocument, Delete, Share, Plus, Download } from '@element-plus/icons-vue'
+import { Edit, View, CopyDocument, Delete, Share, Plus, Download, Upload } from '@element-plus/icons-vue'
 import axios from 'axios'
 import { wsManager } from '../utils/websocket'
 
@@ -30,21 +32,59 @@ const buttonStates = ref({
   dataAnnotation: 'normal'
 })
 
+// 每行操作按钮状态
+const rowButtonStates = ref({})
+
+
+
 // 鼠标事件处理
-const handleMouseEnter = (button) => {
-  buttonStates.value[button] = '悬浮'
+const handleMouseEnter = (button, rowId) => {
+  
+  if (rowId) {
+    if (!rowButtonStates.value[rowId]) {
+      rowButtonStates.value[rowId] = {}
+    }
+    rowButtonStates.value[rowId][button] = '悬浮'
+  } else {
+    buttonStates.value[button] = '悬浮'
+  }
+  // alert(rowButtonStates.value[rowId][button])
 }
 
-const handleMouseLeave = (button) => {
-  buttonStates.value[button] = '正常'
+const handleMouseLeave = (button, rowId) => {
+  if (rowId) {
+    if (!rowButtonStates.value[rowId]) {
+      rowButtonStates.value[rowId] = {}
+    }
+    rowButtonStates.value[rowId][button] = '正常'
+  } else {
+    buttonStates.value[button] = '正常'
+  }
+  // alert(rowButtonStates.value[rowId][button])
 }
 
-const handleMouseDown = (button) => {
-  buttonStates.value[button] = '点击'
+const handleMouseDown = (button, rowId) => {
+  if (rowId) {
+    if (!rowButtonStates.value[rowId]) {
+      rowButtonStates.value[rowId] = {}
+    }
+    rowButtonStates.value[rowId][button] = '点击'
+  } else {
+    buttonStates.value[button] = '点击'
+  }
+  // alert(rowButtonStates.value[rowId][button])
 }
 
-const handleMouseUp = (button) => {
-  buttonStates.value[button] = '悬浮'
+const handleMouseUp = (button, rowId) => {
+  if (rowId) {
+    if (!rowButtonStates.value[rowId]) {
+      rowButtonStates.value[rowId] = {}
+    }
+    rowButtonStates.value[rowId][button] = '悬浮'
+  } else {
+    buttonStates.value[button] = '悬浮'
+  }
+  // alert(rowButtonStates.value[rowId][button])
 }
 
 // 路由
@@ -119,6 +159,17 @@ onMounted(() => {
   setInterval(updateTime, 1000)
   fetchAnnotationTasks()
   initWebSocket()
+  
+  // Initialize button states for all tasks
+  annotationTasks.value.forEach(task => {
+    if (!rowButtonStates.value[task.index]) {
+      rowButtonStates.value[task.index] = {
+        annotate: '正常',
+        delete: '正常',
+        share: '正常'
+      }
+    }
+  })
 })
 // 模拟数据 
 const annotationTasks = ref([
@@ -159,6 +210,17 @@ const annotationTasks = ref([
   }
 ])
 
+// Initialize button states for each task
+annotationTasks.value.forEach(task => {
+  if (!rowButtonStates.value[task.index]) {
+    rowButtonStates.value[task.index] = {
+      annotate: '正常',
+      delete: '正常',
+      share: '正常'
+    }
+  }
+})
+
 // 处理各种操作按钮的点击事件
 const handleEdit = (row) => {
   console.log('编辑', row)
@@ -177,6 +239,7 @@ const handleShare = (row) => {
 }
 
 const showCreateDialog = ref(false)
+const showPackageDialog = ref(false)
 const showDatasetDialog = ref(false)
 const selectedDatasets = ref([])
 const availableDatasets = ref([])
@@ -196,22 +259,27 @@ const handleRefresh = () => {
   console.log('刷新图片预览')
 }
 
-const handleCreate = async () => {
-  showCreateDialog.value = true
-  try {
-    const response = await wsManager.sendMessage({
-      operation: 'get_labeldata',
-      params: [],
-      authToken: 'string'
-    })
-    if (response.status === 1) {
-      availableDatasets.value = response.params
-    }
-  } catch (error) {
-    console.error('获取数据集失败:', error)
-    ElMessage.error('获取数据集失败')
-  }
+const handleDownload = async () => {
+  // 下载图片
+  console.log('下载')
 }
+
+// const handleCreate = async () => {
+//   showCreateDialog.value = true
+//   try {
+//     const response = await wsManager.sendMessage({
+//       operation: 'get_labeldata',
+//       params: [],
+//       authToken: 'string'
+//     })
+//     if (response.status === 1) {
+//       availableDatasets.value = response.params
+//     }
+//   } catch (error) {
+//     console.error('获取数据集失败:', error)
+//     ElMessage.error('获取数据集失败')
+//   }
+// }
 
 const handleMultiSelect = () => {
   console.log('多选功能')
@@ -334,8 +402,14 @@ const handleDeleteTask = (row) => {
       <div class="annotation-content">
         <!-- 操作工具栏 -->
         <div class="action-toolbar">
-          <button class="primary-button" @click="handleCreate">数据导入</button>
-          <button class="annotation-list" @click="showAnnotationList">标注任务列表</button>
+          <!-- <div class="download-button""
+               @mouseenter="handleMouseEnter('download')"
+               @mouseleave="handleMouseLeave('download')"
+               @mousedown="handleMouseDown('download')"
+               @mouseup="handleMouseUp('download')">
+            <img :src="`/pic/dataManagement/-${buttonStates.user}.png`" alt="用户">
+          </div> -->
+          
           <!-- <button class="success-button" @click="handleDownload">导出数据集</button> -->
         </div>
         <!-- 任务表格区 -->
@@ -347,40 +421,41 @@ const handleDeleteTask = (row) => {
 
           <el-table-column prop="status" label="状态" width="150">
             <template #default="{ row }">
-              <el-tag :type="row.status === '已标注' ? 'success' : row.status === '未标注' ? 'warning' : 'info'">
-                {{ row.status }}  
-              </el-tag>
+              <div>
+                <img :src="`/pic/dataAnnotation/${row.status === '已标注' ? '已执行' : row.status === '未标注' ? '未执行' : '执行中'}.png`"/>
+                {{ row.status }} 
+              </div>
             </template>
           </el-table-column>
 
           <el-table-column class="operation_column" label="操作" width="320">
-            <!-- <template #default="{ row }"> -->
+            <template #default="{ row }">
               <!-- <el-button size="small" @click="handleEdit(row)">编辑</el-button> -->
               <div class="operation-normal-button"
                 @click="handleAnnotate(row)"
-                @mouseenter="handleMouseEnter('annotate')"
-                @mouseleave="handleMouseLeave('annotate')"
-                @mousedown="handleMouseDown('annotate')"
-                @mouseup="handleMouseUp('annotate')">
-                <img :src="`/pic/dataAnnotation/标注-${buttonStates.annotate === 'normal' ? '正常' : buttonStates.annotate === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" />
+                @mouseenter="handleMouseEnter('annotate', row.index)"
+                @mouseleave="handleMouseLeave('annotate', row.index)"
+                @mousedown="handleMouseDown('annotate', row.index)"
+                @mouseup="handleMouseUp('annotate', row.index)">
+                <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.index]['annotate'] === '正常' ? '正常' : rowButtonStates[row.index]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" />
               </div>
               <div class="operation-delete-button"
                 @click="handleDelete(row)"
-                @mouseenter="handleMouseEnter('delete')"
-                @mouseleave="handleMouseLeave('delete')"
-                @mousedown="handleMouseDown('delete')"
-                @mouseup="handleMouseUp('delete')">
-                <img :src="`/pic/dataAnnotation/小删除-${buttonStates.delete === 'normal' ? '正常' : buttonStates.delete === '悬浮' ? '悬浮' : '点击'}.png`" alt="删除" />
+                @mouseenter="handleMouseEnter('delete', row.index)"
+                @mouseleave="handleMouseLeave('delete', row.index)"
+                @mousedown="handleMouseDown('delete', row.index)"
+                @mouseup="handleMouseUp('delete', row.index)">
+                <img :src="`/pic/dataAnnotation/小删除-${rowButtonStates[row.index]['delete'] === '正常' ? '正常' : rowButtonStates[row.index]['delete'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="删除" />
               </div>
               <div class="operation-share-button"
                 @click="handleShare(row)"
-                @mouseenter="handleMouseEnter('share')"
-                @mouseleave="handleMouseLeave('share')"
-                @mousedown="handleMouseDown('share')"
-                @mouseup="handleMouseUp('share')">
-                <img :src="`/pic/dataAnnotation/分享-${buttonStates.share === 'normal' ? '正常' : buttonStates.share === '悬浮' ? '悬浮' : '点击'}.png`" alt="分享" />
+                @mouseenter="handleMouseEnter('share', row.index)"
+                @mouseleave="handleMouseLeave('share', row.index)"
+                @mousedown="handleMouseDown('share', row.index)"
+                @mouseup="handleMouseUp('share', row.index)">
+                <img :src="`/pic/dataAnnotation/分享-${rowButtonStates[row.index]['share'] === '正常' ? '正常' : rowButtonStates[row.index]['share'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="分享" />
               </div>
-            <!-- </template> -->
+            </template>
           </el-table-column>
         </el-table>
 
@@ -484,32 +559,7 @@ const handleDeleteTask = (row) => {
           </div>
         </el-dialog>
         
-        <el-dialog v-model="listDialogVisible" title="标注任务列表" width="70%">
-          <div class="task-list-container">
-            <div class="task-list-header">
-              <el-button type="primary" @click="handleCreate">新建</el-button>
-            </div>
-            <el-table :data="taskList" style="width: 100%" border>
-              <el-table-column prop="id" label="序号" width="80" />
-              <el-table-column prop="name" label="标注任务" width="180" />
-              <el-table-column prop="description" label="描述" />
-              <el-table-column prop="status" label="状态" width="120">
-                <template #default="{ row }">
-                  <el-tag :type="row.status === '已完成' ? 'success' : row.status === '执行中' ? 'warning' : 'info'">
-                    {{ row.status }}
-                  </el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="240">
-                <template #default="{ row }">
-                  <el-button size="small" @click="handleAnnotateTask(row)">标注</el-button>
-                  <el-button size="small" @click="handleExportTask(row)">导出</el-button>
-                  <el-button size="small" type="danger" @click="handleDeleteTask(row)">删除</el-button>
-                </template>
-              </el-table-column>
-            </el-table>
-          </div>
-        </el-dialog>
+        
 
       </div>
     </div>
@@ -698,11 +748,16 @@ const handleDeleteTask = (row) => {
 .operation-normal-button,
 .operation-delete-button,
 .operation-share-button {
-  width: 30px;
+  width: 70px;
+  display: inline-block;
 }
-.operation_column div img {
-  width: 30px;
-  height: auto;
+
+
+.operation_column {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 50px !important;
 }
 
 </style>

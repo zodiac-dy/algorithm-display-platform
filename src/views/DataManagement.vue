@@ -499,6 +499,32 @@ const handleMouseUp = (button) => {
       </div>
     </div>
     
+    <el-dialog v-model="listDialogVisible" title="标注任务列表" width="70%">
+          <div class="task-list-container">
+            <div class="task-list-header">
+              <el-button type="primary" @click="handleCreate">新建</el-button>
+            </div>
+            <el-table :data="taskList" style="width: 100%" border>
+              <el-table-column prop="id" label="序号" width="80" />
+              <el-table-column prop="name" label="标注任务" width="180" />
+              <el-table-column prop="description" label="描述" />
+              <el-table-column prop="status" label="状态" width="120">
+                <template #default="{ row }">
+                  <el-tag :type="row.status === '已完成' ? 'success' : row.status === '执行中' ? 'warning' : 'info'">
+                    {{ row.status }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="240">
+                <template #default="{ row }">
+                  <el-button size="small" @click="handleAnnotateTask(row)">标注</el-button>
+                  <el-button size="small" @click="handleExportTask(row)">导出</el-button>
+                  <el-button size="small" type="danger" @click="handleDeleteTask(row)">删除</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+        </el-dialog>
     <!-- 数据集详情弹窗 -->
     <div v-if="detailDialogVisible" class="detail-dialog">
       <div class="detail-dialog-header">

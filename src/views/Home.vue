@@ -557,6 +557,7 @@ onMounted(() => {
   align-items: center;
   gap: 3%;
   width: 50%;
+  margin-left: 3%;
 }
 
 .logo-img {
@@ -609,7 +610,7 @@ onMounted(() => {
 
 .main-button {
   cursor: pointer;
-  transform: scale(1.275); /* 放大1.5倍 */
+  transform: scale(1.2); /* 放大1.5倍 */
   transition: transform 0.2s ease;
 }
 
