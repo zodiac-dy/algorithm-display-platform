@@ -397,7 +397,9 @@ onMounted(() => {
                 <img src="/pic/trainingManagement/步骤-对号.png" alt="对号">
               </div>
             </div>
-            
+            <div class="step-divider">
+              <img src="/pic/trainingManagement/虚线.png" alt="分隔线" style="margin-left: -30px">
+            </div>
             <div class="step">
               <div class="step-icon">
                 <img :src="currentStep === 1 ? '/pic/trainingManagement/2-未激活.png' : '/pic/trainingManagement/2-正常.png'" alt="步骤2">
@@ -693,25 +695,50 @@ onMounted(() => {
   margin-bottom: 20px;
   padding-left: 20px;
   flex: 1;
+  margin-right: 20px;
 }
 
 .step {
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  margin-right: 40px;
+  position: relative;
 }
 
 .step-icon img {
-  width: 30px;
-  height: 30px;
+  width: 100px;
+  height: 100px;
   margin-right: 10px;
 }
 
-.step-arrow img,
+.step span{
+  font-size: 25px;
+  font-weight: bold;
+  margin-left: 20px;
+}
+
+.step-arrow {
+  position: absolute;
+  left: 95px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.step-arrow img {
+  width: 20px;
+  height: 20px;
+}
+
+.step-check {
+  position: absolute;
+  right: 78%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
 .step-check img {
   width: 20px;
   height: 20px;
-  margin-left: 10px;
 }
 
 /* 算法设置步骤样式 */
@@ -720,6 +747,7 @@ onMounted(() => {
   border-radius: 5px;
   padding: 20px;
   margin-bottom: 20px;
+  flex: 5;
 }
 
 .algorithm-selection-area {
@@ -889,5 +917,15 @@ onMounted(() => {
   border-radius: 5px;
   padding: 20px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.step-divider{
+  margin-left: -50%;
+}
+
+.divider-line img{
+  width: 100%;
+  margin-bottom: 20px;
+
 }
 </style>
