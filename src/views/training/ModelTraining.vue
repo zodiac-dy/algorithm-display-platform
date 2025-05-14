@@ -326,9 +326,6 @@ onMounted(() => {
 
 <template>
   <div class="model-training-container">
-    
-    
-    
     <!-- 主内容区域 -->
     <div class="main-content">
             <!-- 顶部栏 -->

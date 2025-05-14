@@ -45,8 +45,36 @@ const buttonStates = ref({
   user: '正常',
   dataImport: '正常',
   dataManage: 'normal',
-  dataAnnotation: 'normal'
+  dataAnnotation: '正常'
 })
+
+const showAnnotationList = () => {
+  listDialogVisible.value = true
+}
+
+const listDialogVisible = ref(false)
+
+const taskList = ref([
+  {
+    id: 1,
+    name: '标注任务1',
+    description: '这是第一个标注任务的描述',
+    status: '未执行'
+  },
+  {
+    id: 2,
+    name: '标注任务2',
+    description: '这是第二个标注任务的描述',
+    status: '执行中'
+  },
+  {
+    id: 3,
+    name: '标注任务3',
+    description: '这是第三个标注任务的描述',
+    status: '已完成'
+  }
+])
+
 
 // 获取当前时间
 const currentTime = ref('')
@@ -335,7 +363,7 @@ const handleMouseUp = (button) => {
   <div class="data-management">
     <!-- 左侧边栏 -->
     <div class="sidebar">
-      <div class="logo">
+      <!-- <div class="logo">
         <img src="/pic/dataManagement/logo-菜单左上方位置.png" alt="Logo">
       </div>
       <div class="nav-buttons">
@@ -353,8 +381,8 @@ const handleMouseUp = (button) => {
              @mousedown="handleMouseDown('dataAnnotation')"
              @mouseup="handleMouseUp('dataAnnotation'); goToDataAnnotation()">
           <img :src="`/pic/dataManagement/数据标注-${buttonStates.dataAnnotation === 'normal' ? '正常' : '悬浮'}.png`" alt="数据标注">
-        </div>
-      </div>
+        </div> -->
+      <!-- </div> -->
     </div>
 
     <!-- 主要内容区域 -->
@@ -382,52 +410,68 @@ const handleMouseUp = (button) => {
           <span class="username">用户：XXXX</span>
         </div>
       </div>
-
-      <!-- 数据集管理区域 -->
-      <div class="dataset-management">
-        <!-- 数据导入按钮 -->
-        <div class="data-import-button"
-             @mouseenter="handleMouseEnter('dataImport')"
-             @mouseleave="handleMouseLeave('dataImport')"
-             @mousedown="handleMouseDown('dataImport')"
-             @mouseup="handleMouseUp('dataImport')"
-             @click="openFileSelector">
-          <img :src="`/pic/dataManagement/数据导入-${buttonStates.dataImport}.png`" alt="数据导入">
-        </div>
-
-        <!-- 状态图标说明 -->
-        <div class="status-legend">
-          <div class="legend-item">
-            <img src="/pic/dataManagement/未处理.png" alt="未处理">
-            <span>未处理</span>
-          </div>
-          <div class="legend-item">
-            <img src="/pic/dataManagement/已格式化.png" alt="已格式化">
-            <span>已格式化</span>
-          </div>
-          <div class="legend-item">
-            <img src="/pic/dataManagement/已完成筛选.png" alt="已完成筛选">
-            <span>已完成筛选</span>
-          </div>
-        </div>
-
-        <!-- 数据集列表 -->
-        <div class="dataset-list">
-          <div v-for="dataset in datasets" :key="dataset.datasetId" class="dataset-card"
-               @contextmenu="showContextMenu($event, dataset)">
-            <div class="dataset-image">
-              <img src="/pic/dataManagement/数据集.png" alt="数据集">
-              <img :src="getStatusIcon(dataset.status)" alt="状态" class="status-icon">
+      <div class="content-area">
+        <!-- 数据集管理区域 -->
+        <div class="dataset-management">
+          <div class="title-area">
+            <!-- 数据导入按钮 -->
+            <div class="data-import-button"
+                @mouseenter="handleMouseEnter('dataImport')"
+                @mouseleave="handleMouseLeave('dataImport')"
+                @mousedown="handleMouseDown('dataImport')"
+                @mouseup="handleMouseUp('dataImport')"
+                @click="openFileSelector">
+              <img :src="`/pic/dataManagement/数据导入-${buttonStates.dataImport}.png`" alt="数据导入">
             </div>
-            <div class="dataset-info">
-              <div class="dataset-name">{{ dataset.name }}</div>
-              <div class="progress-bar">
-                <div class="progress" :style="{ width: dataset.progress + '%' }"></div>
+            <!-- 标注任务列表按钮 -->
+            <div class="data-import-button"
+                @mouseenter="handleMouseEnter('dataAnnotation')"
+                @mouseleave="handleMouseLeave('dataAnnotation')"
+                @mousedown="handleMouseDown('dataAnnotation')"
+                @mouseup="handleMouseUp('dataAnnotation')"
+                @click="showAnnotationList">
+              <img :src="`/pic/dataManagement/数据导入-${buttonStates.dataAnnotation}.png`" alt="标注任务列表">
+            </div>
+            <!-- 状态图标说明 -->
+            <div class="status-legend">
+              <div class="legend-item">
+                <img src="/pic/dataManagement/未处理.png" alt="未处理">
+                <span>未处理</span>
               </div>
-              <div class="progress-text">{{ dataset.progress }}%</div>
+              <div class="legend-item">
+                <img src="/pic/dataManagement/已格式化.png" alt="已格式化">
+                <span>已格式化</span>
+              </div>
+              <div class="legend-item">
+                <img src="/pic/dataManagement/已完成筛选.png" alt="已完成筛选">
+                <span>已完成筛选</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 虚线分隔线 -->
+          <div class="divider-line">
+            <img src="/pic/trainingManagement/虚线横向.png" alt="分隔线">
+          </div>
+          <!-- 数据集列表 -->
+          <div class="dataset-list">
+            <div v-for="dataset in datasets" :key="dataset.datasetId" class="dataset-card"
+                @contextmenu="showContextMenu($event, dataset)">
+              <div class="dataset-image">
+                <img src="/pic/dataManagement/数据集.png" alt="数据集">
+                <img :src="getStatusIcon(dataset.status)" alt="状态" class="status-icon">
+              </div>
+              <div class="dataset-info">
+                <div class="dataset-name">{{ dataset.name }}</div>
+                <div class="progress-bar">
+                  <div class="progress" :style="{ width: dataset.progress + '%' }"></div>
+                </div>
+                <div class="progress-text">{{ dataset.progress }}%</div>
+              </div>
             </div>
           </div>
         </div>
+      
       </div>
     </div>
   </div>
@@ -501,7 +545,7 @@ const handleMouseUp = (button) => {
     
     <el-dialog v-model="listDialogVisible" title="标注任务列表" width="70%">
           <div class="task-list-container">
-            <div class="task-list-header">
+            <div class="task-list-header" style="display: flex; justify-content: flex-start;">
               <el-button type="primary" @click="handleCreate">新建</el-button>
             </div>
             <el-table :data="taskList" style="width: 100%" border>
@@ -623,37 +667,45 @@ const handleMouseUp = (button) => {
 }
 
 .dataset-management {
+  background-color: white;
+  border-radius: 5px;
   padding: 20px;
-  flex: 1;
-  overflow-y: auto;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  height: 95%;
 }
 
 .data-import-button {
   margin-bottom: 20px;
   cursor: pointer;
+  width: 150px;
+  height: 40px;
+  margin-right: 20px;
 }
 
 .status-legend {
   display: flex;
   margin-bottom: 20px;
-  gap: 20px;
+  gap: 25px;
+  width: 380px;
+  margin-left: 60%;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 10px;
 }
 
 .legend-item img {
-  width: 20px;
-  height: 20px;
+  width: 30px;
+  height: 25px;
 }
 
 .dataset-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 20px;
+  height: 80%;
 }
 
 .dataset-card {
@@ -976,4 +1028,36 @@ const handleMouseUp = (button) => {
   height: 120px;
   object-fit: cover;
 }
+
+/* 内容区域样式 */
+.content-area {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  position: relative;
+  height: 100%;
+}
+
+.step-divider{
+  margin-left: -50%;
+}
+
+.divider-line img{
+  width: 100%;
+  margin-bottom: 20px;
+
+}
+
+.title-area {
+  display: flex;
+  /* justify-content: space-between; */
+  align-items: center;
+}
+
+.task-list-header {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 10px;
+}
+
 </style>
