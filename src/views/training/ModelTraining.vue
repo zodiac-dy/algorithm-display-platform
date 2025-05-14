@@ -732,7 +732,7 @@ onMounted(() => {
 
 .step-check {
   position: absolute;
-  right: 78%;
+  right: 57%;
   top: 50%;
   transform: translateY(-50%);
 }
