@@ -423,7 +423,7 @@ onMounted(() => {
                   <option v-for="algo in algorithmList" :key="algo.id" :value="algo.name">{{ algo.name }}</option>
                 </select>
               </div>
-              
+
               <!-- 算法适用场景 -->
               <div class="algorithm-scene">
                 <span>算法适用场景：</span>
@@ -494,17 +494,8 @@ onMounted(() => {
                     <div>得分：{{ weight.score }}</div>
                   </div>
                 </div>
-              </div>
+              </div>  
             </div>
-            <!-- 下一步按钮 -->
-          <div class="next-step-button"
-              @mouseenter="handleMouseEnter('nextStep')"
-              @mouseleave="handleMouseLeave('nextStep')"
-              @mousedown="handleMouseDown('nextStep')"
-              @mouseup="handleMouseUp('nextStep')"
-              @click="handleNextStep">
-            下一步
-          </div>
           </div>
         
           <!-- 数据集选择步骤 -->
@@ -545,6 +536,15 @@ onMounted(() => {
             </div>
           </div>
         </div>  
+        <!-- 下一步按钮 -->
+        <div class="next-step-button" v-if="currentStep === 1"
+            @mouseenter="handleMouseEnter('nextStep')"
+            @mouseleave="handleMouseLeave('nextStep')"
+            @mousedown="handleMouseDown('nextStep')"
+            @mouseup="handleMouseUp('nextStep')"
+            @click="handleNextStep">
+          下一步
+        </div>
       </div>
     </div>
   </div>
@@ -616,6 +616,7 @@ onMounted(() => {
   padding: 20px;
   overflow-y: auto;
   position: relative;
+  height: 100%;
 }
 .top-bar {
   height: 60px;
@@ -747,7 +748,9 @@ onMounted(() => {
   border-radius: 5px;
   padding: 20px;
   margin-bottom: 20px;
-  flex: 5;
+  flex: 4;
+  margin-right: 5%;
+  margin-left: 5%;
 }
 
 .algorithm-selection-area {
@@ -758,7 +761,7 @@ onMounted(() => {
 .algorithm-name,
 .algorithm-scene {
   flex: 1;
-  margin-right: 20px;
+  margin-right: 11%;
 }
 
 .algorithm-name select,
@@ -772,6 +775,7 @@ onMounted(() => {
 .section-title {
   font-weight: bold;
   margin-bottom: 10px;
+  margin-right: 10%;
 }
 
 .param-scheme-list,
@@ -780,6 +784,7 @@ onMounted(() => {
   grid-template-columns: repeat(3, 1fr);
   gap: 15px;
   margin-bottom: 20px;
+  margin-right: 10%;
 }
 
 .param-scheme-item,
@@ -812,11 +817,13 @@ onMounted(() => {
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
   margin-bottom: 20px;
+  margin-right: 10%;
 }
 
 .weight-filter-area {
   display: flex;
   margin-bottom: 15px;
+  margin-right: 10%;
 }
 
 .weight-creator,
@@ -845,6 +852,7 @@ onMounted(() => {
   margin-bottom: 20px;
   position: relative;
   min-height: 400px;
+  flex: 5;
 }
 
 .dataset-content {
@@ -881,9 +889,11 @@ onMounted(() => {
 /* 下一步按钮样式 */
 .next-step-button {
   position: absolute;
-  bottom: 20px;
+  bottom: 5px;
   right: 20px;
   cursor: pointer;
+  margin-right: 5%;
+  margin-bottom: 5%;
 }
 
 .next-step-button img {
@@ -910,6 +920,7 @@ onMounted(() => {
   gap: 20px;
   margin-bottom: 20px;
   background-color: white;
+  height: 80%;
 }
 /* 推理演示主体区域 */
 .training-main {
