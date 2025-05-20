@@ -69,7 +69,7 @@ const handleMouseUp = async (button) => {
     return
   }
 
-  try {
+  try { 
     // 构建跳转请求
     const requestData = {
       requestID: Date.now().toString(), 
@@ -84,12 +84,12 @@ const handleMouseUp = async (button) => {
     // 发送跳转请求
     // const response = await wsManager.sendMessage(requestData)
     const response = {
-    requestID:Date.now().toString(),
-    operation:"user_jump",
-    uid:localStorage.getItem('username') || '',
-    params:{ destination },
-    status: 1
-}
+      requestID:Date.now().toString(),
+      operation:"user_jump",
+      uid:localStorage.getItem('username') || '',
+      params:{ destination },
+      status: 1
+    }
     console.log("response", response)
     console.log("1", 2)
     // 根据返回状态处理跳转

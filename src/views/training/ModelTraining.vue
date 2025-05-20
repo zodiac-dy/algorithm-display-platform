@@ -1,7 +1,8 @@
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted , onBeforeUnmount} from 'vue'
 import { useRouter } from 'vue-router'
 import { computed } from 'vue'
+import { wsManager } from '../../utils/websocket'
 // 路由
 const router = useRouter()
 
@@ -97,18 +98,23 @@ const timeSort = ref('时间倒序')
 // 获取算法列表
 const getAlgorithmList = async () => {
   try {
-    // 模拟API请求
-    // 实际项目中应该使用axios等工具发送请求
-    // const response = await axios.post('/api', {
-    //   operation: 'get_algorithmlist'
-    // })
+    if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+      await wsManager.connect()
+    }
     
-    // 模拟数据
-    algorithmList.value = [
-      { id: 1, name: '算法A', describe: '算法A的描述' },
-      { id: 2, name: '算法B', describe: '算法B的描述' },
-      { id: 3, name: '算法C', describe: '算法C的描述' }
-    ]
+    wsManager.ws.send(JSON.stringify({
+      operation: 'get_algorithmlist'
+    }))
+    
+    const messageHandler = (event) => {
+      const response = JSON.parse(event.data)
+      if (response.operation === 'get_algorithmlist' && !response.isNull) {
+        algorithmList.value = response.algorithmList
+        wsManager.ws.removeEventListener('message', messageHandler)
+      }
+    }
+    
+    wsManager.ws.addEventListener('message', messageHandler)
   } catch (error) {
     console.error('获取算法列表失败:', error)
   }
@@ -313,6 +319,69 @@ const filteredWeightList = computed(() => {
   return result
 })
 
+// WebSocket连接状态
+const wsConnected = ref(false)
+
+// 初始化WebSocket连接
+const initWebSocket = async () => {
+  try {
+    if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+      await wsManager.connect()
+    }
+    wsConnected.value = true
+  } catch (error) {
+    console.error('WebSocket连接失败:', error)
+  }
+}
+onMounted(() => {
+  // document.addEventListener('click', handleDocumentClick)
+  initWebSocket()
+  
+  // 添加WebSocket消息监听
+  const messageHandler = (event) => {
+    const response = JSON.parse(event.data)
+    if (response.operation === 'dataheartbeat') {
+      // 转换数据格式
+      datasets.value = response.params.map(item => ({
+        datasetId: item.id,
+        name: item.id,
+        status: item.status,
+        progress: item.progress,
+        lastModified: item.last_modified,
+        size: item.size,
+        attribute: item.attribute
+      }))
+      
+      // 检查当前数据集ID是否匹配
+      if (currentDataset.value && filterDialogVisible.value) {
+        const matchedDataset = response.params.find(item => item.id === currentDataset.value.datasetId)
+        if (matchedDataset && matchedDataset.status === 'autofiltering') {
+          autoFilterProgress.value = matchedDataset.progress
+        }
+      }
+    }
+  }
+  
+  wsManager.ws.addEventListener('message', messageHandler)
+  
+  // 保存handler引用以便卸载时移除
+  window._currentMessageHandler = messageHandler
+})
+
+onBeforeUnmount(() => {
+  // document.removeEventListener('click', handleDocumentClick)
+  // 移除WebSocket消息监听
+  if (wsManager.ws && window._currentMessageHandler) {
+    wsManager.ws.removeEventListener('message', window._currentMessageHandler)
+    delete window._currentMessageHandler
+  }
+})
+// // 在setup函数中添加
+// const handleDocumentClick = (event) => {
+//   if (contextMenuVisible.value && !event.target.closest('.context-menu')) {
+//     contextMenuVisible.value = false
+//   }
+// }
 // 页面加载时获取算法列表
 onMounted(() => {
   updateTime()
@@ -321,6 +390,7 @@ onMounted(() => {
   
   // 获取算法列表
   getAlgorithmList()
+  
 })
 </script>
 
@@ -424,7 +494,7 @@ onMounted(() => {
               <!-- 算法适用场景 -->
               <div class="algorithm-scene">
                 <span>算法适用场景：</span>
-                <input type="text" v-model="algorithmScene" placeholder="请输入算法适用场景">
+                <input type="text" v-model="algorithmScene" placeholder="请输入算法适用场景" readonly>
               </div>
             </div>
             

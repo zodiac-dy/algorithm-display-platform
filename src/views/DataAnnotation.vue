@@ -132,6 +132,7 @@ const statusLabels = {
 
 // 获取标注任务列表
 const fetchAnnotationTasks = async () => {
+  alert(1)
   try {
     const response = await wsManager.sendMessage({
       operation: 'get_labellist',
@@ -142,9 +143,11 @@ const fetchAnnotationTasks = async () => {
     if (response.status === 1) {
       annotationTasks.value = response.params.map(task => ({
         id: task.id || Math.random().toString(36).substr(2, 9),
+        source: '标注来源',
         name: task.name,
         description: task.desc,
-        status: task.labelstatus
+        status: task.labelstatus === 'unlabeled' ? '未标注' : 
+               task.labelstatus === 'labeling' ? '标注中' : '已标注'
       }))
     }
   } catch (error) {
@@ -418,7 +421,6 @@ const handleDeleteTask = (row) => {
           <el-table-column prop="source" label="标注进程来源" width="180" />
           <el-table-column prop="name" label="标注进程名称" width="180" />
           <el-table-column prop="description" label="描述" min-width="300" />
-
           <el-table-column prop="status" label="状态" width="150">
             <template #default="{ row }">
               <div>
@@ -454,7 +456,7 @@ const handleDeleteTask = (row) => {
                 @mousedown="handleMouseDown('share', row.index)"
                 @mouseup="handleMouseUp('share', row.index)">
                 <img :src="`/pic/dataAnnotation/分享-${rowButtonStates[row.index]['share'] === '正常' ? '正常' : rowButtonStates[row.index]['share'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="分享" />
-              </div>
+            </div>
             </template>
           </el-table-column>
         </el-table>

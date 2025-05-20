@@ -87,6 +87,7 @@ class WebSocketManager {
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.messageCallbacks.set(requestID, resolve)
         this.ws.send(JSON.stringify(message))
+        // alert("send")
       } else {
         this.messageQueue.push({ message, resolve, reject })
         if (!this.ws || this.ws.readyState === WebSocket.CLOSED) {
