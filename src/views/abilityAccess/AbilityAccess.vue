@@ -210,7 +210,7 @@ const filteredWeightList = computed(() => {
   <div class="data-management">
     <!-- 左侧边栏 -->
     <div class="sidebar">
-      <div class="logo">
+      <!-- <div class="logo">
         <img src="/pic/dataManagement/logo-菜单左上方位置.png" alt="Logo">
       </div>
       <div class="nav-buttons">
@@ -229,7 +229,7 @@ const filteredWeightList = computed(() => {
              @mouseup="handleMouseUp('dataAnnotation'); goToDataAnnotation()">
           <img :src="`/pic/dataManagement/数据标注-${buttonStates.dataAnnotation === 'normal' ? '正常' : '悬浮'}.png`" alt="数据标注">
         </div>
-      </div>
+      </div> -->
     </div>
 
     <!-- 主要内容区域 -->
@@ -257,47 +257,86 @@ const filteredWeightList = computed(() => {
           <span class="username">用户：XXXX</span>
         </div>
       </div>
-      <!-- 在此处添加 -->
-      <!-- 权重选择 -->
-      <div class="weight-selection">
-        <!-- 权重筛选区域 -->
-        <div class="weight-filter-area">
-          <!-- 权重创建用户 -->
-          <div class="weight-creator">
-            <span>权重创建用户：</span>
-            <select v-model="weightCreator">
-              <option value="">全部用户</option>
-              <option value="用户X">用户X</option>
-              <option value="用户Y">用户Y</option>
-            </select>
+      <div class="content-area">
+        <!-- 在此处添加 -->
+        <!-- 权重选择 -->
+        <div class="weight-selection">
+          <div class="title-area">
+            <div class="title">
+              <img src="/pic/trainingManagement/模型训练-正常.png" alt="模型训练">
+              <span>能力评估创建</span>
+            </div>
+          </div>
+          <!-- 虚线分隔线 -->
+          <div class="divider-line">
+            <img src="/pic/trainingManagement/虚线横向.png" alt="分隔线">
+          </div>
+
+          <div class="algorithm-selection-area">
+              <!-- 算法名称 -->
+              <div class="algorithm-name">
+                <span>算法名称：</span>
+                <select v-model="selectedAlgorithm" @change="handleAlgorithmChange">
+                  <option value="" disabled>选择算法</option>
+                  <option v-for="algo in algorithmList" :key="algo.id" :value="algo.name">{{ algo.name }}</option>
+                </select>
+              </div>
+
+              <!-- 算法适用场景 -->
+              <div class="algorithm-scene">
+                <span>算法适用场景：</span>
+                <input type="text" v-model="algorithmScene" placeholder="请输入算法适用场景" readonly>
+              </div>
+          </div>
+            
+          <!-- 筛选类型 -->
+          <div class="filter-type-selection">
+            <div class="section-title">筛选类型：</div>
+            <div class="filter-type-list">
+              <div class="filter-type-item" v-for="type in filterTypeList" :key="type.id">
+                <input type="checkbox" :id="`type-${type.id}`" :value="type.id" v-model="selectedFilterTypes">
+                <label :for="`type-${type.id}`">筛选类型{{ type.id }}</label>
+              </div>
+            </div>
+          </div>
+          <!-- 权重筛选区域 -->
+          <div class="weight-filter-area">
+            <!-- 权重创建用户 -->
+            <div class="weight-creator">
+              <span>权重创建用户：</span>
+              <select v-model="weightCreator">
+                <option value="">全部用户</option>
+                <option value="用户X">用户X</option>
+                <option value="用户Y">用户Y</option>
+              </select>
+            </div>
+            
+            <!-- 时间排序 -->
+            <div class="time-sort">
+              <span>时间排序方式：</span>
+              <select v-model="timeSort">
+                <option value="时间正序">时间正序</option>
+                <option value="时间倒序">时间倒序</option>
+              </select>
+            </div>
           </div>
           
-          <!-- 时间排序 -->
-          <div class="time-sort">
-            <span>时间排序方式：</span>
-            <select v-model="timeSort">
-              <option value="时间正序">时间正序</option>
-              <option value="时间倒序">时间倒序</option>
-            </select>
-          </div>
-        </div>
-        
-        <!-- 权重列表 -->
-        <div class="weight-list">
-          <div class="weight-item" v-for="weight in filteredWeightList" :key="weight.id">
-            <div class="weight-header">
-              <input type="radio" :id="`weight-${weight.id}`" name="weight" :value="weight.id">
-              <label :for="`weight-${weight.id}`">权重{{ weight.name.slice(-1) }}</label>
-            </div>
-            <div class="weight-info">
-              <div>权重创建用户：{{ weight.creator }}</div>
-              <div>创建创建日期：{{ weight.date }}</div>
-              <div>得分：{{ weight.score }}</div>
+          <!-- 权重列表 -->
+          <div class="weight-list">
+            <div class="weight-item" v-for="weight in filteredWeightList" :key="weight.id">
+              <div class="weight-header">
+                <input type="radio" :id="`weight-${weight.id}`" name="weight" :value="weight.id">
+                <label :for="`weight-${weight.id}`">权重{{ weight.name.slice(-1) }}</label>
+              </div>
+              <div class="weight-info">
+                <div>权重创建用户：{{ weight.creator }}</div>
+                <div>创建创建日期：{{ weight.date }}</div>
+                <div>得分：{{ weight.score }}</div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-      
       <!-- 开始评估按钮 -->
       <div class="start-evaluate-button"
            @mouseenter="handleMouseEnter('startEvaluate')"
@@ -321,7 +360,7 @@ const filteredWeightList = computed(() => {
 }
 
 .sidebar {
-  width: 80px;
+  width: 0px;
   background-color: #4a6baf;
   display: flex;
   flex-direction: column;
@@ -796,5 +835,84 @@ const filteredWeightList = computed(() => {
 .weight-info {
   font-size: 14px;
   color: #666;
+}
+
+/* 内容区域样式 */
+.content-area {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  position: relative;
+  height: 100%;
+}
+
+.step-divider{
+  margin-left: -50%;
+}
+
+.divider-line img{
+  width: 100%;
+  margin-bottom: 20px;
+
+}
+
+.title-area {
+  display: flex;
+  /* justify-content: space-between; */
+  align-items: center;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+}
+
+.title img {
+  width: 30px;
+  height: 30px;
+  margin-right: 10px;
+}
+
+.title span {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.weight-selection {
+  background-color: white;
+  border-radius: 5px;
+  padding: 20px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  height: 95%;
+}
+
+/* 算法设置步骤样式 */
+.algorithm-setup {
+  background-color: white;
+  border-radius: 5px;
+  padding: 20px;
+  margin-bottom: 20px;
+  flex: 4;
+  margin-right: 5%;
+  margin-left: 5%;
+}
+
+.algorithm-selection-area {
+  display: flex;
+  margin-bottom: 20px;
+}
+
+.algorithm-name,
+.algorithm-scene {
+  flex: 1;
+  margin-right: 11%;
+}
+
+.algorithm-name select,
+.algorithm-scene input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
 }
 </style>

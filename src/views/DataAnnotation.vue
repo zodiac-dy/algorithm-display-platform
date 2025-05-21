@@ -213,16 +213,6 @@ const annotationTasks = ref([
   }
 ])
 
-// Initialize button states for each task
-annotationTasks.value.forEach(task => {
-  if (!rowButtonStates.value[task.index]) {
-    rowButtonStates.value[task.index] = {
-      annotate: '正常',
-      delete: '正常',
-      share: '正常'
-    }
-  }
-})
 
 // 处理各种操作按钮的点击事件
 const handleEdit = (row) => {

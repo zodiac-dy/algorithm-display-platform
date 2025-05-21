@@ -55,6 +55,9 @@ const uploadDataset = async () => {
     ElMessage.warning('请先选择文件');
     return;
   }
+  console.log(uploadFiles.url)
+  console.log("---")
+  console.log(uploadFiles)
 
   // 直接使用上传的文件对象
   const fileObjects = uploadFiles.value;
@@ -192,14 +195,26 @@ const formatFileSize = (bytes) => {
 
 const handleFileSelect = (event) => {
   const files = Array.from(event.target.files)
-  selectedFiles.value = files.map(file => ({
+  
+  // 过滤不符合命名规范的文件
+  const validFiles = files.filter(file => {
+    const fileName = file.name.split('.').slice(0, -1).join('.')
+    const isValid = /^[\w\u4e00-\u9fa5]+$/.test(fileName)
+    if (!isValid) {
+      ElMessage.warning(`文件"${file.name}"命名不规范，仅允许数字、字母、中文和下划线`)
+    }
+    return isValid
+  })
+  
+  selectedFiles.value = validFiles.map(file => ({
     file,
     name: file.name,
     size: file.size,
     type: file.type,
     url: URL.createObjectURL(file)
   }))
-  uploadFiles.value = files
+  uploadFiles.value = validFiles
+  console.log(selectedFiles[0].url)
 }
 
 const updateProgress = () => {
@@ -310,13 +325,24 @@ const selectedDataPackages = ref([])
 
 const handleCreate = async () => {
   try {
-    const response = await wsManager.sendMessage({
+    const requestData = {
       requestID: Date.now().toString(),
       operation: 'get_labeldata',
       uid: localStorage.getItem('username') || '',
       authToken: localStorage.getItem('authToken') || ''
-    })
-    
+    }
+    // const response = await wsManager.sendMessage(requestData)
+    const response = {
+      requestID: Date.now().toString(),
+      operation: 'get_labeldata',
+      uid: localStorage.getItem('username') || '',
+      authToken: localStorage.getItem('authToken') || '',
+      status: 1,
+      params: [
+        { id: 1, size: 100, attribute: 'attribute1', last_modified: '2024-08-01T12:00:00Z' },
+        { id: 2, size: 200, attribute: 'attribute2', last_modified: '2024-08-02T12:00:00Z' }
+      ]
+    }
     if (response.status === 1) {
       dataPackageList.value = response.params.map(pkg => ({
         id: pkg.id,
@@ -447,7 +473,10 @@ const buttonStates = ref({
   user: '正常',
   dataImport: '正常',
   dataManage: 'normal',
-  dataAnnotation: '正常'
+  dataAnnotation: '正常',
+  annotate: '正常',
+  delete: '正常',
+  share: '正常'
 })
 
 const showAnnotationList = () => {
@@ -518,7 +547,7 @@ onMounted(() => {
       // 检查当前数据集ID是否匹配
       if (currentDataset.value && filterDialogVisible.value) {
         const matchedDataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId)
-        if (matchedDataset && matchedDataset.status === 'autofiltering') {
+        if (matchedDataset && (matchedDataset.status === 'autofiltering' || matchedDataset.status === 'autofiltered') ) {
           autoFilterProgress.value = matchedDataset.progress
         }
       }
@@ -540,9 +569,19 @@ onBeforeUnmount(() => {
   }
 })
 onMounted(() => {
-  // 更新时间
-  updateTime()
-  setInterval(updateTime, 1000)
+    // 更新时间
+    updateTime()
+    setInterval(updateTime, 1000)
+    // Initialize button states for all tasks
+    taskList.value.forEach(task => {
+    if (!rowButtonStates.value[task.id]) {
+      rowButtonStates.value[task.id] = {
+        annotate: '正常',
+        delete: '正常',
+        share: '正常'
+      }
+    }
+  })
 })
 
 // 在setup函数中添加
@@ -585,6 +624,7 @@ const showContextMenu = (event, dataset) => {
 }
 
 const formatDataset = async () => {
+  contextMenuVisible.value = false
   try {
     const response = await wsManager.sendMessage({
       requestID: Date.now().toString(),
@@ -605,7 +645,11 @@ const formatDataset = async () => {
   }
 };
 
+const baseUrl = ref('');
+const tmpUrl = ref('');
 const startFilter = async () => {
+  contextMenuVisible.value = false
+  filterDialogVisible.value = true;
   allFiles.value = [];
   filteredFiles.value = [];
   try {
@@ -620,8 +664,13 @@ const startFilter = async () => {
     console.log("response", response)
 
     if (response.status === 1) {
-      allFiles.value = response.params;
-      filterDialogVisible.value = true;
+      baseUrl.value = `http://192.168.1.16:${response.params.port}${response.params.gateway}`;
+      allFiles.value = response.params.filelist.map(file => ({
+        ...file,
+        url: `${baseUrl.value}/${file.thumb}`,
+      }));
+      // console.log("baseUrl.value :", baseUrl.value)
+      // console.log("allFiles.value :", allFiles.value)
       ElMessage.success('筛选请求已发送');
     } else {
       ElMessage.error('筛选请求失败');
@@ -633,6 +682,7 @@ const startFilter = async () => {
 };
 
 const viewOriginalData = async () => {
+  contextMenuVisible.value = false
   try {
     const response = await wsManager.send({
       requestID: Date.now().toString(),
@@ -684,14 +734,22 @@ const startAutoFilter = async () => {
     console.log("requestData", requestData);
     const response = await wsManager.sendMessage(requestData);
     console.log("response", response)
+    baseUrl.value = `http://192.168.1.16:${response.params.port}${response.params.gateway}`;
     // alert(response.status)
     if (response.status === 1) {
-      console.log("自动筛选完成", "自动筛选完成")
-      allFiles.value = response.params.unfiltered;
-      filteredFiles.value = response.params.filtered;
+      
+      console.log("自动筛选完成")
+      allFiles.value = response.params.filelist.unfiltered.map(file => ({
+        ...file,
+        url: `${baseUrl.value}/${file.thumb}`
+      }));
+      filteredFiles.value = response.params.filelist.filtered.map(file => ({
+        ...file,
+        url: `${baseUrl.value}/${file.thumb}`
+      }));
       // 更新进度条
       const dataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId);
-      if (dataset) autoFilterProgress.value = dataset.progress;
+      if (dataset) autoFilterProgress.value = 100;
       ElMessage.success('自动筛选完成');
     } else {
       ElMessage.error('自动筛选失败');
@@ -755,21 +813,60 @@ const goToDataAnnotation = () => {
   router.push('/data-annotation')
 }
 
+// 每行操作按钮状态
+const rowButtonStates = ref({})
+
 // 鼠标事件处理
-const handleMouseEnter = (button) => {
-  buttonStates.value[button] = '悬浮'
+const handleMouseEnter = (button, rowId) => {
+  // console.log(button, rowId)
+  
+  if (rowId) {
+    if (!rowButtonStates.value[rowId]) {
+      rowButtonStates.value[rowId] = {}
+    }
+    rowButtonStates.value[rowId][button] = '悬浮'
+  } else {
+    buttonStates.value[button] = '悬浮'
+  }
+  // console.log(button, rowId)
+  // console.log(rowButtonStates.value[rowId][button])
+  // alert(rowButtonStates.value[rowId][button])
 }
 
-const handleMouseLeave = (button) => {
-  buttonStates.value[button] = '正常'
+const handleMouseLeave = (button, rowId) => {
+  if (rowId) {
+    if (!rowButtonStates.value[rowId]) {
+      rowButtonStates.value[rowId] = {}
+    }
+    rowButtonStates.value[rowId][button] = '正常'
+  } else {
+    buttonStates.value[button] = '正常'
+  }
+  // alert(rowButtonStates.value[rowId][button])
 }
 
-const handleMouseDown = (button) => {
-  buttonStates.value[button] = '点击'
+const handleMouseDown = (button, rowId) => {
+  if (rowId) {
+    if (!rowButtonStates.value[rowId]) {
+      rowButtonStates.value[rowId] = {}
+    }
+    rowButtonStates.value[rowId][button] = '点击'
+  } else {
+    buttonStates.value[button] = '点击'
+  }
+  // alert(rowButtonStates.value[rowId][button])
 }
 
-const handleMouseUp = (button) => {
-  buttonStates.value[button] = '悬浮'
+const handleMouseUp = (button, rowId) => {
+  if (rowId) {
+    if (!rowButtonStates.value[rowId]) {
+      rowButtonStates.value[rowId] = {}
+    }
+    rowButtonStates.value[rowId][button] = '悬浮'
+  } else {
+    buttonStates.value[button] = '悬浮'
+  }
+  // alert(rowButtonStates.value[rowId][button])
 }
 </script>
 
@@ -881,7 +978,7 @@ const handleMouseUp = (button) => {
                 <div class="progress-bar">
                   <div class="progress" :style="{ width: dataset.progress + '%' }"></div>
                 </div>
-                <div class="progress-text">{{ dataset.progress }}%</div>
+                <div class="progress-text">{{ Math.floor(dataset.progress) }}%</div>
               </div>
             </div>
           </div>
@@ -895,7 +992,7 @@ const handleMouseUp = (button) => {
     <div v-if="contextMenuVisible" class="context-menu" :style="{ top: contextMenuPosition.y + 'px', left: contextMenuPosition.x + 'px' }">
       <div class="context-menu-item" @click="formatDataset" :class="{ 'disabled': currentDataset?.status !== 'imported' }">格式化</div>
       <div class="context-menu-item" @click="startFilter" :class="{ 'disabled': currentDataset?.status !== 'formated' }">开始筛选</div>
-      <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div>
+      <!-- <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div> -->
     </div>
     
     <!-- 隐藏的文件输入 -->
@@ -921,7 +1018,7 @@ const handleMouseUp = (button) => {
           <div class="progress-bar">
             <div class="progress" :style="{ width: autoFilterProgress + '%' }"></div>
           </div>
-          <span class="progress-text">{{ autoFilterProgress }}%</span>
+          <span class="progress-text">{{ Math.floor(autoFilterProgress) }}%</span>
         </div>
       </div>
       
@@ -930,22 +1027,22 @@ const handleMouseUp = (button) => {
           <div class="panel-header">未筛选文件</div>
           <div class="file-list">
             <div v-for="file in allFiles" :key="file.name" class="file-item" :class="{ 'selected': file.selected }" @click="toggleFileSelection(file, allFiles)">
-              <img :src="file.thumb" alt="缩略图">
+              <!-- <img :src="file.thumb || file.url" alt="缩略图"> -->
+              <img :src="file.url" alt="缩略图">
               <div class="file-name">{{ file.name }}</div>
             </div>
           </div>
         </div>
-        
         <div class="transfer-buttons">
           <button @click="moveAllSelectedToFiltered">》</button>
           <button @click="moveAllSelectedToUnfiltered">《</button>
         </div>
-        
         <div class="transfer-panel">
           <div class="panel-header">已筛选文件</div>
           <div class="file-list">
             <div v-for="file in filteredFiles" :key="file.name" class="file-item" :class="{ 'selected': file.selected }" @click="toggleFileSelection(file, filteredFiles)">
-              <img :src="file.thumb" alt="缩略图">
+              <!-- <img :src="file.thumb || file.url" alt="缩略图"> -->
+              <img :src="file.url" alt="缩略图">
               <div class="file-name">{{ file.name }}</div>
             </div>
           </div>
@@ -958,29 +1055,29 @@ const handleMouseUp = (button) => {
       </div>
     </div>
     
-    <el-dialog v-model="dataPackageDialogVisible" title="选择数据包" width="70%">
-    <el-table :data="dataPackageList" @selection-change="(val) => selectedDataPackages = val.map(p => p.id)">
-    <el-table-column type="selection" width="55" />
-    <el-table-column prop="id" label="数据包ID" width="120"/>
-    <el-table-column prop="size" label="大小" width="100"/>
-    <el-table-column prop="attribute" label="数据类型" width="120">
-      <template #default="{ row }">
-        {{ { imageonly: '图片', videoonly: '视频' }[row.attribute] || row.attribute }}
-      </template>
-    </el-table-column>
-    <el-table-column prop="last_modified" label="最后修改时间" width="180">
-      <template #default="{ row }">
-        {{ new Date(row.last_modified).toLocaleString() }}
-      </template>
-    </el-table-column>
-  </el-table>
-  <div class="dialog-footer">
-    <el-button @click="dataPackageDialogVisible = false">取消</el-button>
-    <el-button type="primary" @click="handleConfirmSelection">确定</el-button>
-  </div>
-</el-dialog>
+    <el-dialog v-model="dataPackageDialogVisible" title="选择数据包" width="40%">
+      <el-table :data="dataPackageList" @selection-change="(val) => selectedDataPackages = val.map(p => p.id)">
+        <el-table-column type="selection" width="55"/>
+        <el-table-column prop="id" label="数据包ID" width="150"/>
+        <el-table-column prop="size" label="大小" width="120"/>
+        <el-table-column prop="attribute" label="数据类型" width="150">
+          <template #default="{ row }">
+            {{ { imageonly: '图片', videoonly: '视频' }[row.attribute] || row.attribute }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="last_modified" label="最后修改时间" width="200">
+          <template #default="{ row }">
+            {{ new Date(row.last_modified).toLocaleString() }}
+          </template>
+        </el-table-column>
+      </el-table>
+      <div class="dialog-footer">
+        <el-button @click="dataPackageDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirmSelection">确定</el-button>
+      </div>
+    </el-dialog>
 
-<el-dialog v-model="listDialogVisible" title="标注任务列表" width="70%">
+    <el-dialog v-model="listDialogVisible" title="标注任务列表" width="70%">
       <div class="task-list-container">
         <div class="task-list-header" style="display: flex; justify-content: flex-start;">
           <el-button type="primary" @click="handleCreate">新建</el-button>
@@ -989,18 +1086,37 @@ const handleMouseUp = (button) => {
           <el-table-column prop="id" label="序号" width="80" />
           <el-table-column prop="name" label="标注任务" width="180" />
           <el-table-column prop="description" label="描述" />
-          <el-table-column prop="status" label="状态" width="120">
+          <el-table-column prop="status" label="状态" width="80">
             <template #default="{ row }">
-              <el-tag :type="row.status === '已完成' ? 'success' : row.status === '执行中' ? 'warning' : 'info'">
-                {{ row.status }}
-              </el-tag>
+              <img :src="row.status === '已完成' ? '/pic/dataAnnotation/已执行.png' : row.status === '执行中' ? '/pic/dataAnnotation/执行中.png' : '/pic/dataAnnotation/未执行.png'" style="width: 24px; height: 24px" />
             </template>
           </el-table-column>
           <el-table-column label="操作" width="240">
             <template #default="{ row }">
-              <el-button size="small" @click="showTaskDialog(row)">标注</el-button>
-              <el-button size="small" @click="handleExportTask(row)">导出</el-button>
-              <el-button size="small" type="danger" @click="handleDeleteTask(row)">删除</el-button>
+              <div class="operation-annotation-button" 
+                @click="showTaskDialog(row)"
+                @mouseenter="handleMouseEnter('annotate', row.id)"
+                @mouseleave="handleMouseLeave('annotate', row.id)"
+                @mousedown="handleMouseDown('annotate', row.id)"
+                @mouseup="handleMouseUp('annotate', row.id)">
+                <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.id]['annotate'] === '正常' ? '正常' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" />
+              </div>
+              <div class="operation-copy-button"
+                @click="handleExportTask(row)"
+                @mouseenter="handleMouseEnter('delete', row.id)"
+                @mouseleave="handleMouseLeave('delete', row.id)"
+                @mousedown="handleMouseDown('delete', row.id)"
+                @mouseup="handleMouseUp('delete', row.id)">
+                <img :src="`/pic/dataAnnotation/小删除-${rowButtonStates[row.id]['delete'] === '正常' ? '正常' : rowButtonStates[row.id]['delete'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="删除" />
+              </div>
+              <div class="operation-delete-button"
+                @click="handleDeleteTask(row)"
+                @mouseenter="handleMouseEnter('share', row.id)"
+                @mouseleave="handleMouseLeave('share', row.id)"
+                @mousedown="handleMouseDown('share', row.id)"
+                @mouseup="handleMouseUp('share', row.id)">
+                <img :src="`/pic/dataAnnotation/分享-${rowButtonStates[row.id]['share'] === '正常' ? '正常' : rowButtonStates[row.id]['share'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="分享" />
+              </div>
             </template>
           </el-table-column>
         </el-table>
@@ -1285,7 +1401,8 @@ const handleMouseUp = (button) => {
   border-radius: 5px;
   padding: 20px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  height: 95%;
+  height: auto;
+  min-height: 95%;
 }
 
 .data-import-button {
@@ -1327,7 +1444,7 @@ const handleMouseUp = (button) => {
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  height: 44%;
+  height: 285px;
 }
 
 .dataset-image {
@@ -1422,11 +1539,12 @@ const handleMouseUp = (button) => {
   border-radius: 8px;
   box-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
   z-index: 1000;
-  width: 800px;
-  max-width: 90vw;
+  width: 80%;
+  height: 80%;
+  max-width: 80%;
   display: flex;
   flex-direction: column;
-  max-height: 90vh;
+  max-height: 80%;
 }
 
 .filter-dialog-header {
@@ -1516,8 +1634,6 @@ const handleMouseUp = (button) => {
 }
 
 .file-list {
-  flex: 1;
-  overflow-y: auto;
   padding: 8px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
@@ -1530,7 +1646,7 @@ const handleMouseUp = (button) => {
   overflow: hidden;
   cursor: pointer;
   transition: border-color 0.2s;
-  height: 120px;
+  height: 100px;
 }
 
 .file-item.selected {
@@ -1651,7 +1767,7 @@ const handleMouseUp = (button) => {
   padding: 20px;
   overflow-y: auto;
   position: relative;
-  height: 100%;
+  height: auto;
 }
 
 .step-divider{
@@ -2086,6 +2202,11 @@ const handleMouseUp = (button) => {
   background: linear-gradient(45deg, #4CAF50, #45a049);
   transition: width 0.3s ease;
 }
-
+.operation-annotation-button,
+.operation-delete-button,
+.operation-copy-button {
+  width: 70px;
+  display: inline-block;
+}
 
 </style>

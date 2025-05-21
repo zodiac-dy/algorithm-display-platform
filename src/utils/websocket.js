@@ -14,7 +14,7 @@ class WebSocketManager {
   connect() {
     return new Promise((resolve, reject) => {
       try {
-        this.ws = new WebSocket('ws://192.168.1.16:8000/projectimmi')
+        this.ws = new WebSocket('ws://192.168.1.18:8000/projectimmi')
 
         this.ws.onopen = () => {
           this.reconnectAttempts = 0
@@ -23,26 +23,28 @@ class WebSocketManager {
         }
 
         this.ws.onmessage = (event) => {
-          console.log('WebSocket raw message:', event.data)
+          // console.log('WebSocket raw message:', event.data)
           const response = JSON.parse(event.data)
           console.log('WebSocket parsed response:', response)
           logger.logResponse({
             status: response.status,
             data: response
           })
-
+          
           // 处理登录响应，保存token
           if (response.operation === 'user_login' && response.status === 1) {
             this.token = response.authToken
             localStorage.setItem('authToken', this.token)
           }
-
+          
           // 调用对应的回调函数
           const callback = this.messageCallbacks.get(response.requestID)
+          
           if (callback) {
             callback(response)
             this.messageCallbacks.delete(response.requestID)
           }
+          
         }
 
         this.ws.onclose = () => {
@@ -68,8 +70,8 @@ class WebSocketManager {
   }
 
   sendMessage(message) {
-    console.log('WebSocket connection state:', this.ws?.readyState)
-    console.log('Current message queue:', this.messageQueue.length)
+    // console.log('WebSocket connection state:', this.ws?.readyState)
+    // console.log('Current message queue:', this.messageQueue.length)
     return new Promise((resolve, reject) => {
       const requestID = Date.now().toString()
       message.requestID = requestID

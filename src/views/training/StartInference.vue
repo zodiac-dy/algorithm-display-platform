@@ -173,13 +173,18 @@ onMounted(() => {
 <style scoped>
 
 .progress-section {
-  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 50px;
+  margin: auto;
 }
 
 .progress-bar {
-  width: 100%;
+  width: 40%;
   height: 20px;
-  background-color: #f0f0f0;
+  background-color: #f0f0f0a0;
   border-radius: 10px;
   overflow: hidden;
 }

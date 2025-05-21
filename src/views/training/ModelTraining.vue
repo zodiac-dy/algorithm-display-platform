@@ -3,6 +3,7 @@ import { ref, reactive, onMounted , onBeforeUnmount} from 'vue'
 import { useRouter } from 'vue-router'
 import { computed } from 'vue'
 import { wsManager } from '../../utils/websocket'
+import { ElMessage, ElMessageBox } from 'element-plus'
 // 路由
 const router = useRouter()
 
@@ -58,6 +59,82 @@ const datasetList = ref([])
 // 选中的数据集
 const selectedDataset = ref('')
 
+// WebSocket datasets
+const datasets = ref([])
+
+const currentDataset = ref([])
+const filterDialogVisible = ref(false)
+
+// 添加参数弹窗状态
+const showAddParamDialog = ref(false)
+
+const showSchemeSelection = ref(false)
+
+// 新参数表单数据
+const newParam = reactive({
+  epoch: '',
+  config: '',
+  batch_size: ''
+})
+
+// 提交新参数
+const submitNewParam = async () => {
+  try {
+    if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+      await wsManager.connect()
+    }
+    
+    const algorithmId = algorithmList.value.find(item => item.name === selectedAlgorithm.value)?.id
+    
+    const requestData = {
+      requestID: Date.now().toString(),
+      operation: 'save_customparam',
+      params: {
+        isNew: true,
+        paramID: -1,
+        paramContent: {
+          epoch: newParam.epoch,
+          config: newParam.config,
+          batch_size: newParam.batch_size
+        },
+        algorithmID: algorithmId
+      },
+      uid: localStorage.getItem('username') || '',
+      authToken: localStorage.getItem('authToken') || ''
+    }
+    console.log(requestData)
+    const response = await wsManager.sendMessage(requestData)
+    console.log(response)
+    if (response.status === 1) {
+      if (response.params.paramID > 0) {
+      paramSchemeList.value.push({
+        id: response.params.paramID,
+        name: newParam.name,
+        describe: newParam.description,
+        isCustom: true
+      })
+      ElMessage.success('参数保存成功')
+    } else {
+      ElMessage.error('参数保存失败')
+    }
+    
+    showAddParamDialog.value = false
+    // 重置表单
+    Object.assign(newParam, {
+      name: '',
+      description: '',
+      epoch: '',
+      config: '',
+      batch_size: ''
+      })
+    }
+    
+  } catch (error) {
+    console.error('保存参数失败:', error)
+    ElMessage.error('保存参数失败')
+  }
+}
+
 // 算法列表
 const algorithmList = ref([])
 
@@ -98,26 +175,48 @@ const timeSort = ref('时间倒序')
 // 获取算法列表
 const getAlgorithmList = async () => {
   try {
+    
     if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
       await wsManager.connect()
     }
-    
-    wsManager.ws.send(JSON.stringify({
-      operation: 'get_algorithmlist'
-    }))
-    
-    const messageHandler = (event) => {
-      const response = JSON.parse(event.data)
-      if (response.operation === 'get_algorithmlist' && !response.isNull) {
-        algorithmList.value = response.algorithmList
-        wsManager.ws.removeEventListener('message', messageHandler)
-      }
+     
+    const requestData = {
+      requestID: Date.now().toString(),
+      operation: 'get_algorithmlist',
+      uid: localStorage.getItem('username') || '',
+      authToken: localStorage.getItem('authToken') || ''
     }
     
-    wsManager.ws.addEventListener('message', messageHandler)
+    console.log(requestData)
+    const response = await wsManager.sendMessage(requestData)
+    // wsManager.ws.send(JSON.stringify({
+    //   operation: 'get_algorithmlist'
+    // }))
+    console.log(response)
+    // const messageHandler = (event) => {
+    //   const response = JSON.parse(event.data)
+    //   if (response.operation === 'get_algorithmlist' && !response.isNull) {
+    //     algorithmList.value = response.algorithmList
+    //     wsManager.ws.removeEventListener('message', messageHandler)
+    //   }
+    // }
+    // alert(response.status)
+    if (response.status === 1)
+    {
+      // alert(response.status)
+      algorithmList.value = response.params.algorithmList
+    }
+    ElMessage.success('接收算法列表成功')
+    // wsManager.ws.addEventListener('message', messageHandler)
   } catch (error) {
+    ElMessage.error('获取算法列表失败')
     console.error('获取算法列表失败:', error)
   }
+  // algorithmList.value = [
+  //   { id: 1, name: '算法A', scene: '场景A' },
+  //   { id: 2, name: '算法B', scene: '场景B' },
+  //   { id: 3, name: '算法C', scene: '场景C' },
+  // ]
 }
 
 // 获取参数方案列表
@@ -158,10 +257,10 @@ const getWeightList = async (algorithmId) => {
     
     // 模拟数据
     weightList.value = [
-      { id: 1, name: '权重A', date: '2023/02/06', score: 0.95, creator: '用户X' },
-      { id: 2, name: '权重B', date: '2023/02/06', score: 0.92, creator: '用户Y' },
-      { id: 3, name: '权重C', date: '2023/02/06', score: 0.88, creator: '用户X' }
-    ]
+    { id: 1, name: '权重A', date: '2023/02/06', score: 0.95, creator: '用户X', isPrivate: false },
+    { id: 2, name: '权重B', date: '2023/02/06', score: 0.92, creator: '用户Y', isPrivate: false },
+    { id: 3, name: '权重C', date: '2023/02/06', score: 0.88, creator: '用户X', isPrivate: false }
+  ]
   } catch (error) {
     console.error('获取权重列表失败:', error)
   }
@@ -170,29 +269,31 @@ const getWeightList = async (algorithmId) => {
 // 查看参数方案详情
 const viewParamSchemeDetail = async (paramId) => {
   try {
-    // 模拟API请求
-    // 实际项目中应该使用axios等工具发送请求
-    // const response = await axios.post('/api', {
-    //   operation: 'get_recommendparam_detail',
-    //   params: {
-    //     paramID: paramId
-    //   }
-    // })
-    
-    // 模拟数据
-    const detail = {
-      name: '参数方案详情',
-      params: {
-        param1: '值1',
-        param2: '值2',
-        param3: '值3'
-      }
+    if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+      await wsManager.connect()
     }
     
-    // 显示详情弹窗
-    alert(JSON.stringify(detail, null, 2))
+    const requestData = {
+      requestID: Date.now().toString(),
+      operation: 'get_customparam_detail',
+      params: {
+        paramID: paramId
+      },
+      uid: localStorage.getItem('username') || '',
+      authToken: localStorage.getItem('authToken') || ''
+    }
+    
+    const response = await wsManager.sendMessage(requestData)
+    
+    if (response.isNull === false) {
+      // 显示详情弹窗
+      // alert(JSON.stringify(response.params.customparamDetail, null, 2))
+    } else {
+      ElMessage.warning('未找到参数详情')
+    }
   } catch (error) {
     console.error('获取参数方案详情失败:', error)
+    ElMessage.error('获取参数方案详情失败')
   }
 }
 
@@ -225,8 +326,36 @@ const handleAlgorithmChange = async () => {
   if (selectedAlgorithm.value) {
     const algorithmId = algorithmList.value.find(item => item.name === selectedAlgorithm.value)?.id
     if (algorithmId) {
-      await getParamSchemeList(algorithmId)
-      await getWeightList(algorithmId)
+      showSchemeSelection.value = true
+      try {
+        if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+          await wsManager.connect()
+        }
+        
+        const requestData = {
+          requestID: Date.now().toString(),
+          operation: 'get_paramlist',
+          params: {
+            algorithmID: algorithmId
+          },
+          uid: localStorage.getItem('username') || '',
+          authToken: localStorage.getItem('authToken') || ''
+        }
+        console.log(requestData)
+        const response = await wsManager.sendMessage(requestData)
+        console.log(response)
+        if (response.status === 1) {
+          paramSchemeList.value = [
+            ...response.params.paramrecommendList.map(item => ({...item, isCustom: false})),
+            ...response.params.paramcustomList.map(item => ({...item, isCustom: true}))
+          ]
+        }
+        
+        await getWeightList(algorithmId)
+      } catch (error) {
+        console.error('获取参数方案列表失败:', error)
+        ElMessage.error('获取参数方案列表失败')
+      }
     }
   }
 }
@@ -375,8 +504,7 @@ onBeforeUnmount(() => {
     wsManager.ws.removeEventListener('message', window._currentMessageHandler)
     delete window._currentMessageHandler
   }
-})
-// // 在setup函数中添加
+})// // 在setup函数中添加
 // const handleDocumentClick = (event) => {
 //   if (contextMenuVisible.value && !event.target.closest('.context-menu')) {
 //     contextMenuVisible.value = false
@@ -400,7 +528,7 @@ onMounted(() => {
     <div class="main-content">
             <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">算筹平台系统</div>
+        <div class="system-name">算籌平台系統</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"
@@ -432,7 +560,7 @@ onMounted(() => {
               <span>训练任务创建</span>
             </div>
             
-            <!-- 任务导入按钮 -->
+            <!-- 任务导入按钮
             <div class="task-import-button"
                 @mouseenter="handleMouseEnter('taskImport')"
                 @mouseleave="handleMouseLeave('taskImport')"
@@ -442,7 +570,7 @@ onMounted(() => {
                 buttonStates.taskImport === 'normal' ? '/pic/trainingManagement/任务导入-正常.png' : 
                 buttonStates.taskImport === 'hover' ? '/pic/trainingManagement/任务导入-悬浮.png' : 
                 '/pic/trainingManagement/任务导入-点击.png'" alt="任务导入">
-            </div>
+            </div> -->
           </div>
           <!-- 虚线分隔线 -->
           <div class="divider-line">
@@ -477,94 +605,145 @@ onMounted(() => {
               </div>
             </div>
           </div>
-        
-          <!-- 算法设置步骤 -->
-          <div class="algorithm-setup" v-if="currentStep === 1">
-            <!-- 算法选择区域 -->
-            <div class="algorithm-selection-area">
-              <!-- 算法名称 -->
-              <div class="algorithm-name">
-                <span>算法名称：</span>
-                <select v-model="selectedAlgorithm" @change="handleAlgorithmChange">
-                  <option value="" disabled>选择算法</option>
-                  <option v-for="algo in algorithmList" :key="algo.id" :value="algo.name">{{ algo.name }}</option>
-                </select>
-              </div>
+          <div class="algorithm-and-button">
+            <!-- 算法设置步骤 -->
+            <div class="algorithm-setup" v-if="currentStep === 1">
+              <!-- 算法选择区域 -->
+              <div class="algorithm-selection-area">
+                <!-- 算法名称 -->
+                <div class="algorithm-name">
+                  <span>算法名称：</span>
+                  <select v-model="selectedAlgorithm" @change="handleAlgorithmChange">
+                    <option value="" disabled>选择算法</option>
+                    <option v-for="algo in algorithmList" :key="algo.id" :value="algo.name">{{ algo.name }}</option>
+                  </select>
+                </div>
 
-              <!-- 算法适用场景 -->
-              <div class="algorithm-scene">
-                <span>算法适用场景：</span>
-                <input type="text" v-model="algorithmScene" placeholder="请输入算法适用场景" readonly>
-              </div>
-            </div>
-            
-            <!-- 参数方案选择 -->
-            <div class="param-scheme-selection">
-              <div class="section-title">方案选择：</div>
-              <div class="param-scheme-list">
-                <div class="param-scheme-item" v-for="scheme in paramSchemeList" :key="scheme.id">
-                  <div class="param-scheme-header">
-                    <input type="radio" :id="`scheme-${scheme.id}`" name="paramScheme" :value="scheme.id" v-model="selectedParamScheme">
-                    <label :for="`scheme-${scheme.id}`">参数方案{{ scheme.name.slice(-1) }}</label>
-                  </div>
-                  <div class="param-scheme-desc">{{ scheme.describe }}</div>
-                  <div class="param-scheme-detail" @click="viewParamSchemeDetail(scheme.id)">查看详情</div>
-                </div>
-              </div>
-            </div>
-            
-            <!-- 筛选类型 -->
-            <div class="filter-type-selection">
-              <div class="section-title">筛选类型：</div>
-              <div class="filter-type-list">
-                <div class="filter-type-item" v-for="type in filterTypeList" :key="type.id">
-                  <input type="checkbox" :id="`type-${type.id}`" :value="type.id" v-model="selectedFilterTypes">
-                  <label :for="`type-${type.id}`">筛选类型{{ type.id }}</label>
-                </div>
-              </div>
-            </div>
-            
-            <!-- 权重选择 -->
-            <div class="weight-selection">
-              <!-- 权重筛选区域 -->
-              <div class="weight-filter-area">
-                <!-- 权重创建用户 -->
-                <div class="weight-creator">
-                  <span>权重创建用户：</span>
-                  <select v-model="weightCreator">
-                    <option value="">全部用户</option>
-                    <option value="用户X">用户X</option>
-                    <option value="用户Y">用户Y</option>
-                  </select>
-                </div>
-                
-                <!-- 时间排序 -->
-                <div class="time-sort">
-                  <span>时间排序方式：</span>
-                  <select v-model="timeSort">
-                    <option value="时间正序">时间正序</option>
-                    <option value="时间倒序">时间倒序</option>
-                  </select>
+                <!-- 算法适用场景 -->
+                <div class="algorithm-scene">
+                  <span>算法适用场景：</span>
+                  <input type="text" v-model="algorithmScene" placeholder="请输入算法适用场景" readonly>
                 </div>
               </div>
               
-              <!-- 权重列表 -->
-              <div class="weight-list">
-                <div class="weight-item" v-for="weight in filteredWeightList" :key="weight.id">
-                  <div class="weight-header">
-                    <input type="radio" :id="`weight-${weight.id}`" name="weight" :value="weight.id">
-                    <label :for="`weight-${weight.id}`">权重{{ weight.name.slice(-1) }}</label>
+              <!-- 参数方案选择 -->
+              <div class="param-scheme-selection" v-if="showSchemeSelection">
+                <div class="section-title">方案选择：</div>
+                <div class="param-scheme-list">
+                  <div class="param-scheme-item" v-for="scheme in paramSchemeList" :key="scheme.id">
+                    <div class="param-scheme-header">
+                      <input type="radio" :id="`scheme-${scheme.id}`" name="paramScheme" :value="scheme.id" v-model="selectedParamScheme">
+                      <label :for="`scheme-${scheme.id}`">参数方案{{ scheme.name }}</label>
+                    </div>
+                    <div class="param-scheme-desc">{{ scheme.describe }}</div>
+                    <div class="param-scheme-detail" v-if="scheme.isCustom" @click="viewParamSchemeDetail(scheme.id)">查看详情</div>
                   </div>
-                  <div class="weight-info">
-                    <div>权重创建用户：{{ weight.creator }}</div>
-                    <div>创建创建日期：{{ weight.date }}</div>
-                    <div>得分：{{ weight.score }}</div>
+                  <div class="param-scheme-item">
+                    <div class="add-param-button" @click="showAddParamDialog = true">
+                      <div style="display: flex; align-items: center; justify-content: center">
+                        <img src="/pic/trainingManagement/plus-80.png" alt="添加参数">
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- 添加参数弹窗 -->
+                  <el-dialog class="param-dialog" v-model="showAddParamDialog" width="30%" title="添加参数">
+                    <div class="dialog-content" style="padding: 20px;">
+                      <div class="dialog-body" style="display: flex; flex-direction: column; gap: 16px; width: 85%;">
+                        <div class="form-item" style="display: flex; align-items: center; gap: 8px;">
+                          <label style="width: 100px; text-align: right;">方案名称:</label>
+                          <input type="text" v-model="newParam.name" style="flex: 1; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px;">
+                        </div>
+                        <div class="form-item" style="display: flex; align-items: center; gap: 8px;">
+                          <label style="width: 100px; text-align: right;">方案描述:</label>
+                          <textarea v-model="newParam.description" style="flex: 1; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px; min-height: 80px;"></textarea>
+                        </div>
+                        <div class="form-item" style="display: flex; align-items: center; gap: 8px;">
+                          <label style="width: 100px; text-align: right;">epoch:</label>
+                          <input type="number" v-model="newParam.epoch" style="flex: 1; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px;">
+                        </div>
+                        <div class="form-item" style="display: flex; align-items: center; gap: 8px;">
+                          <label style="width: 100px; text-align: right;">config:</label>
+                          <input type="text" v-model="newParam.config" style="flex: 1; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px;">
+                        </div>
+                        <div class="form-item" style="display: flex; align-items: center; gap: 8px;">
+                          <label style="width: 100px; text-align: right;">batch_size:</label>
+                          <input type="number" v-model="newParam.batch_size" style="flex: 1; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px;">
+                        </div>
+                      </div>
+                      <div class="dialog-footer" style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px;">
+                        <button @click="showAddParamDialog = false" style="padding: 8px 16px; background: #f5f7fa; border: 1px solid #dcdfe6; border-radius: 4px;">取消</button>
+                        <button @click="submitNewParam" style="padding: 8px 16px; background: #409eff; color: white; border: none; border-radius: 4px;">确定</button>
+                      </div>
+                    </div>
+                  </el-dialog>
+                </div>
+              </div>
+              
+              <!-- 筛选类型 -->
+              <div class="filter-type-selection">
+                <div class="section-title">筛选类型：</div>
+                <div class="filter-type-list">
+                  <div class="filter-type-item" v-for="type in filterTypeList" :key="type.id">
+                    <input type="checkbox" :id="`type-${type.id}`" :value="type.id" v-model="selectedFilterTypes">
+                    <label :for="`type-${type.id}`">筛选类型{{ type.id }}</label>
                   </div>
                 </div>
-              </div>  
+              </div>
+              
+              <!-- 权重选择 -->
+              <div class="weight-selection">
+                <!-- 权重筛选区域 -->
+                <div class="weight-filter-area">
+                  <!-- 权重创建用户 -->
+                  <div class="weight-creator">
+                    <span>权重创建用户：</span>
+                    <select v-model="weightCreator">
+                      <option value="">全部用户</option>
+                      <option value="用户X">用户X</option>
+                      <option value="用户Y">用户Y</option>
+                    </select>
+                  </div>
+                  
+                  <!-- 时间排序 -->
+                  <div class="time-sort">
+                    <span>时间排序方式：</span>
+                    <select v-model="timeSort">
+                      <option value="时间正序">时间正序</option>
+                      <option value="时间倒序">时间倒序</option>
+                    </select>
+                  </div>
+                </div>
+                
+                <!-- 权重列表 -->
+                <div class="weight-list">
+                  <div class="weight-item" v-for="weight in filteredWeightList" :key="weight.id">
+                    <el-row class="weight-title">
+                      <div class="weight-header">
+                        <input type="radio" :id="`weight-${weight.id}`" name="weight" :value="weight.id">
+                        <label :for="`weight-${weight.id}`">权重{{ weight.name.slice(-1) }}</label>
+                      </div>
+                      <el-switch v-model="weight.isPrivate" inline-prompt active-text="私有" inactive-text="公共" />
+                    </el-row>
+                    <div class="weight-info">
+                      <div>权重创建用户：{{ weight.creator }}</div>
+                      <div>创建创建日期：{{ weight.date }}</div>
+                      <div>得分：{{ weight.score }}</div>
+                    </div>
+                  </div>
+                </div>  
+              </div>
+            </div>
+            <!-- 下一步按钮 -->
+            <div class="next-step-button" v-if="currentStep === 1"
+                @mouseenter="handleMouseEnter('nextStep')"
+                @mouseleave="handleMouseLeave('nextStep')"
+                @mousedown="handleMouseDown('nextStep')"
+                @mouseup="handleMouseUp('nextStep')"
+                @click="handleNextStep">
+              下一步
             </div>
           </div>
-        
           <!-- 数据集选择步骤 -->
           <div class="dataset-selection" v-if="currentStep === 2">
             <!-- 数据集选择内容 -->
@@ -602,16 +781,12 @@ onMounted(() => {
               
             </div>
           </div>
+
+
+          
+        
         </div>  
-        <!-- 下一步按钮 -->
-        <div class="next-step-button" v-if="currentStep === 1"
-            @mouseenter="handleMouseEnter('nextStep')"
-            @mouseleave="handleMouseLeave('nextStep')"
-            @mousedown="handleMouseDown('nextStep')"
-            @mouseup="handleMouseUp('nextStep')"
-            @click="handleNextStep">
-          下一步
-        </div>
+        
       </div>
     </div>
   </div>
@@ -683,7 +858,7 @@ onMounted(() => {
   padding: 20px;
   overflow-y: auto;
   position: relative;
-  height: 100%;
+  height: auto;
 }
 .top-bar {
   height: 60px;
@@ -955,12 +1130,9 @@ onMounted(() => {
 
 /* 下一步按钮样式 */
 .next-step-button {
-  position: absolute;
-  bottom: 5px;
-  right: 20px;
-  cursor: pointer;
-  margin-right: 5%;
-  margin-bottom: 5%;
+    width: 60px;
+    height: 20px;
+    margin-left: 95%;
 }
 
 .next-step-button img {
@@ -987,7 +1159,7 @@ onMounted(() => {
   gap: 20px;
   margin-bottom: 20px;
   background-color: white;
-  height: 80%;
+  height: auto;
 }
 /* 推理演示主体区域 */
 .training-main {
@@ -1005,5 +1177,29 @@ onMounted(() => {
   width: 100%;
   margin-bottom: 20px;
 
+}
+
+.add-param-button img{
+  width: 20%;
+  height: 20%;
+}
+
+.weight-title{
+  margin-left: 35%;
+}
+
+.el-switch {
+  margin-left: 40%;
+  height: 25px;
+}
+
+.algorithm-and-button {
+  background-color: white;
+  border-radius: 5px;
+  padding: 20px;
+  margin-bottom: 20px;
+  flex: 4;
+  margin-right: 5%;
+  margin-left: 5%;
 }
 </style>

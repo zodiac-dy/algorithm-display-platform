@@ -48,7 +48,12 @@ const router = createRouter({
       path: '/ability-access',
       name: 'abilityAccess',
       component: () => import('../views/abilityAccess/AbilityAccess.vue')
-    }
+    },
+    {
+      path: '/start-pictures-inference',
+      name: 'startPicturesInference',
+      component: () => import('../views/training/StartPicturesInference.vue')
+    },
   ]
 })
 
