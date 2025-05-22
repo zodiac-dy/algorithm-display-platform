@@ -1,0 +1,2842 @@
+<!DOCTYPE html><html><head>
+      <title>前后端通信协议</title>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      
+      <link rel="stylesheet" href="file:///c:\Users\admin\.trae-cn\extensions\shd101wyy.markdown-preview-enhanced-0.8.18-universal\crossnote\dependencies\katex\katex.min.css">
+      
+      
+      
+      
+      
+      <style>
+      code[class*=language-],pre[class*=language-]{color:#333;background:0 0;font-family:Consolas,"Liberation Mono",Menlo,Courier,monospace;text-align:left;white-space:pre;word-spacing:normal;word-break:normal;word-wrap:normal;line-height:1.4;-moz-tab-size:8;-o-tab-size:8;tab-size:8;-webkit-hyphens:none;-moz-hyphens:none;-ms-hyphens:none;hyphens:none}pre[class*=language-]{padding:.8em;overflow:auto;border-radius:3px;background:#f5f5f5}:not(pre)>code[class*=language-]{padding:.1em;border-radius:.3em;white-space:normal;background:#f5f5f5}.token.blockquote,.token.comment{color:#969896}.token.cdata{color:#183691}.token.doctype,.token.macro.property,.token.punctuation,.token.variable{color:#333}.token.builtin,.token.important,.token.keyword,.token.operator,.token.rule{color:#a71d5d}.token.attr-value,.token.regex,.token.string,.token.url{color:#183691}.token.atrule,.token.boolean,.token.code,.token.command,.token.constant,.token.entity,.token.number,.token.property,.token.symbol{color:#0086b3}.token.prolog,.token.selector,.token.tag{color:#63a35c}.token.attr-name,.token.class,.token.class-name,.token.function,.token.id,.token.namespace,.token.pseudo-class,.token.pseudo-element,.token.url-reference .token.variable{color:#795da3}.token.entity{cursor:help}.token.title,.token.title .token.punctuation{font-weight:700;color:#1d3e81}.token.list{color:#ed6a43}.token.inserted{background-color:#eaffea;color:#55a532}.token.deleted{background-color:#ffecec;color:#bd2c00}.token.bold{font-weight:700}.token.italic{font-style:italic}.language-json .token.property{color:#183691}.language-markup .token.tag .token.punctuation{color:#333}.language-css .token.function,code.language-css{color:#0086b3}.language-yaml .token.atrule{color:#63a35c}code.language-yaml{color:#183691}.language-ruby .token.function{color:#333}.language-markdown .token.url{color:#795da3}.language-makefile .token.symbol{color:#795da3}.language-makefile .token.variable{color:#183691}.language-makefile .token.builtin{color:#0086b3}.language-bash .token.keyword{color:#0086b3}pre[data-line]{position:relative;padding:1em 0 1em 3em}pre[data-line] .line-highlight-wrapper{position:absolute;top:0;left:0;background-color:transparent;display:block;width:100%}pre[data-line] .line-highlight{position:absolute;left:0;right:0;padding:inherit 0;margin-top:1em;background:hsla(24,20%,50%,.08);background:linear-gradient(to right,hsla(24,20%,50%,.1) 70%,hsla(24,20%,50%,0));pointer-events:none;line-height:inherit;white-space:pre}pre[data-line] .line-highlight:before,pre[data-line] .line-highlight[data-end]:after{content:attr(data-start);position:absolute;top:.4em;left:.6em;min-width:1em;padding:0 .5em;background-color:hsla(24,20%,50%,.4);color:#f4f1ef;font:bold 65%/1.5 sans-serif;text-align:center;vertical-align:.3em;border-radius:999px;text-shadow:none;box-shadow:0 1px #fff}pre[data-line] .line-highlight[data-end]:after{content:attr(data-end);top:auto;bottom:.4em}html body{font-family:'Helvetica Neue',Helvetica,'Segoe UI',Arial,freesans,sans-serif;font-size:16px;line-height:1.6;color:#333;background-color:#fff;overflow:initial;box-sizing:border-box;word-wrap:break-word}html body>:first-child{margin-top:0}html body h1,html body h2,html body h3,html body h4,html body h5,html body h6{line-height:1.2;margin-top:1em;margin-bottom:16px;color:#000}html body h1{font-size:2.25em;font-weight:300;padding-bottom:.3em}html body h2{font-size:1.75em;font-weight:400;padding-bottom:.3em}html body h3{font-size:1.5em;font-weight:500}html body h4{font-size:1.25em;font-weight:600}html body h5{font-size:1.1em;font-weight:600}html body h6{font-size:1em;font-weight:600}html body h1,html body h2,html body h3,html body h4,html body h5{font-weight:600}html body h5{font-size:1em}html body h6{color:#5c5c5c}html body strong{color:#000}html body del{color:#5c5c5c}html body a:not([href]){color:inherit;text-decoration:none}html body a{color:#08c;text-decoration:none}html body a:hover{color:#00a3f5;text-decoration:none}html body img{max-width:100%}html body>p{margin-top:0;margin-bottom:16px;word-wrap:break-word}html body>ol,html body>ul{margin-bottom:16px}html body ol,html body ul{padding-left:2em}html body ol.no-list,html body ul.no-list{padding:0;list-style-type:none}html body ol ol,html body ol ul,html body ul ol,html body ul ul{margin-top:0;margin-bottom:0}html body li{margin-bottom:0}html body li.task-list-item{list-style:none}html body li>p{margin-top:0;margin-bottom:0}html body .task-list-item-checkbox{margin:0 .2em .25em -1.8em;vertical-align:middle}html body .task-list-item-checkbox:hover{cursor:pointer}html body blockquote{margin:16px 0;font-size:inherit;padding:0 15px;color:#5c5c5c;background-color:#f0f0f0;border-left:4px solid #d6d6d6}html body blockquote>:first-child{margin-top:0}html body blockquote>:last-child{margin-bottom:0}html body hr{height:4px;margin:32px 0;background-color:#d6d6d6;border:0 none}html body table{margin:10px 0 15px 0;border-collapse:collapse;border-spacing:0;display:block;width:100%;overflow:auto;word-break:normal;word-break:keep-all}html body table th{font-weight:700;color:#000}html body table td,html body table th{border:1px solid #d6d6d6;padding:6px 13px}html body dl{padding:0}html body dl dt{padding:0;margin-top:16px;font-size:1em;font-style:italic;font-weight:700}html body dl dd{padding:0 16px;margin-bottom:16px}html body code{font-family:Menlo,Monaco,Consolas,'Courier New',monospace;font-size:.85em;color:#000;background-color:#f0f0f0;border-radius:3px;padding:.2em 0}html body code::after,html body code::before{letter-spacing:-.2em;content:'\00a0'}html body pre>code{padding:0;margin:0;word-break:normal;white-space:pre;background:0 0;border:0}html body .highlight{margin-bottom:16px}html body .highlight pre,html body pre{padding:1em;overflow:auto;line-height:1.45;border:#d6d6d6;border-radius:3px}html body .highlight pre{margin-bottom:0;word-break:normal}html body pre code,html body pre tt{display:inline;max-width:initial;padding:0;margin:0;overflow:initial;line-height:inherit;word-wrap:normal;background-color:transparent;border:0}html body pre code:after,html body pre code:before,html body pre tt:after,html body pre tt:before{content:normal}html body blockquote,html body dl,html body ol,html body p,html body pre,html body ul{margin-top:0;margin-bottom:16px}html body kbd{color:#000;border:1px solid #d6d6d6;border-bottom:2px solid #c7c7c7;padding:2px 4px;background-color:#f0f0f0;border-radius:3px}@media print{html body{background-color:#fff}html body h1,html body h2,html body h3,html body h4,html body h5,html body h6{color:#000;page-break-after:avoid}html body blockquote{color:#5c5c5c}html body pre{page-break-inside:avoid}html body table{display:table}html body img{display:block;max-width:100%;max-height:100%}html body code,html body pre{word-wrap:break-word;white-space:pre}}.markdown-preview{width:100%;height:100%;box-sizing:border-box}.markdown-preview ul{list-style:disc}.markdown-preview ul ul{list-style:circle}.markdown-preview ul ul ul{list-style:square}.markdown-preview ol{list-style:decimal}.markdown-preview ol ol,.markdown-preview ul ol{list-style-type:lower-roman}.markdown-preview ol ol ol,.markdown-preview ol ul ol,.markdown-preview ul ol ol,.markdown-preview ul ul ol{list-style-type:lower-alpha}.markdown-preview .newpage,.markdown-preview .pagebreak{page-break-before:always}.markdown-preview pre.line-numbers{position:relative;padding-left:3.8em;counter-reset:linenumber}.markdown-preview pre.line-numbers>code{position:relative}.markdown-preview pre.line-numbers .line-numbers-rows{position:absolute;pointer-events:none;top:1em;font-size:100%;left:0;width:3em;letter-spacing:-1px;border-right:1px solid #999;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.markdown-preview pre.line-numbers .line-numbers-rows>span{pointer-events:none;display:block;counter-increment:linenumber}.markdown-preview pre.line-numbers .line-numbers-rows>span:before{content:counter(linenumber);color:#999;display:block;padding-right:.8em;text-align:right}.markdown-preview .mathjax-exps .MathJax_Display{text-align:center!important}.markdown-preview:not([data-for=preview]) .code-chunk .code-chunk-btn-group{display:none}.markdown-preview:not([data-for=preview]) .code-chunk .status{display:none}.markdown-preview:not([data-for=preview]) .code-chunk .output-div{margin-bottom:16px}.markdown-preview .md-toc{padding:0}.markdown-preview .md-toc .md-toc-link-wrapper .md-toc-link{display:inline;padding:.25rem 0}.markdown-preview .md-toc .md-toc-link-wrapper .md-toc-link div,.markdown-preview .md-toc .md-toc-link-wrapper .md-toc-link p{display:inline}.markdown-preview .md-toc .md-toc-link-wrapper.highlighted .md-toc-link{font-weight:800}.scrollbar-style::-webkit-scrollbar{width:8px}.scrollbar-style::-webkit-scrollbar-track{border-radius:10px;background-color:transparent}.scrollbar-style::-webkit-scrollbar-thumb{border-radius:5px;background-color:rgba(150,150,150,.66);border:4px solid rgba(150,150,150,.66);background-clip:content-box}html body[for=html-export]:not([data-presentation-mode]){position:relative;width:100%;height:100%;top:0;left:0;margin:0;padding:0;overflow:auto}html body[for=html-export]:not([data-presentation-mode]) .markdown-preview{position:relative;top:0;min-height:100vh}@media screen and (min-width:914px){html body[for=html-export]:not([data-presentation-mode]) .markdown-preview{padding:2em calc(50% - 457px + 2em)}}@media screen and (max-width:914px){html body[for=html-export]:not([data-presentation-mode]) .markdown-preview{padding:2em}}@media screen and (max-width:450px){html body[for=html-export]:not([data-presentation-mode]) .markdown-preview{font-size:14px!important;padding:1em}}@media print{html body[for=html-export]:not([data-presentation-mode]) #sidebar-toc-btn{display:none}}html body[for=html-export]:not([data-presentation-mode]) #sidebar-toc-btn{position:fixed;bottom:8px;left:8px;font-size:28px;cursor:pointer;color:inherit;z-index:99;width:32px;text-align:center;opacity:.4}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] #sidebar-toc-btn{opacity:1}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc{position:fixed;top:0;left:0;width:300px;height:100%;padding:32px 0 48px 0;font-size:14px;box-shadow:0 0 4px rgba(150,150,150,.33);box-sizing:border-box;overflow:auto;background-color:inherit}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc::-webkit-scrollbar{width:8px}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc::-webkit-scrollbar-track{border-radius:10px;background-color:transparent}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc::-webkit-scrollbar-thumb{border-radius:5px;background-color:rgba(150,150,150,.66);border:4px solid rgba(150,150,150,.66);background-clip:content-box}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc a{text-decoration:none}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc .md-toc{padding:0 16px}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc .md-toc .md-toc-link-wrapper .md-toc-link{display:inline;padding:.25rem 0}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc .md-toc .md-toc-link-wrapper .md-toc-link div,html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc .md-toc .md-toc-link-wrapper .md-toc-link p{display:inline}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc .md-toc .md-toc-link-wrapper.highlighted .md-toc-link{font-weight:800}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .markdown-preview{left:300px;width:calc(100% - 300px);padding:2em calc(50% - 457px - 300px / 2);margin:0;box-sizing:border-box}@media screen and (max-width:1274px){html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .markdown-preview{padding:2em}}@media screen and (max-width:450px){html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .markdown-preview{width:100%}}html body[for=html-export]:not([data-presentation-mode]):not([html-show-sidebar-toc]) .markdown-preview{left:50%;transform:translateX(-50%)}html body[for=html-export]:not([data-presentation-mode]):not([html-show-sidebar-toc]) .md-sidebar-toc{display:none}
+/* Please visit the URL below for more information: */
+/*   https://shd101wyy.github.io/markdown-preview-enhanced/#/customize-css */
+
+      </style>
+      <!-- The content below will be included at the end of the <head> element. --><script type="text/javascript">
+  document.addEventListener("DOMContentLoaded", function () {
+    // your code here
+  });
+</script></head><body for="html-export">
+    
+    
+      <div class="crossnote markdown-preview  ">
+      
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>日期</th>
+<th>更新内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>V0.1</td>
+<td>20250318</td>
+<td>初始版本</td>
+</tr>
+<tr>
+<td>v0.2</td>
+<td>20250325</td>
+<td>增加数据心跳，导入部分</td>
+</tr>
+<tr>
+<td>V0.2</td>
+<td>20250327</td>
+<td>增加数据筛选和训推管控、能力评估部分</td>
+</tr>
+<tr>
+<td>v0.3</td>
+<td>20250328</td>
+<td>增加标注部分，文件状态心跳中增加一个字段用于区分数据包自身属性</td>
+</tr>
+<tr>
+<td>v0.4</td>
+<td>20250417</td>
+<td>增加用户认证与跳转请求,[用户最终筛选完成，点击完成按钮，前端发送筛选完成指令]节参数中增加packageid</td>
+</tr>
+<tr>
+<td>V0.5</td>
+<td>20250515</td>
+<td>更新多处训推部分协议</td>
+</tr>
+<tr>
+<td>v0.6</td>
+<td>20250516</td>
+<td>更新文件导入部分，第一次请求变为前端向后端发送文件总数量和总列表，后端向前端返回路由地址</td>
+</tr>
+<tr>
+<td>v0.7</td>
+<td>20250516</td>
+<td>更新数据管控功能域-标注任务管理部分，更新标注功能域部分</td>
+</tr>
+<tr>
+<td>v0.8</td>
+<td>20250517</td>
+<td>增加参数方案保存协议、更新权重列表请求的部分字段、增加权重公开私有切换协议、增加训练第二步数据集列表协议、增加推理第一步相关多个协议、增加评估心跳、评估排行榜展示协议</td>
+</tr>
+<tr>
+<td>v1.0</td>
+<td>20250519</td>
+<td>标注功能域全部协议字段修改为带有process</td>
+</tr>
+<tr>
+<td>v1.1</td>
+<td>20250519</td>
+<td>数据和标注功能域三个上传处返回字段添加sessionid</td>
+</tr>
+</tbody>
+</table>
+
+<div class="md-toc">
+<details style="padding:0;;padding-left:0px;" open="">
+        <summary class="md-toc-link-wrapper">
+          <a href="#通信协议部分" class="md-toc-link"><p>通信协议部分</p>
+</a>
+          </summary>
+        <div>
+          <div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#基准字段" class="md-toc-link">
+            <p>基准字段</p>
+
+          </a></div><details style="padding:0;;padding-left:24px;" open="">
+        <summary class="md-toc-link-wrapper">
+          <a href="#用户认证与跳转请求" class="md-toc-link"><p>用户认证与跳转请求</p>
+</a>
+          </summary>
+        <div>
+          <div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#功能域跳转请求" class="md-toc-link">
+            <p>功能域跳转请求</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#用户登录" class="md-toc-link">
+            <p>用户登录</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#用户注册" class="md-toc-link">
+            <p>用户注册</p>
+
+          </a></div>
+        </div>
+      </details>
+    <details style="padding:0;;padding-left:24px;" open="">
+        <summary class="md-toc-link-wrapper">
+          <a href="#数据管控功能域" class="md-toc-link"><p>数据管控功能域</p>
+</a>
+          </summary>
+        <div>
+          <div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#文件状态心跳" class="md-toc-link">
+            <p>文件状态心跳</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#原始数据仓-用户导入" class="md-toc-link">
+            <p>原始数据仓-用户导入</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#原始数据仓-数据格式化" class="md-toc-link">
+            <p>原始数据仓-数据格式化</p>
+
+          </a></div><details style="padding:0;;padding-left:24px;" open="">
+        <summary class="md-toc-link-wrapper">
+          <a href="#原始数据仓-数据筛选" class="md-toc-link"><p>原始数据仓-数据筛选</p>
+</a>
+          </summary>
+        <div>
+          <div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#用户点击数据筛选后发送筛选服务启动请求" class="md-toc-link">
+            <p>用户点击数据筛选后，发送筛选服务启动请求：</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#用户点击自动化筛选后发送自动化筛选请求" class="md-toc-link">
+            <p>用户点击自动化筛选后，发送自动化筛选请求：</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#用户最终筛选完成点击完成按钮前端发送筛选完成指令" class="md-toc-link">
+            <p>用户最终筛选完成，点击完成按钮，前端发送筛选完成指令：</p>
+
+          </a></div>
+        </div>
+      </details>
+    <details style="padding:0;;padding-left:24px;" open="">
+        <summary class="md-toc-link-wrapper">
+          <a href="#标注任务管理部分" class="md-toc-link"><p>标注任务管理部分</p>
+</a>
+          </summary>
+        <div>
+          <div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户点击标注任务列表" class="md-toc-link">
+            <p>标注任务管理-用户点击标注任务列表</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户在新建标注任务页面点击添加数据" class="md-toc-link">
+            <p>标注任务管理-用户在新建标注任务页面点击添加数据</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户在新建标注任务页面点击新标注任务确认" class="md-toc-link">
+            <p>标注任务管理-用户在新建标注任务页面点击新标注任务确认</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户在标注任务列表页面点击复制任务" class="md-toc-link">
+            <p>标注任务管理-用户在标注任务列表页面点击复制任务</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户在标注任务列表页面点击删除任务" class="md-toc-link">
+            <p>标注任务管理-用户在标注任务列表页面点击删除任务</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户打开一个标注任务详情" class="md-toc-link">
+            <p>标注任务管理-用户打开一个标注任务详情</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户在标注任务详情页面点击派发子进程" class="md-toc-link">
+            <p>标注任务管理-用户在标注任务详情页面点击派发子进程</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户在标注任务详情页面点击导入子进程" class="md-toc-link">
+            <p>标注任务管理-用户在标注任务详情页面点击导入子进程</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户点击一个子进程的审核按钮" class="md-toc-link">
+            <p>标注任务管理-用户点击一个子进程的审核按钮</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户审核子进程时点击四个审核策略" class="md-toc-link">
+            <p>标注任务管理-用户审核子进程时点击四个审核策略</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户审核子进程时点击暂离" class="md-toc-link">
+            <p>标注任务管理-用户审核子进程时点击暂离</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户审核子进程完毕封包子进程" class="md-toc-link">
+            <p>标注任务管理-用户审核子进程完毕封包子进程</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户审核子进程选择再次派发" class="md-toc-link">
+            <p>标注任务管理-用户审核子进程选择再次派发</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注任务管理-用户在标注任务详情页点击封包" class="md-toc-link">
+            <p>标注任务管理-用户在标注任务详情页点击封包</p>
+
+          </a></div>
+        </div>
+      </details>
+    
+        </div>
+      </details>
+    <details style="padding:0;;padding-left:24px;" open="">
+        <summary class="md-toc-link-wrapper">
+          <a href="#标注功能域" class="md-toc-link"><p>标注功能域</p>
+</a>
+          </summary>
+        <div>
+          <div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注-申请标注子进程列表" class="md-toc-link">
+            <p>标注-申请标注子进程列表</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注-导入标注任务进程" class="md-toc-link">
+            <p>标注-导入标注任务进程</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注-用户点击开始标注按钮" class="md-toc-link">
+            <p>标注-用户点击开始标注按钮</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注-用户完成标注关闭了标注软件" class="md-toc-link">
+            <p>标注-用户完成标注，关闭了标注软件</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注-用户点击封包" class="md-toc-link">
+            <p>标注-用户点击封包</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#标注-用户点击回传子进程" class="md-toc-link">
+            <p>标注-用户点击回传子进程</p>
+
+          </a></div>
+        </div>
+      </details>
+    <details style="padding:0;;padding-left:24px;" open="">
+        <summary class="md-toc-link-wrapper">
+          <a href="#训推管理功能域" class="md-toc-link"><p>训推管理功能域</p>
+</a>
+          </summary>
+        <div>
+          <div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#算法列表展示点击模型训练这一大项时就请求" class="md-toc-link">
+            <p>算法列表展示（点击“模型训练”这一大项时就请求）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#参数方案列表展示在下拉菜单点击某一算法后请求" class="md-toc-link">
+            <p>参数方案列表展示（在下拉菜单点击某一算法后请求）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#自定义参数查看详情点击查看详情时请求" class="md-toc-link">
+            <p>自定义参数查看详情（点击“查看详情”时请求）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#保存自定义参数可能是点击新建后保存的也可能是在原有自定义参数方案基础上编辑后保存的" class="md-toc-link">
+            <p>保存自定义参数（可能是点击新建后保存的，也可能是在原有自定义参数方案基础上编辑后保存的）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#某算法下创建过权重的用户列表在下拉菜单点击某一算法后请求" class="md-toc-link">
+            <p>某算法下创建过权重的用户列表（在下拉菜单点击某一算法后请求）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#某算法权重列表展示在下拉菜单点击某一算法后请求" class="md-toc-link">
+            <p>某算法权重列表展示（在下拉菜单点击某一算法后请求）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#权重公开私有切换" class="md-toc-link">
+            <p>权重公开私有切换</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#训练用数据集列表展示在算法设置这一步时点击下一步时请求" class="md-toc-link">
+            <p>训练用数据集列表展示（在算法设置这一步时，点击“下一步”时请求）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#启动训练点击开始训练时请求" class="md-toc-link">
+            <p>启动训练（点击“开始训练”时请求）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#训练进度心跳在训练结果展示界面持续监听" class="md-toc-link">
+            <p>训练进度心跳（在训练结果展示界面持续监听）</p>
+
+          </a></div>
+        </div>
+      </details>
+    <details style="padding:0;;padding-left:24px;" open="">
+        <summary class="md-toc-link-wrapper">
+          <a href="#推理应用功能域" class="md-toc-link"><p>推理应用功能域</p>
+</a>
+          </summary>
+        <div>
+          <div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#请求原始文件夹列表进入推理第一步时请求因为默认信号源为数据仓库或者在信号源下拉框选择数据仓库时请求" class="md-toc-link">
+            <p>请求原始文件夹列表（进入推理第一步时请求（因为默认信号源为数据仓库），或者在信号源下拉框选择数据仓库时请求）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#请求某原始文件夹下图片视频缩略图列表点击文件夹时请求向下滑动滚轮时也会请求" class="md-toc-link">
+            <p>请求某原始文件夹下图片/视频缩略图列表（点击文件夹时请求;向下滑动滚轮时也会请求）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#选择本地文件作为推理源信号源选择为本地文件之后点击选择文件需要注意可以多选图片或者单选视频确定后发送请求" class="md-toc-link">
+            <p>选择本地文件作为推理源（信号源选择为“本地文件”，之后点击“选择文件”；需要注意：可以多选图片或者单选视频；确定后发送请求）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#流推理" class="md-toc-link">
+            <p>流推理</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#算法选择" class="md-toc-link">
+            <p>算法选择</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#权重选择" class="md-toc-link">
+            <p>权重选择</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#启动推理点击开始推理时请求" class="md-toc-link">
+            <p>启动推理（点击“开始推理”时请求）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#推理完成没有请求前端只负责接收" class="md-toc-link">
+            <p>推理完成（没有请求，前端只负责接收）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#推理进度心跳在推理结果展示界面持续监听" class="md-toc-link">
+            <p>推理进度心跳（在推理结果展示界面持续监听）</p>
+
+          </a></div>
+        </div>
+      </details>
+    <details style="padding:0;;padding-left:24px;" open="">
+        <summary class="md-toc-link-wrapper">
+          <a href="#能力评估功能域" class="md-toc-link"><p>能力评估功能域</p>
+</a>
+          </summary>
+        <div>
+          <div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#算法选择-1" class="md-toc-link">
+            <p>算法选择</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#权重选择-1" class="md-toc-link">
+            <p>权重选择</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#启动评估点击开始评估时请求" class="md-toc-link">
+            <p>启动评估（点击“开始评估”时请求）</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#评估进度心跳" class="md-toc-link">
+            <p>评估进度心跳</p>
+
+          </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
+          <a href="#排行榜展示" class="md-toc-link">
+            <p>排行榜展示</p>
+
+          </a></div>
+        </div>
+      </details>
+    
+        </div>
+      </details>
+    
+</div>
+<h1 id="通信协议部分">通信协议部分 </h1>
+<h2 id="基准字段">基准字段 </h2>
+<p>采用json格式字符串进行通信,主要字段如下</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>requestID</td>
+<td>唯一请求ID，用于追踪请求，响应部分应该与请求部分一致</td>
+</tr>
+<tr>
+<td>operation</td>
+<td>操作指令，响应与请求通常保持一致</td>
+</tr>
+<tr>
+<td>uid</td>
+<td>请求方的userID</td>
+</tr>
+<tr>
+<td>params</td>
+<td>操作指令具体参数</td>
+</tr>
+<tr>
+<td>authToken</td>
+<td>认证令牌，首次登录成功后由后端给出，前端在活跃期间每次发送指令都需带此令牌，保证操作权限</td>
+</tr>
+<tr>
+<td>timestamp</td>
+<td>时间戳，若多机运行则由发送端授时</td>
+</tr>
+<tr>
+<td>status</td>
+<td>状态描述，成功时为1，失败时为状态描述（错误码）</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>请求格式：</li>
+</ol>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"xxx"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span><span class="token punctuation">{</span><span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"timestamp"</span><span class="token operator">:</span><span class="token string">"20250101_11_45_14"</span>
+<span class="token punctuation">}</span>
+</code></pre><ol start="2">
+<li>响应格式：<br></li>
+</ol>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"xxx"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span><span class="token punctuation">{</span><span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><p>需要注意的是后续不同操作指令中operation和params字段内容不同，文档仅列出不同处，其余字段未列出但仍需按规定传输，若未约定参数可以填空值。</p>
+<h2 id="用户认证与跳转请求">用户认证与跳转请求 </h2>
+<h3 id="功能域跳转请求">功能域跳转请求 </h3>
+<ul>
+<li>request：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>user_jump</td>
+</tr>
+<tr>
+<td>params</td>
+<td>对应功能域名称，1为数据域，2为训推域，3为能力评估域</td>
+</tr>
+<tr>
+<td>authToken</td>
+<td>若已登录过则带上令牌</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"user_jump"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span><span class="token property">"destination"</span><span class="token operator">:</span> <span class="token number">1</span><span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>user_jump</td>
+</tr>
+<tr>
+<td>params</td>
+<td>-</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1可以跳转，0不能跳转(需要登录)，2不能跳转(已登录但用户权限不足),负数为错误码</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"user_jump"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span><span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span> <span class="token operator">:</span> <span class="token number">1</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="用户登录">用户登录 </h3>
+<ul>
+<li>request：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>user_login</td>
+</tr>
+<tr>
+<td>params</td>
+<td>用户id，用户密码</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"user_login"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span> <span class="token string">"string"</span><span class="token punctuation">,</span> <span class="token property">"password"</span><span class="token operator">:</span> <span class="token string">"string"</span><span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>user_login</td>
+</tr>
+<tr>
+<td>params</td>
+<td>-</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1登录成功，0登录失败请检查用户名或密码,负数为错误码</td>
+</tr>
+<tr>
+<td>authToken</td>
+<td>身份认证令牌，首次登录成功后由后端给出，前端在活跃期间每次发送指令都需带此令牌，保证操作权限</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"user_login"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span><span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span> <span class="token operator">:</span> <span class="token number">1</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="用户注册">用户注册 </h3>
+<ul>
+<li>request：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>user_register</td>
+</tr>
+<tr>
+<td>params</td>
+<td>用户id，用户密码,再次输入用户密码，用户类别（1 数据管理员，2 深度学习管理员， 3 访客）</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"user_register"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span> <span class="token string">"string"</span><span class="token punctuation">,</span>
+             <span class="token property">"password"</span><span class="token operator">:</span> <span class="token string">"string"</span>，
+             <span class="token property">"password2"</span><span class="token operator">:</span> <span class="token string">"string"</span><span class="token punctuation">,</span>
+             <span class="token property">"type"</span><span class="token operator">:</span> <span class="token number">1</span>
+             <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>user_register</td>
+</tr>
+<tr>
+<td>params</td>
+<td>-</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1注册成功，0注册失败有重复用户名,负数为错误码</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"user_login"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span><span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span> <span class="token operator">:</span> <span class="token number">1</span>
+<span class="token punctuation">}</span>
+</code></pre><h2 id="数据管控功能域">数据管控功能域 </h2>
+<h3 id="文件状态心跳">文件状态心跳 </h3>
+<p>用于展示当前原始仓数据包状态信息，包括名称、是否格式化\筛选、进度条状态等</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>dataheartbeat</td>
+</tr>
+<tr>
+<td>params</td>
+<td>数据包列表：{id、包大小、包自身属性、最后修改时间、当前状态、进度条状态（根据状态决定是否显示）}</td>
+</tr>
+</tbody>
+</table>
+<p>数据包当前状态包含以下几种：</p>
+<ul>
+<li>导入中：importing</li>
+<li>已导入未格式化：imported</li>
+<li>格式化中：formating</li>
+<li>已格式化未筛选：formated</li>
+<li>自动化筛选中：autofiltering</li>
+<li>已完成自动化筛选：autofilted</li>
+<li>已筛选：filtered</li>
+</ul>
+<p>数据包自身属性包含以下几种：</p>
+<ul>
+<li>源自图片：imageonly</li>
+<li>源自视频：videoonly</li>
+<li>源自图片+视频：imageandvideo</li>
+</ul>
+<p>包进度条状态为当前处理进度百分比（0-100）</p>
+<ul>
+<li>示例：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"dataheartbeat"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+        <span class="token punctuation">{</span>
+            <span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"20250404dataset"</span><span class="token punctuation">,</span>
+            <span class="token property">"size"</span><span class="token operator">:</span><span class="token number">114514</span><span class="token punctuation">,</span>
+            <span class="token property">"last_modified"</span><span class="token operator">:</span><span class="token string">"20250101_11_45_14"</span><span class="token punctuation">,</span>
+            <span class="token property">"status"</span><span class="token operator">:</span><span class="token string">"formating"</span><span class="token punctuation">,</span>
+            <span class="token property">"attribute"</span><span class="token operator">:</span><span class="token string">"imageonly"</span><span class="token punctuation">,</span>
+            <span class="token property">"progress"</span><span class="token operator">:</span><span class="token number">0.5</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+        <span class="token punctuation">{</span>
+            <span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"20250405dataset"</span><span class="token punctuation">,</span>
+            <span class="token property">"size"</span><span class="token operator">:</span><span class="token number">114514</span><span class="token punctuation">,</span>
+            <span class="token property">"last_modified"</span><span class="token operator">:</span><span class="token string">"20250101_11_45_14"</span><span class="token punctuation">,</span>
+            <span class="token property">"status"</span><span class="token operator">:</span><span class="token string">"formated"</span><span class="token punctuation">,</span>
+            <span class="token property">"attribute"</span><span class="token operator">:</span><span class="token string">"videoonly"</span><span class="token punctuation">,</span>
+            <span class="token property">"progress"</span><span class="token operator">:</span><span class="token number">100</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+        <span class="token punctuation">{</span>
+            <span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"20250406dataset"</span><span class="token punctuation">,</span>
+            <span class="token property">"size"</span><span class="token operator">:</span><span class="token number">114514</span><span class="token punctuation">,</span>
+            <span class="token property">"last_modified"</span><span class="token operator">:</span><span class="token string">"20250101_11_45_14"</span><span class="token punctuation">,</span>
+            <span class="token property">"status"</span><span class="token operator">:</span><span class="token string">"autofiltering"</span><span class="token punctuation">,</span>
+            <span class="token property">"attribute"</span><span class="token operator">:</span><span class="token string">"imageandvideo"</span><span class="token punctuation">,</span>
+            <span class="token property">"progress"</span><span class="token operator">:</span><span class="token number">80</span>
+        <span class="token punctuation">}</span>
+<span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="原始数据仓-用户导入">原始数据仓-用户导入 </h3>
+<p>用户在前端点击导入时，前端直接访问本地文件（仅限媒体文件），用户选择本地文件之后点击确定，将文件信息、文件总数量和大小返回给后端，后端接到请求后向前端反回确认信息，确认信息中包含传输地址和路由名称，前端与该路由地址建立websocket链接并发送数据包。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>rawdataimport</td>
+</tr>
+<tr>
+<td>params</td>
+<td>{文件总数量，文件总大小，文件列表：[{文件名、文件类型、文件大小、最后修改时间},{...}]}</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"rawdataimport"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"filecount"</span><span class="token operator">:</span><span class="token number">114514</span><span class="token punctuation">,</span>
+        <span class="token property">"size_all"</span><span class="token operator">:</span><span class="token number">114514</span><span class="token punctuation">,</span>
+        <span class="token property">"files"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span><span class="token property">"filename"</span><span class="token operator">:</span><span class="token string">"xxx/ss/xxx.raw"</span><span class="token punctuation">,</span>
+            <span class="token property">"type"</span><span class="token operator">:</span><span class="token string">"raw"</span><span class="token punctuation">,</span>
+            <span class="token property">"size"</span><span class="token operator">:</span><span class="token number">114514</span><span class="token punctuation">,</span>
+            <span class="token property">"last_modified"</span><span class="token operator">:</span><span class="token string">"20250101_11_45_14"</span>
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span><span class="token property">"filename"</span><span class="token operator">:</span><span class="token string">"xxx/ss/xxx.mp4"</span><span class="token punctuation">,</span>
+            <span class="token property">"type"</span><span class="token operator">:</span><span class="token string">"mp4"</span><span class="token punctuation">,</span>
+            <span class="token property">"size"</span><span class="token operator">:</span><span class="token number">191980</span><span class="token punctuation">,</span>
+            <span class="token property">"last_modified"</span><span class="token operator">:</span><span class="token string">"20250101_19_19_08"</span>
+            <span class="token punctuation">}</span>
+            <span class="token punctuation">,</span><span class="token punctuation">{</span><span class="token punctuation">}</span>
+            <span class="token punctuation">]</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response:<br>
+|字段|内容|<br>
+|---|---|<br>
+|operation|rawdataimport|<br>
+|params|host,port,路由名称,sessionid|</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"rawdataimport"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"host"</span><span class="token operator">:</span><span class="token string">"192.168.1.16"</span><span class="token punctuation">,</span>
+        <span class="token property">"port"</span><span class="token operator">:</span><span class="token number">8001</span><span class="token punctuation">,</span>
+        <span class="token property">"gateway"</span><span class="token operator">:</span><span class="token string">"datahandler"</span><span class="token punctuation">,</span>
+        <span class="token property">"session_id"</span><span class="token operator">:</span><span class="token string">"dhanfas1412asuofef"</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="原始数据仓-数据格式化">原始数据仓-数据格式化 </h3>
+<p>用户在数据包上右键点击格式化时，前端向后端发送此命令，格式化过程进度条由心跳中数据显示</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>format</td>
+</tr>
+<tr>
+<td>params</td>
+<td>数据包id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"format"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>format</td>
+</tr>
+<tr>
+<td>params</td>
+<td>-</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>若没问题则开始格式化，同时向前端发送status=1，若有其他问题后续制定错误码</p>
+<h3 id="原始数据仓-数据筛选">原始数据仓-数据筛选 </h3>
+<p>注意：用户选定的筛选数据包状态显示需要依据心跳中对应状态，如用户选择了id为114514的数据包，筛选过程中该数据包状态字段"status"可能为【 已格式化未筛选：formated】、【自动化筛选中：autofiltering】、【已完成自动化筛选：autofilted】，数据包页面均按照【已格式化未筛选：formated】进行显示，若用户在筛选浮窗中启动了自动化筛选，则心跳中对应包状态会变为autofiltering，利用"progress"字段的值来完成筛选浮窗中进度条显示。</p>
+<h4 id="用户点击数据筛选后发送筛选服务启动请求">用户点击数据筛选后，发送筛选服务启动请求： </h4>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>filter</td>
+</tr>
+<tr>
+<td>params</td>
+<td>数据包id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"filter"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"114514"</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<p>后端反回文件列表</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>filter</td>
+</tr>
+<tr>
+<td>params</td>
+<td>文件列表</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"autofilter"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+        <span class="token comment">//这里列表中图片会按照文件名进行排序</span>
+        <span class="token punctuation">{</span>
+            <span class="token property">"name"</span><span class="token operator">:</span> <span class="token string">"图片文件名.jpg"</span><span class="token punctuation">,</span>
+            <span class="token property">"thumb"</span><span class="token operator">:</span> <span class="token string">"缩略图路径.jpg"</span><span class="token punctuation">,</span> 
+            <span class="token property">"original"</span><span class="token operator">:</span> <span class="token string">"原图路径.jpg"</span> 
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+        <span class="token punctuation">{</span>
+            <span class="token property">"name"</span><span class="token operator">:</span> <span class="token string">"图片文件名.jpg"</span><span class="token punctuation">,</span>
+            <span class="token property">"thumb"</span><span class="token operator">:</span> <span class="token string">"缩略图路径.jpg"</span><span class="token punctuation">,</span> 
+            <span class="token property">"original"</span><span class="token operator">:</span> <span class="token string">"原图路径.jpg"</span> 
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span><span class="token operator">:</span><span class="token string">"1"</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h4 id="用户点击自动化筛选后发送自动化筛选请求">用户点击自动化筛选后，发送自动化筛选请求： </h4>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>autofilter</td>
+</tr>
+<tr>
+<td>params</td>
+<td>数据包id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"autofilter"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"114514"</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<p>自动化筛选完成后，会返回两个列表</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>autofilter</td>
+</tr>
+<tr>
+<td>params</td>
+<td>自动化筛选的两个列表</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"autofilter"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"unfiltered"</span><span class="token operator">:</span> <span class="token punctuation">[</span>  <span class="token comment">// 未通过筛选需要人工审核的图片列表</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"name"</span><span class="token operator">:</span> <span class="token string">"图片文件名.jpg"</span><span class="token punctuation">,</span>
+                <span class="token property">"thumb"</span><span class="token operator">:</span> <span class="token string">"缩略图路径"</span><span class="token punctuation">,</span> 
+                <span class="token property">"original"</span><span class="token operator">:</span> <span class="token string">"原图路径"</span> 
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"name"</span><span class="token operator">:</span> <span class="token string">"图片文件名.jpg"</span><span class="token punctuation">,</span>
+                <span class="token property">"thumb"</span><span class="token operator">:</span> <span class="token string">"缩略图路径"</span><span class="token punctuation">,</span> 
+                <span class="token property">"original"</span><span class="token operator">:</span> <span class="token string">"原图路径"</span> 
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">]</span><span class="token punctuation">,</span>
+        <span class="token property">"filtered"</span><span class="token operator">:</span> <span class="token punctuation">[</span>  <span class="token comment">// 通过筛选的图片列表</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"name"</span><span class="token operator">:</span> <span class="token string">"图片文件名.jpg"</span><span class="token punctuation">,</span>
+                <span class="token property">"thumb"</span><span class="token operator">:</span> <span class="token string">"缩略图路径"</span><span class="token punctuation">,</span> 
+                <span class="token property">"original"</span><span class="token operator">:</span> <span class="token string">"原图路径"</span> 
+            <span class="token punctuation">}</span>，            
+            <span class="token punctuation">{</span>
+                <span class="token property">"name"</span><span class="token operator">:</span> <span class="token string">"图片文件名.jpg"</span><span class="token punctuation">,</span>
+                <span class="token property">"thumb"</span><span class="token operator">:</span> <span class="token string">"缩略图路径"</span><span class="token punctuation">,</span> 
+                <span class="token property">"original"</span><span class="token operator">:</span> <span class="token string">"原图路径"</span> 
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">]</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span><span class="token operator">:</span><span class="token string">"1"</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h4 id="用户最终筛选完成点击完成按钮前端发送筛选完成指令">用户最终筛选完成，点击完成按钮，前端发送筛选完成指令： </h4>
+<p>筛选完成，前端发送筛选完成指令，包含两个列表,发送完成后即可关闭筛选浮窗</p>
+<ul>
+<li>request：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>filtered</td>
+</tr>
+<tr>
+<td>params</td>
+<td>包id，筛选完成最终的两个列表</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"filtered"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"packageid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+        <span class="token property">"unfiltered"</span><span class="token operator">:</span> <span class="token punctuation">[</span>  
+            <span class="token comment">// 未通过筛选的图片列表</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"name"</span><span class="token operator">:</span> <span class="token string">"图片文件名.jpg"</span><span class="token punctuation">,</span>
+                <span class="token property">"thumb"</span><span class="token operator">:</span> <span class="token string">"缩略图路径"</span><span class="token punctuation">,</span> 
+                <span class="token property">"original"</span><span class="token operator">:</span> <span class="token string">"原图路径"</span> 
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"name"</span><span class="token operator">:</span> <span class="token string">"图片文件名.jpg"</span><span class="token punctuation">,</span>
+                <span class="token property">"thumb"</span><span class="token operator">:</span> <span class="token string">"缩略图路径"</span><span class="token punctuation">,</span> 
+                <span class="token property">"original"</span><span class="token operator">:</span> <span class="token string">"原图路径"</span> 
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">]</span><span class="token punctuation">,</span>
+        <span class="token property">"filtered"</span><span class="token operator">:</span> <span class="token punctuation">[</span>  
+            <span class="token comment">// 通过筛选的图片列表</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"name"</span><span class="token operator">:</span> <span class="token string">"图片文件名.jpg"</span><span class="token punctuation">,</span>
+                <span class="token property">"thumb"</span><span class="token operator">:</span> <span class="token string">"缩略图路径"</span><span class="token punctuation">,</span> 
+                <span class="token property">"original"</span><span class="token operator">:</span> <span class="token string">"原图路径"</span> 
+            <span class="token punctuation">}</span>，            
+            <span class="token punctuation">{</span>
+                <span class="token property">"name"</span><span class="token operator">:</span> <span class="token string">"图片文件名.jpg"</span><span class="token punctuation">,</span>
+                <span class="token property">"thumb"</span><span class="token operator">:</span> <span class="token string">"缩略图路径"</span><span class="token punctuation">,</span> 
+                <span class="token property">"original"</span><span class="token operator">:</span> <span class="token string">"原图路径"</span> 
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">]</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>filtered</td>
+</tr>
+<tr>
+<td>params</td>
+<td>-</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<h3 id="标注任务管理部分">标注任务管理部分 </h3>
+<h4 id="标注任务管理-用户点击标注任务列表">标注任务管理-用户点击标注任务列表 </h4>
+<p>前端向后端请求标注任务列表</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>get_labellist</td>
+</tr>
+<tr>
+<td>params</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_labellist"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>get_labellist</td>
+</tr>
+<tr>
+<td>params</td>
+<td>{任务名称、任务描述、任务状态}</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>任务状态包括：</p>
+<ul>
+<li>未标注：unlabeled</li>
+<li>标注中：labeling</li>
+<li>标注完成：labeled</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_labellist"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>        
+        <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"aaa"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"ssssssss"</span><span class="token punctuation">,</span>
+        <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"unlabeled"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+        <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"sss"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"bbbbbbbb"</span><span class="token punctuation">,</span>
+        <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"labeling"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h4 id="标注任务管理-用户在新建标注任务页面点击添加数据">标注任务管理-用户在新建标注任务页面点击添加数据 </h4>
+<p>前端向后端请求合适的数据包列表</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>get_labeldata</td>
+</tr>
+<tr>
+<td>params</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_labeldata"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<p>返回值中信息类似心跳中所包含内容，前端仅选择必要的内容进行展示</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>get_labeldata</td>
+</tr>
+<tr>
+<td>params</td>
+<td>{id、包大小、包自身属性、最后修改时间}</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>任务状态包括：</p>
+<ul>
+<li>未标注：unlabeled</li>
+<li>标注中：labeling</li>
+<li>标注完成：labeled</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_labellist"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span>        
+        <span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"aaa"</span><span class="token punctuation">,</span>
+        <span class="token property">"size"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"attribute"</span><span class="token operator">:</span><span class="token string">"imageonly"</span><span class="token punctuation">,</span>
+        <span class="token property">"last_modified"</span><span class="token operator">:</span><span class="token string">"20250101_11_45_14"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+         <span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"bbb"</span><span class="token punctuation">,</span>
+        <span class="token property">"size"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"attribute"</span><span class="token operator">:</span><span class="token string">"videoonly"</span><span class="token punctuation">,</span>
+        <span class="token property">"last_modified"</span><span class="token operator">:</span><span class="token string">"20250101_11_45_14"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h4 id="标注任务管理-用户在新建标注任务页面点击新标注任务确认">标注任务管理-用户在新建标注任务页面点击新标注任务确认 </h4>
+<p>前端向后端发送当前新建的标注任务信息，包括任务名称、任务描述、任务包含的数据包列表</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>newlabel_confirm</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务名称、任务描述、数据包列表{"id"}</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"newlabel_confirm"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"sss"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"xxxxxxxxxxxxxxxzzz"</span><span class="token punctuation">,</span>
+        <span class="token property">"datalist"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"191980"</span><span class="token punctuation">}</span>
+            <span class="token punctuation">]</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<p>返回值中包含新的任务列表用于刷新页面</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>newlabel_confirm</td>
+</tr>
+<tr>
+<td>params</td>
+<td>{任务名称、任务描述、任务状态}</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"newlabel_confirm"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span>        
+        <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"aaa"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"ssssssss"</span><span class="token punctuation">,</span>
+        <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"unlabeled"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+        <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"sss"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"bbbbbbbb"</span><span class="token punctuation">,</span>
+        <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"labeling"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h4 id="标注任务管理-用户在标注任务列表页面点击复制任务">标注任务管理-用户在标注任务列表页面点击复制任务 </h4>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>label_copy</td>
+</tr>
+<tr>
+<td>params</td>
+<td>复制的任务id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"label_copy"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"114514"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<p>返回值中包含新的任务列表用于刷新页面</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>label_copy</td>
+</tr>
+<tr>
+<td>params</td>
+<td>{任务名称、任务描述、任务状态}</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"label_copy"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span>        
+        <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"aaa"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"ssssssss"</span><span class="token punctuation">,</span>
+        <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"unlabeled"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+        <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"sss"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"bbbbbbbb"</span><span class="token punctuation">,</span>
+        <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"labeling"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h4 id="标注任务管理-用户在标注任务列表页面点击删除任务">标注任务管理-用户在标注任务列表页面点击删除任务 </h4>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>label_delete</td>
+</tr>
+<tr>
+<td>params</td>
+<td>删除的任务id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"label_delete"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"114514"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<p>返回值中包含新的任务列表用于刷新页面</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>label_delete</td>
+</tr>
+<tr>
+<td>params</td>
+<td>{任务名称、任务描述、任务状态}</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"label_delete"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span>        
+        <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"aaa"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"ssssssss"</span><span class="token punctuation">,</span>
+        <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"unlabeled"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+        <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"sss"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"bbbbbbbb"</span><span class="token punctuation">,</span>
+        <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"labeling"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h4 id="标注任务管理-用户打开一个标注任务详情">标注任务管理-用户打开一个标注任务详情 </h4>
+<p>前端向后端请求该任务详细信息，后端发送返回值包括任务详情信息和当前派发的进程信息。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_info</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_info"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_info</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务id,任务简述，任务状态，任务包含的图片总数，已派发数量，派发进程信息列表[进程id,子进程派发次数，进程当前状态(1:派发状态中不能审核，2:回收状态中可以审核，3:已封不能审核)，进程图片总数，进程每个类别数量共9个类[已封为确认,已封为零值,已封为丢弃,正在派发中未回收,派发已回收未审核,派发已回收审核为确认未封,派发已回收审核为待打回未封,派发已回收审核为置零未封,派发已回收审核为丢弃未封]]</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>response：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_info"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span>
+        <span class="token punctuation">{</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"task_brief"</span><span class="token operator">:</span><span class="token string">"xxxxxxxxxxxxxxxxxxxxxx"</span><span class="token punctuation">,</span>
+        <span class="token property">"task_status"</span><span class="token operator">:</span><span class="token string">"labeling"</span><span class="token punctuation">,</span>
+        <span class="token property">"task_total"</span><span class="token operator">:</span><span class="token number">200</span><span class="token punctuation">,</span>
+        <span class="token property">"process_count"</span><span class="token operator">:</span><span class="token number">2</span><span class="token punctuation">,</span>
+        <span class="token property">"process_list"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"process_id"</span><span class="token operator">:</span><span class="token string">"114514_1"</span><span class="token punctuation">,</span>
+                <span class="token property">"subprocess_create_count"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+                <span class="token property">"process_status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+                <span class="token property">"process_total"</span><span class="token operator">:</span><span class="token number">100</span><span class="token punctuation">,</span>
+                <span class="token property">"process_status_count"</span><span class="token operator">:</span><span class="token punctuation">[</span><span class="token number">15</span><span class="token punctuation">,</span><span class="token number">10</span><span class="token punctuation">,</span><span class="token number">3</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">]</span>
+                <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"process_id"</span><span class="token operator">:</span><span class="token string">"114514_2"</span><span class="token punctuation">,</span>
+                <span class="token property">"subprocess_create_count"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+                <span class="token property">"process_status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+                <span class="token property">"process_total"</span><span class="token operator">:</span><span class="token number">100</span><span class="token punctuation">,</span>
+                <span class="token property">"process_status_count"</span><span class="token operator">:</span><span class="token punctuation">[</span><span class="token number">15</span><span class="token punctuation">,</span><span class="token number">10</span><span class="token punctuation">,</span><span class="token number">3</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">]</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">]</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h4 id="标注任务管理-用户在标注任务详情页面点击派发子进程">标注任务管理-用户在标注任务详情页面点击派发子进程 </h4>
+<p>前端像后端发送任务id，派发数量；后端向前端回复确认信息和一个本地地址，前端打开本地地址访问导出的子进程文件。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_create_process</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务id，派发数量</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_create_process"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"process_count"</span><span class="token operator">:</span><span class="token number">2</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_create_process"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"process_url"</span><span class="token operator">:</span><span class="token string">"D:/process/114514/"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h4 id="标注任务管理-用户在标注任务详情页面点击导入子进程">标注任务管理-用户在标注任务详情页面点击导入子进程 </h4>
+<p>导入流程类似数据仓导入数据，前端向后端发送文件信息，后端返回地址与路由，前端根据地址与路由建立连接，等待文件上传完成,进程上传完成后，前端会收到另一条确认消息，消息中带有新的任务详情信息用于刷新页面。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_import_process</td>
+</tr>
+<tr>
+<td>params</td>
+<td>文件大小，文件名称</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_import_process"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"114514_1"</span><span class="token punctuation">,</span>
+        <span class="token property">"size"</span><span class="token operator">:</span><span class="token number">123000000000</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>    
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response:<br>
+|字段|内容|<br>
+|---|---|<br>
+|operation|labeltask_import_process|<br>
+|params|host,port,路由名称,sessionid|</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_import_process"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"host"</span><span class="token operator">:</span><span class="token string">"192.168.1.16"</span><span class="token punctuation">,</span>
+        <span class="token property">"port"</span><span class="token operator">:</span><span class="token number">8001</span><span class="token punctuation">,</span>
+        <span class="token property">"gateway"</span><span class="token operator">:</span><span class="token string">"datahandler"</span><span class="token punctuation">,</span>
+        <span class="token property">"session_id"</span><span class="token operator">:</span><span class="token string">"dhanfas1412asuofef"</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>上传子进程文件的确认信息：</p>
+<ul>
+<li>
+<p>response:<br>
+|字段|内容|<br>
+|---|---|<br>
+|operation|labeltask_import_process_done|<br>
+|params|任务id,任务简述，任务状态，任务包含的图片总数，已派发数量，派发进程信息列表[进程id,子进程派发次数，进程当前状态(1:派发状态中不能审核，2:回收状态中可以审核，3:已封不能审核)，进程图片总数，进程每个类别数量共9个类[已封为确认,已封为零值,已封为丢弃,正在派发中未回收,派发已回收未审核,派发已回收审核为确认未封,派发已回收审核为待打回未封,派发已回收审核为置零未封,派发已回收审核为丢弃未封]]|</p>
+</li>
+<li>
+<p>response：</p>
+</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_import_process_done"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span>
+        <span class="token punctuation">{</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"task_brief"</span><span class="token operator">:</span><span class="token string">"xxxxxxxxxxxxxxxxxxxxxx"</span><span class="token punctuation">,</span>
+        <span class="token property">"task_status"</span><span class="token operator">:</span><span class="token string">"labeling"</span><span class="token punctuation">,</span>
+        <span class="token property">"task_total"</span><span class="token operator">:</span><span class="token number">200</span><span class="token punctuation">,</span>
+        <span class="token property">"process_count"</span><span class="token operator">:</span><span class="token number">2</span><span class="token punctuation">,</span>
+        <span class="token property">"process_list"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"process_id"</span><span class="token operator">:</span><span class="token string">"114514_1"</span><span class="token punctuation">,</span>
+                <span class="token property">"subprocess_create_count"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+                <span class="token property">"process_status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+                <span class="token property">"process_total"</span><span class="token operator">:</span><span class="token number">100</span><span class="token punctuation">,</span>
+                <span class="token property">"process_status_count"</span><span class="token operator">:</span><span class="token punctuation">[</span><span class="token number">15</span><span class="token punctuation">,</span><span class="token number">10</span><span class="token punctuation">,</span><span class="token number">3</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">]</span>
+                <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"process_id"</span><span class="token operator">:</span><span class="token string">"114514_2"</span><span class="token punctuation">,</span>
+                <span class="token property">"subprocess_create_count"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+                <span class="token property">"process_status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+                <span class="token property">"process_total"</span><span class="token operator">:</span><span class="token number">100</span><span class="token punctuation">,</span>
+                <span class="token property">"process_status_count"</span><span class="token operator">:</span><span class="token punctuation">[</span><span class="token number">15</span><span class="token punctuation">,</span><span class="token number">10</span><span class="token punctuation">,</span><span class="token number">3</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">]</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">]</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h4 id="标注任务管理-用户点击一个子进程的审核按钮">标注任务管理-用户点击一个子进程的审核按钮 </h4>
+<p>前端向后端发送审核请求，包含任务id，子进程id；前端向后端返回参数中包含该子进程的缩略图与原始图地址。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_audit</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务id，子进程id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_audit"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"process_id"</span><span class="token operator">:</span><span class="token string">"114514_1"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>    
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response:<br>
+|字段|内容|<br>
+|---|---|<br>
+|operation|labeltask_audit|<br>
+|params|任务id，子进程id，子进程包含图片总数，子进程图片列表[{缩略图地址，原始图地址}]|</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_audit"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"process_id"</span><span class="token operator">:</span><span class="token string">"114514_1"</span><span class="token punctuation">,</span>
+        <span class="token property">"process_total"</span><span class="token operator">:</span><span class="token number">100</span><span class="token punctuation">,</span>
+        <span class="token property">"process_image_list"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"thumb"</span><span class="token operator">:</span><span class="token string">"D:/process/114514/114514_1/thumb/1.jpg"</span><span class="token punctuation">,</span>
+                <span class="token property">"original"</span><span class="token operator">:</span><span class="token string">"D:/process/114514/114514_1/original/1.jpg"</span>
+                <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"thumb"</span><span class="token operator">:</span><span class="token string">"D:/process/114514/114514_1/thumb/2.jpg"</span><span class="token punctuation">,</span>
+                <span class="token property">"original"</span><span class="token operator">:</span><span class="token string">"D:/process/114514/114514_1/original/2.jpg"</span>
+                <span class="token punctuation">}</span>   
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h4 id="标注任务管理-用户审核子进程时点击四个审核策略">标注任务管理-用户审核子进程时点击四个审核策略 </h4>
+<p>前端向后端发送任务id，子进程id，图片id，审核策略；后端向前端返回确认信息。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_audit_confirm</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务id，子进程id，图片id，审核策略（1确认，2打回，3置零，4放弃）</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_audit_confirm"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span> 
+        <span class="token property">"process_id"</span><span class="token operator">:</span><span class="token string">"114514_1"</span><span class="token punctuation">,</span>
+        <span class="token property">"image_id"</span><span class="token operator">:</span><span class="token string">"1"</span><span class="token punctuation">,</span>
+        <span class="token property">"audit_strategy"</span><span class="token operator">:</span><span class="token number">1</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_audit_confirm</td>
+</tr>
+<tr>
+<td>params</td>
+<td>-</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<h4 id="标注任务管理-用户审核子进程时点击暂离">标注任务管理-用户审核子进程时点击暂离 </h4>
+<p>前端像后端发送审核暂离指令，后端返回值中包含任务详情信息用于刷新页面。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_audit_leave</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务id，子进程id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_audit_leave"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"process_id"</span><span class="token operator">:</span><span class="token string">"114514_1"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>   
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_audit_leave</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务id,任务简述，任务状态，任务包含的图片总数，已派发数量，派发进程信息列表[进程id,子进程派发次数，进程当前状态(1:派发状态中不能审核，2:回收状态中可以审核，3:已封不能审核)，进程图片总数，进程每个类别数量共9个类[已封为确认,已封为零值,已封为丢弃,正在派发中未回收,派发已回收未审核,派发已回收审核为确认未封,派发已回收审核为待打回未封,派发已回收审核为置零未封,派发已回收审核为丢弃未封]]</td>
+</tr>
+</tbody>
+</table>
+<h4 id="标注任务管理-用户审核子进程完毕封包子进程">标注任务管理-用户审核子进程完毕封包子进程 </h4>
+<p>前端像后端发送封包子进程指令，后端返回值中包含任务详情信息用于刷新页面。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_audit_done</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务id，子进程id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_audit_done"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"process_id"</span><span class="token operator">:</span><span class="token string">"114514_1"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>   
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_audit_done</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务id,任务简述，任务状态，任务包含的图片总数，已派发数量，派发进程信息列表[进程id,子进程派发次数，进程当前状态(1:派发状态中不能审核，2:回收状态中可以审核，3:已封不能审核)，进程图片总数，进程每个类别数量共9个类[已封为确认,已封为零值,已封为丢弃,正在派发中未回收,派发已回收未审核,派发已回收审核为确认未封,派发已回收审核为待打回未封,派发已回收审核为置零未封,派发已回收审核为丢弃未封]]</td>
+</tr>
+</tbody>
+</table>
+<h4 id="标注任务管理-用户审核子进程选择再次派发">标注任务管理-用户审核子进程选择再次派发 </h4>
+<p>前端像后端发送重复派发进程指令，后端返回值中包含任务详情信息用于刷新页面，同时返回一个路径用于访问新的子进程文件。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_audit_recreate</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务id，子进程id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_audit_recreate"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"process_id"</span><span class="token operator">:</span><span class="token string">"114514_1"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>   
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_audit_recreate</td>
+</tr>
+<tr>
+<td>params</td>
+<td>新派发文件路径，任务id,任务简述，任务状态，任务包含的图片总数，已派发数量，派发进程信息列表[进程id,子进程派发次数，进程当前状态(1:派发状态中不能审核，2:回收状态中可以审核，3:已封不能审核)，进程图片总数，进程每个类别数量共9个类[已封为确认,已封为零值,已封为丢弃,正在派发中未回收,派发已回收未审核,派发已回收审核为确认未封,派发已回收审核为待打回未封,派发已回收审核为置零未封,派发已回收审核为丢弃未封]]</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_import_process_done"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span>
+        <span class="token punctuation">{</span>
+        <span class="token property">"process_url"</span><span class="token operator">:</span><span class="token string">"D:/process/114514/114514_1"</span><span class="token punctuation">,</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"task_brief"</span><span class="token operator">:</span><span class="token string">"xxxxxxxxxxxxxxxxxxxxxx"</span><span class="token punctuation">,</span>
+        <span class="token property">"task_status"</span><span class="token operator">:</span><span class="token string">"labeling"</span><span class="token punctuation">,</span>
+        <span class="token property">"task_total"</span><span class="token operator">:</span><span class="token number">200</span><span class="token punctuation">,</span>
+        <span class="token property">"process_count"</span><span class="token operator">:</span><span class="token number">2</span><span class="token punctuation">,</span>
+        <span class="token property">"process_list"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"process_id"</span><span class="token operator">:</span><span class="token string">"114514_1"</span><span class="token punctuation">,</span>
+                <span class="token property">"subprocess_create_count"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+                <span class="token property">"process_status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+                <span class="token property">"process_total"</span><span class="token operator">:</span><span class="token number">100</span><span class="token punctuation">,</span>
+                <span class="token property">"process_status_count"</span><span class="token operator">:</span><span class="token punctuation">[</span><span class="token number">15</span><span class="token punctuation">,</span><span class="token number">10</span><span class="token punctuation">,</span><span class="token number">3</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">]</span>
+                <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"process_id"</span><span class="token operator">:</span><span class="token string">"114514_2"</span><span class="token punctuation">,</span>
+                <span class="token property">"subprocess_create_count"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+                <span class="token property">"process_status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+                <span class="token property">"process_total"</span><span class="token operator">:</span><span class="token number">100</span><span class="token punctuation">,</span>
+                <span class="token property">"process_status_count"</span><span class="token operator">:</span><span class="token punctuation">[</span><span class="token number">15</span><span class="token punctuation">,</span><span class="token number">10</span><span class="token punctuation">,</span><span class="token number">3</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">,</span><span class="token number">0</span><span class="token punctuation">]</span>
+                <span class="token punctuation">}</span>
+            <span class="token punctuation">]</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h4 id="标注任务管理-用户在标注任务详情页点击封包">标注任务管理-用户在标注任务详情页点击封包 </h4>
+<p>前端向后端发送封包指令，后端向前端返回任务详情信息用于刷新页面。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_over</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"labeltask_over"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"task_id"</span><span class="token operator">:</span><span class="token string">"114514"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>   
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>labeltask_over</td>
+</tr>
+<tr>
+<td>params</td>
+<td>{任务名称、任务描述、任务状态}</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>任务状态包括：</p>
+<ul>
+<li>未标注：unlabeled</li>
+<li>标注中：labeling</li>
+<li>标注完成：labeled</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_labellist"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span>        
+        <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"aaa"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"ssssssss"</span><span class="token punctuation">,</span>
+        <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"unlabeled"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+        <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"sss"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"bbbbbbbb"</span><span class="token punctuation">,</span>
+        <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"labeling"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">]</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h2 id="标注功能域">标注功能域 </h2>
+<h3 id="标注-申请标注子进程列表">标注-申请标注子进程列表 </h3>
+<p>前端向后端发送请求，后端向前端返回当前已导入进标注功能域的子进程列表。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>get_processlist</td>
+</tr>
+<tr>
+<td>params</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_processlist"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>get_processlist</td>
+</tr>
+<tr>
+<td>params</td>
+<td>[进程名称、进程描述、进程状态]</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>进程状态包括：</p>
+<ul>
+<li>未标注：unlabeled</li>
+<li>标注中：labeling</li>
+<li>标注完成：labeled</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_processlist"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span>       
+            <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"aaa"</span><span class="token punctuation">,</span>
+            <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"ssssssss"</span><span class="token punctuation">,</span>
+            <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"unlabeled"</span><span class="token punctuation">,</span>
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"sss"</span><span class="token punctuation">,</span>
+            <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"bbbbbbbb"</span><span class="token punctuation">,</span>
+            <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"labeling"</span><span class="token punctuation">,</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="标注-导入标注任务进程">标注-导入标注任务进程 </h3>
+<p>前端向后端发送导入请求，后端向前端返回路由地址，导入完成后向前端发送新的子进程列表。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>import_process</td>
+</tr>
+<tr>
+<td>params</td>
+<td>进程名称、文件大小</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"import_process"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"aaa"</span><span class="token punctuation">,</span>
+        <span class="token property">"size"</span><span class="token operator">:</span><span class="token number">123000000000</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>import_process</td>
+</tr>
+<tr>
+<td>params</td>
+<td>host,port,路由名称</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"requestID"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"import_process"</span><span class="token punctuation">,</span>
+    <span class="token property">"uid"</span><span class="token operator">:</span><span class="token string">"string"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>        
+        <span class="token property">"host"</span><span class="token operator">:</span><span class="token string">"192.168.1.16"</span><span class="token punctuation">,</span>
+        <span class="token property">"port"</span><span class="token operator">:</span><span class="token number">8001</span><span class="token punctuation">,</span>
+        <span class="token property">"gateway"</span><span class="token operator">:</span><span class="token string">"datahandler"</span><span class="token punctuation">,</span>
+        <span class="token property">"session_id"</span><span class="token operator">:</span><span class="token string">"dhanfas1412asuofef"</span>
+        <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>确认信息用于刷新列表</p>
+<ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>import_process_done</td>
+</tr>
+<tr>
+<td>params</td>
+<td>[进程名称、进程描述、进程状态]</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_processlist"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">[</span>       
+            <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"aaa"</span><span class="token punctuation">,</span>
+            <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"ssssssss"</span><span class="token punctuation">,</span>
+            <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"unlabeled"</span><span class="token punctuation">,</span>
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"sss"</span><span class="token punctuation">,</span>
+            <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"bbbbbbbb"</span><span class="token punctuation">,</span>
+            <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"labeling"</span><span class="token punctuation">,</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="标注-用户点击开始标注按钮">标注-用户点击开始标注按钮 </h3>
+<p>前端发送开启标注命令</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>start_labelprocess</td>
+</tr>
+<tr>
+<td>params</td>
+<td>任务id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"start_labelprocess"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"id"</span><span class="token operator">:</span><span class="token string">"114514"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>start_labelprocess</td>
+</tr>
+<tr>
+<td>params</td>
+<td>-</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"start_labelprocess"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span> <span class="token string">""</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="标注-用户完成标注关闭了标注软件">标注-用户完成标注，关闭了标注软件 </h3>
+<p>后端向前端发送标注完成指令</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>process_done</td>
+</tr>
+<tr>
+<td>params</td>
+<td>数据包名称、简述、总量、已标注数量、标签类型{"种类1":数量,"种类2":数量}</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"process_done"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"name"</span><span class="token operator">:</span> <span class="token string">"示例数据包"</span><span class="token punctuation">,</span>
+        <span class="token property">"brief"</span><span class="token operator">:</span> <span class="token string">"图像分类标注数据集"</span><span class="token punctuation">,</span>
+        <span class="token property">"total"</span><span class="token operator">:</span> <span class="token number">1500</span><span class="token punctuation">,</span>
+        <span class="token property">"labeled_count"</span><span class="token operator">:</span> <span class="token number">800</span><span class="token punctuation">,</span>
+        <span class="token property">"label_stats"</span><span class="token operator">:</span> <span class="token punctuation">{</span>
+            <span class="token property">"capybaras"</span><span class="token operator">:</span> <span class="token number">350</span><span class="token punctuation">,</span>
+            <span class="token property">"dogs"</span><span class="token operator">:</span> <span class="token number">450</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>process_done</td>
+</tr>
+<tr>
+<td>params</td>
+<td>-</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"process_done"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span> <span class="token string">""</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="标注-用户点击封包">标注-用户点击封包 </h3>
+<p>前端向后端发送封包指令</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>process_over</td>
+</tr>
+<tr>
+<td>params</td>
+<td>id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"process_over"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"id"</span><span class="token operator">:</span> <span class="token string">"114514"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>process_over</td>
+</tr>
+<tr>
+<td>params</td>
+<td>{任务名称、任务描述、任务状态}</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"process_over"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>        
+        <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"aaa"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"ssssssss"</span><span class="token punctuation">,</span>
+        <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"unlabeled"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+        <span class="token punctuation">{</span><span class="token property">"name"</span><span class="token operator">:</span><span class="token string">"sss"</span><span class="token punctuation">,</span>
+        <span class="token property">"desc"</span><span class="token operator">:</span><span class="token string">"bbbbbbbb"</span><span class="token punctuation">,</span>
+        <span class="token property">"labelstatus"</span><span class="token operator">:</span><span class="token string">"labeling"</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="标注-用户点击回传子进程">标注-用户点击回传子进程 </h3>
+<p>前端向后端发送回传子进程指令</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>process_resend</td>
+</tr>
+<tr>
+<td>params</td>
+<td>进程id</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>request：</li>
+</ul>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"process_resend"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"id"</span><span class="token operator">:</span> <span class="token string">"114514"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><ul>
+<li>response：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operation</td>
+<td>process_resendl</td>
+</tr>
+<tr>
+<td>params</td>
+<td>{id、url}</td>
+</tr>
+<tr>
+<td>status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"label_over"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>        
+        <span class="token property">"id"</span><span class="token operator">:</span> <span class="token string">"114514"</span><span class="token punctuation">,</span>
+        <span class="token property">"url"</span><span class="token operator">:</span><span class="token string">"D:/process/114514/114514_1"</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token property">"status"</span><span class="token operator">:</span><span class="token number">1</span><span class="token punctuation">,</span>
+    <span class="token property">"authToken"</span><span class="token operator">:</span><span class="token string">"string"</span>
+<span class="token punctuation">}</span>
+</code></pre><h2 id="训推管理功能域">训推管理功能域 </h2>
+<h3 id="算法列表展示点击模型训练这一大项时就请求">算法列表展示（点击“模型训练”这一大项时就请求） </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_algorithmlist"</span>
+<span class="token punctuation">}</span>
+</code></pre><p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_algorithmlist"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"algorithmList"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+            <span class="token property">"name"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"describe"</span><span class="token operator">:</span>string   
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+            <span class="token property">"name"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"describe"</span><span class="token operator">:</span>string  
+            <span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+        <span class="token property">"isNull"</span><span class="token operator">:</span>bool<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="参数方案列表展示在下拉菜单点击某一算法后请求">参数方案列表展示（在下拉菜单点击某一算法后请求） </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_paramlist"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"algorithmID"</span><span class="token operator">:</span>int<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_paramlist"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"paramrecommendList"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+            <span class="token property">"name"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"describe"</span><span class="token operator">:</span>string   
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+            <span class="token property">"name"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"describe"</span><span class="token operator">:</span>string  
+            <span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+        <span class="token property">"paramcustomList"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span>int
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span>int
+            <span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+      <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="自定义参数查看详情点击查看详情时请求">自定义参数查看详情（点击“查看详情”时请求） </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_customparam_detail"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"paramID"</span><span class="token operator">:</span>int<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_customparam_detail"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"customparamDetail"</span><span class="token operator">:</span>json<span class="token punctuation">,</span>
+        <span class="token property">"isNull"</span><span class="token operator">:</span>bool<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="保存自定义参数可能是点击新建后保存的也可能是在原有自定义参数方案基础上编辑后保存的">保存自定义参数（可能是点击新建后保存的，也可能是在原有自定义参数方案基础上编辑后保存的） </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"save_customparam"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"isNew"</span><span class="token operator">:</span>bool<span class="token punctuation">,</span>
+        <span class="token property">"paramID"</span><span class="token operator">:</span>int<span class="token punctuation">,</span><span class="token comment">//-1表示新建</span>
+        <span class="token property">"paramContent"</span><span class="token operator">:</span>json<span class="token punctuation">,</span>
+        <span class="token property">"algorithmID"</span><span class="token operator">:</span>int<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"save_customparam"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"paramID"</span><span class="token operator">:</span>int<span class="token punctuation">,</span><span class="token comment">//如果是通过新建保存的，后端会返回新建的param的id，供后面开启训练时前端发送给后端</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="某算法下创建过权重的用户列表在下拉菜单点击某一算法后请求">某算法下创建过权重的用户列表（在下拉菜单点击某一算法后请求） </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_weight_user_list"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"algorithmID"</span><span class="token operator">:</span>int<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_weight_user_list"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"userList"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span><span class="token property">"uid"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"name"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span><span class="token property">"uid"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"name"</span><span class="token operator">:</span>string<span class="token punctuation">,</span> 
+            <span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+        <span class="token property">"isNull"</span><span class="token operator">:</span>bool<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="某算法权重列表展示在下拉菜单点击某一算法后请求">某算法权重列表展示（在下拉菜单点击某一算法后请求） </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_algo_weightlist"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"algorithmID"</span><span class="token operator">:</span>int
+        <span class="token property">"timeSort"</span><span class="token operator">:</span><span class="token string">"latest"</span>或者<span class="token string">"oldest"</span>
+        <span class="token property">"accountID"</span><span class="token operator">:</span>int<span class="token comment">//-1表示显示所有用户</span>
+        <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_algo_weightlist"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"weightList"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+            <span class="token property">"name"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"date"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"score"</span><span class="token operator">:</span>float 
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span><span class="token property">"id"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+            <span class="token property">"name"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"date"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"score"</span><span class="token operator">:</span>float  
+            <span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+        <span class="token property">"isNull"</span><span class="token operator">:</span>bool<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="权重公开私有切换">权重公开私有切换 </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"switch_weight_visible"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"weightID"</span><span class="token operator">:</span>int
+        <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="训练用数据集列表展示在算法设置这一步时点击下一步时请求">训练用数据集列表展示（在算法设置这一步时，点击“下一步”时请求） </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_labeled_dataset_list"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"algorithmID"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+        <span class="token property">"paramType"</span><span class="token operator">:</span><span class="token string">"recommend"</span> or <span class="token string">"custom_old"</span> or <span class="token string">"custom_new"</span><span class="token punctuation">,</span>
+        <span class="token property">"paramID"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+        <span class="token property">"paramContent"</span><span class="token operator">:</span>json<span class="token punctuation">,</span>
+        <span class="token property">"weightID"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+        <span class="token property">"datasetID"</span><span class="token operator">:</span>String<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_labeled_dataset_list"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"datasetList"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"name"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+                <span class="token property">"id"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+                <span class="token property">"perceptionType"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+                <span class="token property">"sceneType"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+                <span class="token property">"detectType"</span><span class="token operator">:</span>string
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"name"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+                <span class="token property">"id"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+                <span class="token property">"perceptionType"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+                <span class="token property">"sceneType"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+                <span class="token property">"detectType"</span><span class="token operator">:</span>string
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">]</span>
+        <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="启动训练点击开始训练时请求">启动训练（点击“开始训练”时请求） </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"start_train"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"algorithmID"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+        <span class="token property">"paramType"</span><span class="token operator">:</span><span class="token string">"recommend"</span> or <span class="token string">"custom"</span><span class="token punctuation">,</span>
+        <span class="token property">"paramID"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+        <span class="token property">"weightID"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+        <span class="token property">"datasetID"</span><span class="token operator">:</span>String<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"start_train"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"state"</span><span class="token operator">:</span>int<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="训练进度心跳在训练结果展示界面持续监听">训练进度心跳（在训练结果展示界面持续监听） </h3>
+<p>request:无<br>
+reponse：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"trainheartbeat"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"status"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+        <span class="token property">"loss"</span><span class="token operator">:</span>float<span class="token punctuation">,</span>
+        <span class="token property">"percent"</span><span class="token operator">:</span>float<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h2 id="推理应用功能域">推理应用功能域 </h2>
+<h3 id="请求原始文件夹列表进入推理第一步时请求因为默认信号源为数据仓库或者在信号源下拉框选择数据仓库时请求">请求原始文件夹列表（进入推理第一步时请求（因为默认信号源为数据仓库），或者在信号源下拉框选择数据仓库时请求） </h3>
+<p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_rawdatafolder_list"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+         <span class="token property">"folderList"</span><span class="token operator">:</span> <span class="token punctuation">[</span>string<span class="token punctuation">,</span>string<span class="token punctuation">,</span>string<span class="token punctuation">]</span><span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="请求某原始文件夹下图片视频缩略图列表点击文件夹时请求向下滑动滚轮时也会请求">请求某原始文件夹下图片/视频缩略图列表（点击文件夹时请求;向下滑动滚轮时也会请求） </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_thumbnail"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"folderName"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+        <span class="token property">"type"</span><span class="token operator">:</span><span class="token string">"image"</span> or <span class="token string">"video"</span><span class="token punctuation">,</span>
+        <span class="token property">"page"</span><span class="token operator">:</span>int <span class="token comment">//由前端计数维护</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_thumbnail"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+         <span class="token property">"thumbnailList"</span><span class="token operator">:</span> <span class="token punctuation">[</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"thumbPath"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+                <span class="token property">"imagePath"</span><span class="token operator">:</span>string
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span>
+                <span class="token property">"thumbPath"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+                <span class="token property">"imagePath"</span><span class="token operator">:</span>string
+            <span class="token punctuation">}</span>
+         <span class="token punctuation">]</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="选择本地文件作为推理源信号源选择为本地文件之后点击选择文件需要注意可以多选图片或者单选视频确定后发送请求">选择本地文件作为推理源（信号源选择为“本地文件”，之后点击“选择文件”；需要注意：可以多选图片或者单选视频；确定后发送请求） </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"select_localfile"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"filecount"</span><span class="token operator">:</span><span class="token number">114514</span><span class="token punctuation">,</span>
+        <span class="token property">"size_all"</span><span class="token operator">:</span><span class="token number">114514</span><span class="token punctuation">,</span>
+        <span class="token property">"files"</span><span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span><span class="token property">"filename"</span><span class="token operator">:</span><span class="token string">"xxx/ss/xxx.png"</span><span class="token punctuation">,</span>
+            <span class="token property">"type"</span><span class="token operator">:</span><span class="token string">"png"</span><span class="token punctuation">,</span>
+            <span class="token property">"size"</span><span class="token operator">:</span><span class="token number">114514</span><span class="token punctuation">,</span>
+            <span class="token property">"last_modified"</span><span class="token operator">:</span><span class="token string">"20250101_11_45_14"</span>
+            <span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span><span class="token property">"filename"</span><span class="token operator">:</span><span class="token string">"xxx/ss/xxx.png"</span><span class="token punctuation">,</span>
+            <span class="token property">"type"</span><span class="token operator">:</span><span class="token string">"png"</span><span class="token punctuation">,</span>
+            <span class="token property">"size"</span><span class="token operator">:</span><span class="token number">191980</span><span class="token punctuation">,</span>
+            <span class="token property">"last_modified"</span><span class="token operator">:</span><span class="token string">"20250101_19_19_08"</span>
+            <span class="token punctuation">}</span>
+            <span class="token punctuation">]</span>
+        <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>response:</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"select_localfile"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"host"</span><span class="token operator">:</span><span class="token string">"192.168.1.16"</span><span class="token punctuation">,</span>
+        <span class="token property">"port"</span><span class="token operator">:</span><span class="token number">8001</span><span class="token punctuation">,</span>
+        <span class="token property">"gateway"</span><span class="token operator">:</span><span class="token string">"inference_datahandler"</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="流推理">流推理 </h3>
+<p>Todo</p>
+<h3 id="算法选择">算法选择 </h3>
+<p>（同训练）</p>
+<h3 id="权重选择">权重选择 </h3>
+<p>（同训练）</p>
+<h3 id="启动推理点击开始推理时请求">启动推理（点击“开始推理”时请求） </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"start_inference"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"algorithmID"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+        <span class="token property">"weightID"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+        <span class="token property">"type"</span><span class="token operator">:</span><span class="token string">"image"</span>或者<span class="token string">"video"</span>或者<span class="token string">"stream"</span><span class="token punctuation">,</span>
+        <span class="token property">"sourceData"</span><span class="token operator">:</span><span class="token punctuation">[</span><span class="token string">"String"</span><span class="token punctuation">,</span><span class="token string">"String"</span><span class="token punctuation">,</span><span class="token string">"String"</span><span class="token punctuation">]</span><span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"start_inference"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"state"</span><span class="token operator">:</span>int<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="推理完成没有请求前端只负责接收">推理完成（没有请求，前端只负责接收） </h3>
+<p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"inference_finish"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"result_path"</span><span class="token operator">:</span><span class="token punctuation">[</span>string<span class="token punctuation">,</span>string<span class="token punctuation">,</span>string<span class="token punctuation">]</span><span class="token punctuation">,</span>
+        <span class="token property">"detect_result"</span><span class="token operator">:</span><span class="token punctuation">{</span><span class="token comment">//总计检测出来的类别，与对应的数量</span>
+            string<span class="token operator">:</span>int<span class="token punctuation">,</span>
+            string<span class="token operator">:</span>int 
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+        <span class="token property">"algorithm_name"</span><span class="token operator">:</span> string<span class="token punctuation">,</span>
+        <span class="token property">"dataType"</span><span class="token operator">:</span><span class="token string">"image"</span>或者<span class="token string">"video"</span>或者<span class="token string">"stream"</span><span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="推理进度心跳在推理结果展示界面持续监听">推理进度心跳（在推理结果展示界面持续监听） </h3>
+<p>request:无<br>
+reponse：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"inferenceheartbeat"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"status"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+        <span class="token property">"percent"</span><span class="token operator">:</span>float
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h2 id="能力评估功能域">能力评估功能域 </h2>
+<h3 id="算法选择-1">算法选择 </h3>
+<p>（同训练）</p>
+<h3 id="权重选择-1">权重选择 </h3>
+<p>（同训练）</p>
+<h3 id="启动评估点击开始评估时请求">启动评估（点击“开始评估”时请求） </h3>
+<p>request：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"start_val"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"algorithmID"</span><span class="token operator">:</span>int<span class="token punctuation">,</span>
+        <span class="token property">"weightID"</span><span class="token operator">:</span>int<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><p>response：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"start_val"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"state"</span><span class="token operator">:</span>int<span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="评估进度心跳">评估进度心跳 </h3>
+<p>request:无<br>
+reponse：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"valheartbeat"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        <span class="token property">"status"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+        <span class="token property">"percent"</span><span class="token operator">:</span>float
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre><h3 id="排行榜展示">排行榜展示 </h3>
+<p>reponse：</p>
+<pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
+    <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"valrank"</span><span class="token punctuation">,</span>
+    <span class="token property">"params"</span><span class="token operator">:</span><span class="token punctuation">{</span>
+        rankList<span class="token operator">:</span><span class="token punctuation">[</span>
+            <span class="token punctuation">{</span><span class="token property">"weightName"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"accountName"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"score"</span><span class="token operator">:</span>float<span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span><span class="token property">"weightName"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"accountName"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"score"</span><span class="token operator">:</span>float<span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token punctuation">{</span><span class="token property">"weightName"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"accountName"</span><span class="token operator">:</span>string<span class="token punctuation">,</span>
+            <span class="token property">"score"</span><span class="token operator">:</span>float<span class="token punctuation">}</span>
+        <span class="token punctuation">]</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre>
+      </div>
+      
+      
+    
+    
+    
+    
+    
+    
+  
+    </body></html>

@@ -9,6 +9,7 @@ class Logger {
     const allLogs = logs ? JSON.parse(logs) : []
     const retLogs = []
     for(let i = 0; i < allLogs.length; i++) {
+      if(!allLogs[i]?.message?.data?.operation) continue;
       
       if(allLogs[i].message.data.operation === type) {
         // allLogs[i].message.data = JSON.parse(allLogs[i].message.data)

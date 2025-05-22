@@ -176,7 +176,12 @@ const goToFrontStep = () => {
 
 // 开始推理
 const startInference = () => {
-  router.push("/start-inference")
+  if (mediaType.value === 'video') {
+    router.push('/start-inference')
+  } else {
+    // 处理图片推理的逻辑
+    router.push('/start-pictures-inference')
+  }
 }
 
 // 页面加载时获取算法列表
@@ -229,7 +234,7 @@ onMounted(() => {
               <span>推理任务创建</span>
             </div>
           
-          <!-- 任务导入按钮 -->
+          <!-- 任务导入按钮
           <div class="task-import-button"
                @mouseenter="handleMouseEnter('taskImport')"
                @mouseleave="handleMouseLeave('taskImport')"
@@ -239,7 +244,7 @@ onMounted(() => {
               buttonStates.taskImport === 'normal' ? '/pic/trainingManagement/任务导入-正常.png' : 
               buttonStates.taskImport === 'hover' ? '/pic/trainingManagement/任务导入-悬浮.png' : 
               '/pic/trainingManagement/任务导入-点击.png'" alt="任务导入">
-          </div>
+          </div> -->
           </div>
           <!-- 虚线分隔线 -->
           <div class="divider-line">
@@ -342,14 +347,16 @@ onMounted(() => {
                     </div>
                   </div>
                   <!-- 媒体文件展示 -->
-                <div class="media-files-container">
-                  <div class="media-files">
-                    <div v-for="file in mediaFiles" :key="file.id" class="media-file">
-                      <img :src="file.thumbnail" alt="媒体文件">
-                      <div class="media-file-name">{{ file.name }}</div>
+                  <div class="media-files-container">
+                    <div class="media-files">
+                      <div v-for="file in mediaFiles" :key="file.id" class="media-file"
+                         @click="toggleFileSelection(file)"
+                         :class="{selected: file.selected}">
+                        <img :src="file.thumbnail" alt="媒体文件">
+                        <div class="media-file-name">{{ file.name }}</div>
+                      </div>
                     </div>
                   </div>
-                </div>
                 </div>
                 
                 
@@ -413,40 +420,35 @@ onMounted(() => {
               </div>
             </div>
           </div>
-          
-          
-          
-          
-          
-            <!-- 按钮区域 -->
-            <div class="button-area" v-if="showInferenceDemo">
-              <button class="next-step-button"
-                      @mouseenter="handleMouseEnter('nextStep')"
-                      @mouseleave="handleMouseLeave('nextStep')"
-                      @mousedown="handleMouseDown('nextStep')"
-                      @mouseup="handleMouseUp('nextStep')"
-                      @click="goToNextStep">
-                下一步
-              </button>
-            </div>
-            <div class="button-area-inference" v-if="!showInferenceDemo">
-              <button class="front-step-button"
-                      @mouseenter="handleMouseEnter('frontStep')"
-                      @mouseleave="handleMouseLeave('frontStep')"
-                      @mousedown="handleMouseDown('frontStep')"
-                      @mouseup="handleMouseUp('frontStep')"
-                      @click="goToFrontStep">
-                上一步
-              </button>
-              <button class="start-inference-button"
-                      @mouseenter="handleMouseEnter('startInference')"
-                      @mouseleave="handleMouseLeave('startInference')"
-                      @mousedown="handleMouseDown('startInference')"
-                      @mouseup="handleMouseUp('startInference')"
-                      @click="startInference">
-                开始推理
-              </button>
-            </div>
+          <!-- 按钮区域 -->
+          <div class="button-area" v-if="showInferenceDemo">
+            <button class="next-step-button"
+                    @mouseenter="handleMouseEnter('nextStep')"
+                    @mouseleave="handleMouseLeave('nextStep')"
+                    @mousedown="handleMouseDown('nextStep')"
+                    @mouseup="handleMouseUp('nextStep')"
+                    @click="goToNextStep">
+              下一步
+            </button>
+          </div>
+          <div class="button-area-inference" v-if="!showInferenceDemo">
+            <button class="front-step-button"
+                    @mouseenter="handleMouseEnter('frontStep')"
+                    @mouseleave="handleMouseLeave('frontStep')"
+                    @mousedown="handleMouseDown('frontStep')"
+                    @mouseup="handleMouseUp('frontStep')"
+                    @click="goToFrontStep">
+              上一步
+            </button>
+            <button class="start-inference-button"
+                    @mouseenter="handleMouseEnter('startInference')"
+                    @mouseleave="handleMouseLeave('startInference')"
+                    @mousedown="handleMouseDown('startInference')"
+                    @mouseup="handleMouseUp('startInference')"
+                    @click="startInference">
+              开始推理
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -794,6 +796,20 @@ onMounted(() => {
   border-radius: 5px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  transition: all 0.3s;
+  height: 145px;
+}
+
+.media-file.selected {
+  border: 2px solid #4a6baf;
+  background-color: white;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  transition: all 0.3s;
+  height: 145px;
 }
 
 .media-file img {
