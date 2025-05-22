@@ -4,10 +4,25 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { logger } from '../utils/logger'
 import { wsManager } from '../utils/websocket'
+import { pa } from 'element-plus/es/locales.mjs'
 
 // 路由
 const router = useRouter()
 
+let IS_TEST = true;
+
+// 数据导入弹窗显示状态
+const importDialogVisible = ref(false)
+const dragover = ref(false)
+const uploadFiles = ref([])
+const selectedFiles = ref([])
+let session_id = null;
+let totalSize = 0;
+let uploadedSize = 0;
+// 标注任务弹窗状态
+const taskDetailDialogVisible = ref(false)
+const reviewDialogVisible = ref(false)
+const currentProcess = ref(null)
 // 右键菜单显示状态
 const contextMenuVisible = ref(false)
 const contextMenuPosition = ref({ x: 0, y: 0 })
@@ -27,6 +42,551 @@ const datasetFiles = ref([])
 // 数据集列表
 const datasets = ref([])
 
+const openFileSelector = () => {
+  importDialogVisible.value = true
+  uploadFiles.value = []
+}
+
+// 上传文件
+const uploadDataset = async () => {
+  // const files = document.getElementById('fileInput').files;
+  // console.log(files)
+  // console.log("=======")
+  // console.log(uploadFiles.value)
+
+  if (uploadFiles.value.length === 0) {
+    ElMessage.warning('请先选择文件');
+    return;
+  }
+  console.log(uploadFiles.url)
+  console.log("---")
+  console.log(uploadFiles)
+
+  // 直接使用上传的文件对象
+  const fileObjects = uploadFiles.value;
+
+// console.log(fileObjects)
+
+  try {
+    // 计算总大小
+    totalSize = uploadFiles.value.reduce((sum, fileInfo) => sum + (fileInfo.file?.size || fileInfo.size), 0);
+    
+    const requestData = {
+      requestID: Date.now().toString(),
+      operation: 'rawdataimport',
+      uid: localStorage.getItem('username') || '',
+      params: {
+        filecount: uploadFiles.value.length,
+        size_all: totalSize,
+        files: uploadFiles.value.map(fileInfo => ({
+          filename: fileInfo.file?.name || fileInfo.name,
+          type: fileInfo.file?.type?.split('/')[0] || fileInfo.type,
+          size: fileInfo.file?.size || fileInfo.size,
+          last_modified: fileInfo.file?.lastModified ? new Date(fileInfo.file.lastModified).toISOString() : new Date().toISOString()
+        }))
+      },
+      authToken: localStorage.getItem('authToken') || ''
+    }
+    console.log(requestData)
+    // 发送rawdataimport请求获取端口和网关信息
+    const response = await wsManager.sendMessage(requestData);
+    
+    console.log(response)
+
+    // 保存端口和网关信息
+    const { port, gateway, session_id: sessionId } = response.params;
+    session_id = sessionId;
+    // console.log(uploadFiles.value)
+    // 开始上传所有文件
+    ElMessage.success('开始上传文件...');
+    await Promise.all(fileObjects.map(file => 
+                uploadFile(file, session_id, port, gateway)
+            ));
+    // await Promise.all(uploadFiles.value.map(fileInfo => 
+    //   uploadFile(fileInfo.file || fileInfo, session_id, port, gateway)
+    // ));
+    
+    ElMessage.success('所有文件上传完成');
+  } catch (error) {
+    console.error('上传出错:', error);
+    ElMessage.error('上传失败');
+  }
+}
+
+const uploadFile = async (file, sessionId, port, gateway) => {
+  // console.log(file.arrayBuffer())
+  const CHUNK_SIZE = 1024 * 1024; // 1MB
+  
+  // 使用动态地址建立新的WebSocket连接
+  const dataWs = new WebSocket(`ws://192.168.1.16:${port}${gateway}`);
+  await new Promise((resolve, reject) => {
+    dataWs.onopen = resolve;
+    dataWs.onerror = reject;
+  });
+  
+  let fileUploaded = 0;
+  
+  try {
+    // 确保file是有效的File对象
+    if (!file.arrayBuffer) {
+      throw new Error('无效的文件对象!');
+    }
+    // console(111111)
+    // 统一处理两种文件对象结构
+    const fileObj = file.file || file;
+    // console.log(file)
+    // 验证文件对象是否支持arrayBuffer方法
+    if (!fileObj.arrayBuffer) {
+      throw new Error('文件对象不支持arrayBuffer方法');
+    }
+    
+    // console.log(fileObj)
+
+    const requestData = {
+      session_id: sessionId,
+      name: fileObj.name,
+      size: fileObj.size,
+      hash: await calculateHash(fileObj)
+    }
+    console.log(requestData)
+    // 发送文件元数据
+    dataWs.send(JSON.stringify(requestData));
+
+    // 分块上传
+    let offset = 0;
+    while (offset < file.size) {
+      const chunk = file.slice(offset, offset + CHUNK_SIZE);
+      dataWs.send(await chunk.arrayBuffer());
+      fileUploaded += chunk.size;
+      uploadedSize += chunk.size;
+      
+      // 更新进度
+      const progress = (uploadedSize / totalSize * 100).toFixed(1);
+      document.querySelector('.upload-progress-bar').style.width = `${progress}%`;
+      
+      offset += chunk.size;
+    }
+  } catch (error) {
+    console.error('文件上传出错:', error);
+    throw error;
+  } finally {   
+    // 确保关闭WebSocket连接
+    if (dataWs && dataWs.readyState === WebSocket.OPEN) {
+      dataWs.close();
+    }
+  }
+}
+
+const calculateHash = async (file) => {
+  if (!file || !file.arrayBuffer) {
+    throw new Error('无效的文件对象或文件对象不支持arrayBuffer方法');
+  }
+  const buffer = await file.arrayBuffer();
+  const hash = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(hash))
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// 格式化文件大小
+const formatFileSize = (bytes) => {
+  if (bytes === 0) return '0 Bytes';
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
+
+const handleFileSelect = (event) => {
+  const files = Array.from(event.target.files)
+  
+  // 过滤不符合命名规范的文件
+  const validFiles = files.filter(file => {
+    const fileName = file.name.split('.').slice(0, -1).join('.')
+    const isValid = /^[\w\u4e00-\u9fa5]+$/.test(fileName)
+    if (!isValid) {
+      ElMessage.warning(`文件"${file.name}"命名不规范，仅允许数字、字母、中文和下划线`)
+    }
+    return isValid
+  })
+  
+  selectedFiles.value = validFiles.map(file => ({
+    file,
+    name: file.name,
+    size: file.size,
+    type: file.type,
+    url: URL.createObjectURL(file)
+  }))
+  uploadFiles.value = validFiles
+  console.log(selectedFiles[0].url)
+}
+
+const updateProgress = () => {
+    const progress = (uploadedSize / totalSize * 100).toFixed(1);
+    document.querySelector('.upload-progress-bar').style.width = `${progress}%`;
+}
+
+const updateStatus = (text) => {
+    document.getElementById('upload-status').textContent = text;
+}
+
+// 添加文件到上传列表
+const addFilesToUpload = (files) => {
+  for (const file of files) {
+    // 检查是否为图片或视频
+    if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
+      // 创建预览URL
+      const url = URL.createObjectURL(file)
+      uploadFiles.value.push({
+        file,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        url
+      })
+    }
+  }
+}
+
+// 处理拖拽事件
+const handleDragOver = (event) => {
+  event.preventDefault()
+  dragover.value = true
+}
+
+const handleDragLeave = (event) => {
+  event.preventDefault()
+  dragover.value = false
+}
+
+const handleDrop = (event) => {
+  event.preventDefault()
+  dragover.value = false
+  const files = Array.from(event.dataTransfer.files)
+  if (files.length > 0) {
+    addFilesToUpload(files)
+  }
+}
+
+// 移除上传文件
+const removeFile = (index) => {
+  // 释放URL对象
+  URL.revokeObjectURL(uploadFiles.value[index].url)
+  uploadFiles.value.splice(index, 1)
+}
+
+// 显示标注任务详情
+const getTaskDetail = async (row) => {
+  try {
+    
+    let response = {
+      operation: 'labeltask_info',
+      authToken: localStorage.getItem('authToken') || '',
+      status: 1,
+      params: { 
+        task_id: '1',
+        task_brief: '测试任务1',
+        task_status: '未开始',
+        task_total: 200,
+        process_count: 2,
+        process_list: [
+          {
+           process_id: "114514_1",
+           subprocess_create_count: 1,
+           process_status: 1,
+           process_total: 100,
+           process_status_count: [15,10,3,0,0,0,0,0,0,0]
+          },
+          {
+           process_id: "114514_2",
+           subprocess_create_count: 1,
+           process_status: 1,
+           process_total: 100,
+           process_status_count: [15,10,3,0,0,0,0,0,0,0]
+          }
+        ]
+      }
+    }
+    
+    if (!IS_TEST) {
+      const requestData = {
+        operation: 'labeltask_info',
+        authToken: localStorage.getItem('authToken') || '',
+        params: { task_id: row.id }
+      } 
+      console.log('开始请求【标注任务详情】, reqData=', requestData) 
+      response = await wsManager.sendMessage(requestData)
+    } 
+
+    if (response.status === 1) {
+      updateTaskDetails(response)
+      taskDetailDialogVisible.value = true
+      // console.log('请求任务列表详情数据', taskList.value) 
+    } else {
+      ElMessage.error('请求标注任务详情失败')
+    }
+  } catch (error) {
+    console.error('请求标注任务详情失败:', error)
+    ElMessage.error('请求标注任务详情失败')
+  }
+}
+
+// 显示审核弹窗
+const reviewProcess = (process) => {
+  alert(process)
+  currentProcess.value = process
+  reviewDialogVisible.value = true
+}
+
+// 模拟数据 
+ const taskData = ref({ 
+   name: '测试数据包', 
+   description: '这是一个测试数据包的描述', 
+   total: 100, 
+   distributed: 30 
+ }) 
+ const processes = ref([ 
+   { name: '进程1', passed: 30 , failed: 30, total: 300}, 
+   { name: '进程2', passed: 60 , failed: 0, total: 100}, 
+   { name: '进程3', passed: 90 , failed: 0, total: 150}, 
+ ])
+
+// 更新任务数据和进程列表
+const updateTaskDetails = (response) => {
+  const { params } = response;
+  
+  // 更新taskData
+  taskData.value = {
+    ...taskData.value,
+    name: params.task_brief || taskData.value.name,
+    description: params.task_brief || taskData.value.description,
+    total: params.task_total || taskData.value.total,
+    distributed: params.process_count || taskData.value.distributed
+  };
+  
+  // 去重并更新processes
+  const uniqueProcesses = [];
+  const seen = new Set();
+  
+  params.process_list.forEach(process => {
+    if (!seen.has(process.process_id)) {
+      seen.add(process.process_id);
+      uniqueProcesses.push({
+        name: process.process_id,
+        passed: process.process_status_count[0] || 0,
+        failed: process.process_status_count[1] || 0,
+        total: process.process_total || 0
+      });
+    }
+  });
+  
+  processes.value = uniqueProcesses;
+};
+
+// 审核数据
+const reviewData = ref({
+  images: [
+    { id: 1, url: '/pic/dataManagement/数据集.png', status: 'pending' },
+    { id: 2, url: '/pic/dataManagement/数据集.png', status: 'pending' },
+    { id: 3, url: '/pic/dataManagement/数据集.png', status: 'pending' },
+    { id: 4, url: '/pic/dataManagement/数据集.png', status: 'pending' },
+    { id: 5, url: '/pic/dataManagement/数据集.png', status: 'pending' }
+  ],
+  currentImageIndex: 0,
+  progress: 0
+})
+
+const dataPackageDialogVisible = ref(false)
+const dataPackageList = ref([])
+const selectedDataPackages = ref([])
+
+const handleCreate = async () => {
+  try {
+    // 模拟回包数据 
+    let response = {
+      operation: 'get_labeldata',
+      authToken: localStorage.getItem('authToken') || '',
+      status: 1,
+      params: [
+        { id: 1, size: 114514, attribute: 'imageonly', last_modified: '2024-08-02T12:00:00Z' },
+        { id: 2, size: 114514, attribute: 'videoonly', last_modified: '2024-08-02T12:00:00Z' }
+      ]
+    }
+    if (!IS_TEST) {
+      const requestData = {
+        operation: 'get_labeldata',
+        authToken: localStorage.getItem('authToken') || ''
+      } 
+      console.log('开始请求【获取数据包】, reqData=', requestData) 
+      response = await wsManager.sendMessage(requestData)
+    }
+    
+    if (response.status === 1) {
+      dataPackageList.value = response.params.map(pkg => ({
+        id: pkg.id,
+        size: pkg.size,
+        attribute: pkg.attribute,
+        lastModified: pkg.last_modified
+      }))
+      dataPackageDialogVisible.value = true
+    } else {
+      ElMessage.error('获取数据包失败')
+    }
+  } catch (error) {
+    console.error('获取数据包出错:', error)
+    ElMessage.error('获取数据包失败')
+  }
+}
+
+// 刷新任务列表
+const updateTaskList = (response) => { 
+   // 过滤掉已存在的任务ID
+   const newTasks = response.params.filter(task => 
+     !taskList.value.some(t => t.id === task.id)
+   ).map(task => ({
+     id: task.id, 
+     name: task.name, 
+     description: task.desc, 
+     status: task.labelstatus === 'unlabeled' ? '未执行' : 
+            task.labelstatus === 'labeling' ? '执行中' : '已完成'
+   }));
+   
+   taskList.value = taskList.value.concat(newTasks);
+ 
+   // 在获取任务列表后初始化 
+   taskList.value.forEach(task => { 
+     if (!rowButtonStates.value[task.id]) { 
+       rowButtonStates.value[task.id] = { 
+         annotate: '正常', 
+         delete: '正常', 
+         share: '正常' 
+       } 
+     } 
+   }) 
+ }
+
+const taskForm = ref({
+  name: '',
+  desc: ''
+})
+
+const handleConfirmSelection = async () => {
+  try {
+    if (!taskForm.value.name || !taskForm.value.desc ) {
+       ElMessage.warning('任务名称或任务描述为空，请填写完整') 
+       return 
+     }
+     
+     // 校验任务名称和描述的特殊字符
+     const regex = /^[\w\u4e00-\u9fa5]+$/;
+     if (!regex.test(taskForm.value.name)) {
+       ElMessage.warning('任务名称只能包含中文、字母、数字和下划线');
+       return;
+     }
+     
+     if (!regex.test(taskForm.value.desc)) {
+       ElMessage.warning('任务描述只能包含中文、字母、数字和下划线');
+       return;
+     }
+    
+    // 模拟回包数据
+    const response = {
+      operation: 'newlabel_confirm',
+      authToken: localStorage.getItem('authToken') || '',
+      status: 1,
+      params: [
+        { id: 5, name: 'eee', desc: 'rsp-desc-eee', lablestatus: 'unlabeled' },
+        { id: 6, name: 'fff', desc: 'rsp-desc-fff', lablestatus: 'labeling' }
+      ]
+    }
+    if (!IS_TEST || true) {
+      const requestData = {
+        operation: 'newlabel_confirm',
+        authToken: localStorage.getItem('authToken') || '',
+        params: {
+          name: taskForm.value.name,
+          desc: taskForm.value.desc,
+          datalist: selectedDataPackages.value.map(id => ({ id }))
+        }
+      }
+      console.log('开始请求【创建标注任务】, reqData=', requestData) 
+      response = await wsManager.sendMessage(requestData)
+    }
+
+    if (response.status === 1) {
+      updateTaskList(response)
+      dataPackageDialogVisible.value = false
+      ElMessage.success('创建标注任务成功')
+    } else {
+      ElMessage.error('创建标注任务失败')
+    }
+  } catch (error) {
+    console.error('创建标注任务出错:', error)
+    ElMessage.error('创建标注任务失败')
+  }
+}
+
+// 处理缩略图点击事件
+const selectImage = (index) => {
+  reviewData.value.currentImageIndex = index
+  // 根据当前选中图片的索引更新进度条位置
+  reviewData.value.progress = Math.floor((index / (reviewData.value.images.length - 1)) * 100)
+}
+
+// 处理图片审核操作
+const handleImageReview = (action) => {
+  const currentImage = reviewData.value.images[reviewData.value.currentImageIndex]
+  
+  // 根据操作类型更新图片状态
+  switch(action) {
+    case 'approve':
+      currentImage.status = 'approved'
+      break
+    case 'reject':
+      currentImage.status = 'rejected'
+      break
+    case 'empty':
+      currentImage.status = 'empty'
+      break
+    case 'discard':
+      currentImage.status = 'discarded'
+      break
+  }
+  
+  // 自动前进到下一张图片
+  if (reviewData.value.currentImageIndex < reviewData.value.images.length - 1) {
+    reviewData.value.currentImageIndex++
+  }
+}
+
+// 更新进度条位置
+const updateProgressPosition = (position) => {
+  // 根据进度条位置更新当前图片索引
+  reviewData.value.currentImageIndex = Math.floor(position / 100 * (reviewData.value.images.length - 1))
+}
+
+// 处理审核任务操作
+const handleReviewAction = (action) => {
+  switch(action) {
+    case 'temporaryLeave':
+      // 处理暂离逻辑
+      reviewDialogVisible.value = false
+      break
+    case 'redistribute':
+      // 处理重新派发逻辑
+      ElMessage.success('任务已重新派发')
+      reviewDialogVisible.value = false
+      break
+    case 'complete':
+      // 处理结束并封包逻辑
+      ElMessage.success('任务已完成并封包')
+      reviewDialogVisible.value = false
+      break
+  }
+}
+
+// 打开文件选择器
+const fileInputRef = ref(null)
+
 // 更新时间函数
 const updateTime = () => {
   const now = new Date()
@@ -45,8 +605,53 @@ const buttonStates = ref({
   user: '正常',
   dataImport: '正常',
   dataManage: 'normal',
-  dataAnnotation: 'normal'
+  dataAnnotation: '正常',
+  annotate: '正常',
+  delete: '正常',
+  share: '正常'
 })
+
+// 标注任务列表弹窗显示状态
+const listDialogVisible = ref(false)
+// 标注任务列表
+const taskList = ref([])
+
+// 鼠标点击获取标注任务列表
+const getAnnotationList = async () => {
+  try {
+    // 模拟回包数据 
+    let response = {
+      operation: 'get_labellist',
+      authToken: localStorage.getItem('authToken') || '',
+      status: 1,
+      params: [
+        { id: 1, name: 'aaa', desc: 'rsp-desc-aa1', lablestatus: '未执行' },
+        { id: 2, name: 'bbb', desc: 'rsp-desc-bb2', lablestatus: '执行中' },
+        { id: 3, name: 'ccc', desc: 'rsp-desc-cc3', lablestatus: '已完成' },
+        { id: 4, name: 'ddd', desc: 'rsp-desc-dd4', lablestatus: '已完成' }
+      ]
+    }
+    if (!IS_TEST) {
+      const requestData = {
+        operation: 'get_labellist',
+        authToken: localStorage.getItem('authToken') || ''
+      }
+      console.log('开始请求【标注任务列表】, reqData=', requestData) 
+      response = await wsManager.sendMessage(requestData)
+    }
+    
+    if (response.status === 1) {
+      updateTaskList(response)
+      listDialogVisible.value = true
+      console.log('任务列表数据', taskList.value) 
+    } else {
+      ElMessage.error('请求标注任务列表失败')
+    }
+  } catch (error) {
+    console.error('请求标注任务列表失败:', error)
+    ElMessage.error('请求标注任务列表失败')
+  }
+}
 
 // 获取当前时间
 const currentTime = ref('')
@@ -87,8 +692,8 @@ onMounted(() => {
       
       // 检查当前数据集ID是否匹配
       if (currentDataset.value && filterDialogVisible.value) {
-        const matchedDataset = response.params.find(item => item.id === currentDataset.value.datasetId)
-        if (matchedDataset && matchedDataset.status === 'autofiltering') {
+        const matchedDataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId)
+        if (matchedDataset && (matchedDataset.status === 'autofiltering' || matchedDataset.status === 'autofiltered') ) {
           autoFilterProgress.value = matchedDataset.progress
         }
       }
@@ -110,9 +715,19 @@ onBeforeUnmount(() => {
   }
 })
 onMounted(() => {
-  // 更新时间
-  updateTime()
-  setInterval(updateTime, 1000)
+    // 更新时间
+    updateTime()
+    setInterval(updateTime, 1000)
+    // Initialize button states for all tasks
+    taskList.value.forEach(task => {
+    if (!rowButtonStates.value[task.id]) {
+      rowButtonStates.value[task.id] = {
+        annotate: '正常',
+        delete: '正常',
+        share: '正常'
+      }
+    }
+  })
 })
 
 // 在setup函数中添加
@@ -139,6 +754,8 @@ const getStatusIcon = (status) => {
       return '/pic/dataManagement/已格式化.png'
     case 'autofiltered':
       return '/pic/dataManagement/已完成筛选.png'
+    case 'filtered':
+      return '/pic/dataManagement/已完成筛选.png'
     default:
       return '/pic/dataManagement/未处理.png'
   }
@@ -153,6 +770,7 @@ const showContextMenu = (event, dataset) => {
 }
 
 const formatDataset = async () => {
+  contextMenuVisible.value = false
   try {
     const response = await wsManager.sendMessage({
       requestID: Date.now().toString(),
@@ -173,7 +791,11 @@ const formatDataset = async () => {
   }
 };
 
+const baseUrl = ref('');
+const tmpUrl = ref('');
 const startFilter = async () => {
+  contextMenuVisible.value = false
+  filterDialogVisible.value = true;
   allFiles.value = [];
   filteredFiles.value = [];
   try {
@@ -188,8 +810,13 @@ const startFilter = async () => {
     console.log("response", response)
 
     if (response.status === 1) {
-      allFiles.value = response.params;
-      filterDialogVisible.value = true;
+      baseUrl.value = `http://192.168.1.16:${response.params.port}${response.params.gateway}`;
+      allFiles.value = response.params.filelist.map(file => ({
+        ...file,
+        url: `${baseUrl.value}/${file.thumb}`,
+      }));
+      // console.log("baseUrl.value :", baseUrl.value)
+      // console.log("allFiles.value :", allFiles.value)
       ElMessage.success('筛选请求已发送');
     } else {
       ElMessage.error('筛选请求失败');
@@ -201,6 +828,7 @@ const startFilter = async () => {
 };
 
 const viewOriginalData = async () => {
+  contextMenuVisible.value = false
   try {
     const response = await wsManager.send({
       requestID: Date.now().toString(),
@@ -252,11 +880,22 @@ const startAutoFilter = async () => {
     console.log("requestData", requestData);
     const response = await wsManager.sendMessage(requestData);
     console.log("response", response)
+    baseUrl.value = `http://192.168.1.16:${response.params.port}${response.params.gateway}`;
     // alert(response.status)
     if (response.status === 1) {
-      console.log("自动筛选完成", "自动筛选完成")
-      allFiles.value = response.params.unfiltered;
-      filteredFiles.value = response.params.filtered;
+      
+      console.log("自动筛选完成")
+      allFiles.value = response.params.filelist.unfiltered.map(file => ({
+        ...file,
+        url: `${baseUrl.value}/${file.thumb}`
+      }));
+      filteredFiles.value = response.params.filelist.filtered.map(file => ({
+        ...file,
+        url: `${baseUrl.value}/${file.thumb}`
+      }));
+      // 更新进度条
+      const dataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId);
+      if (dataset) autoFilterProgress.value = 100;
       ElMessage.success('自动筛选完成');
     } else {
       ElMessage.error('自动筛选失败');
@@ -277,8 +916,16 @@ const confirmFilter = async () => {
       uid: localStorage.getItem('username') || '',
       params: {
         packageid: currentDataset.value.datasetId,
-        unfiltered: allFiles.value,
-        filtered: filteredFiles.value
+        unfiltered: allFiles.value.map(f => ({
+          name: f.name,
+          thumb: f.thumb,
+          original: f.original
+        })),
+        filtered: filteredFiles.value.map(f => ({
+          name: f.name,
+          thumb: f.thumb,
+          original: f.original
+        }))
       },
       authToken: localStorage.getItem('authToken') || ''
     }
@@ -286,7 +933,6 @@ const confirmFilter = async () => {
     console.log("requestData", requestData)
     console.log("response", response)
     if (response.status === 1) {
-      alert(1)
       ElMessage.success('筛选结果已保存');
       filterDialogVisible.value = false;
     } else {
@@ -313,21 +959,60 @@ const goToDataAnnotation = () => {
   router.push('/data-annotation')
 }
 
+// 每行操作按钮状态
+const rowButtonStates = ref({})
+
 // 鼠标事件处理
-const handleMouseEnter = (button) => {
-  buttonStates.value[button] = '悬浮'
+const handleMouseEnter = (button, rowId) => {
+  // console.log(button, rowId)
+  
+  if (rowId) {
+    if (!rowButtonStates.value[rowId]) {
+      rowButtonStates.value[rowId] = {}
+    }
+    rowButtonStates.value[rowId][button] = '悬浮'
+  } else {
+    buttonStates.value[button] = '悬浮'
+  }
+  // console.log(button, rowId)
+  // console.log(rowButtonStates.value[rowId][button])
+  // alert(rowButtonStates.value[rowId][button])
 }
 
-const handleMouseLeave = (button) => {
-  buttonStates.value[button] = '正常'
+const handleMouseLeave = (button, rowId) => {
+  if (rowId) {
+    if (!rowButtonStates.value[rowId]) {
+      rowButtonStates.value[rowId] = {}
+    }
+    rowButtonStates.value[rowId][button] = '正常'
+  } else {
+    buttonStates.value[button] = '正常'
+  }
+  // alert(rowButtonStates.value[rowId][button])
 }
 
-const handleMouseDown = (button) => {
-  buttonStates.value[button] = '点击'
+const handleMouseDown = (button, rowId) => {
+  if (rowId) {
+    if (!rowButtonStates.value[rowId]) {
+      rowButtonStates.value[rowId] = {}
+    }
+    rowButtonStates.value[rowId][button] = '点击'
+  } else {
+    buttonStates.value[button] = '点击'
+  }
+  // alert(rowButtonStates.value[rowId][button])
 }
 
-const handleMouseUp = (button) => {
-  buttonStates.value[button] = '悬浮'
+const handleMouseUp = (button, rowId) => {
+  if (rowId) {
+    if (!rowButtonStates.value[rowId]) {
+      rowButtonStates.value[rowId] = {}
+    }
+    rowButtonStates.value[rowId][button] = '悬浮'
+  } else {
+    buttonStates.value[button] = '悬浮'
+  }
+  // alert(rowButtonStates.value[rowId][button])
 }
 </script>
 
@@ -335,7 +1020,7 @@ const handleMouseUp = (button) => {
   <div class="data-management">
     <!-- 左侧边栏 -->
     <div class="sidebar">
-      <div class="logo">
+      <!-- <div class="logo">
         <img src="/pic/dataManagement/logo-菜单左上方位置.png" alt="Logo">
       </div>
       <div class="nav-buttons">
@@ -353,15 +1038,15 @@ const handleMouseUp = (button) => {
              @mousedown="handleMouseDown('dataAnnotation')"
              @mouseup="handleMouseUp('dataAnnotation'); goToDataAnnotation()">
           <img :src="`/pic/dataManagement/数据标注-${buttonStates.dataAnnotation === 'normal' ? '正常' : '悬浮'}.png`" alt="数据标注">
-        </div>
-      </div>
+        </div> -->
+      <!-- </div> -->
     </div>
 
     <!-- 主要内容区域 -->
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">算筹平台系统</div>
+        <div class="system-name">青鸟</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"
@@ -382,52 +1067,69 @@ const handleMouseUp = (button) => {
           <span class="username">用户：XXXX</span>
         </div>
       </div>
-
-      <!-- 数据集管理区域 -->
-      <div class="dataset-management">
-        <!-- 数据导入按钮 -->
-        <div class="data-import-button"
-             @mouseenter="handleMouseEnter('dataImport')"
-             @mouseleave="handleMouseLeave('dataImport')"
-             @mousedown="handleMouseDown('dataImport')"
-             @mouseup="handleMouseUp('dataImport')"
-             @click="openFileSelector">
-          <img :src="`/pic/dataManagement/数据导入-${buttonStates.dataImport}.png`" alt="数据导入">
-        </div>
-
-        <!-- 状态图标说明 -->
-        <div class="status-legend">
-          <div class="legend-item">
-            <img src="/pic/dataManagement/未处理.png" alt="未处理">
-            <span>未处理</span>
-          </div>
-          <div class="legend-item">
-            <img src="/pic/dataManagement/已格式化.png" alt="已格式化">
-            <span>已格式化</span>
-          </div>
-          <div class="legend-item">
-            <img src="/pic/dataManagement/已完成筛选.png" alt="已完成筛选">
-            <span>已完成筛选</span>
-          </div>
-        </div>
-
-        <!-- 数据集列表 -->
-        <div class="dataset-list">
-          <div v-for="dataset in datasets" :key="dataset.datasetId" class="dataset-card"
-               @contextmenu="showContextMenu($event, dataset)">
-            <div class="dataset-image">
-              <img src="/pic/dataManagement/数据集.png" alt="数据集">
-              <img :src="getStatusIcon(dataset.status)" alt="状态" class="status-icon">
+      <div class="content-area">
+        <!-- 数据集管理区域 -->
+        <div class="dataset-management">
+          <div class="title-area">
+            <!-- 数据导入按钮 -->
+            <div class="data-import-button"
+                @mouseenter="handleMouseEnter('dataImport')"
+                @mouseleave="handleMouseLeave('dataImport')"
+                @mousedown="handleMouseDown('dataImport')"
+                @mouseup="handleMouseUp('dataImport')"
+                @click="openFileSelector">
+              <img :src="`/pic/dataManagement/数据导入-${buttonStates.dataImport}.png`" alt="数据导入">
             </div>
-            <div class="dataset-info">
-              <div class="dataset-name">{{ dataset.name }}</div>
-              <div class="progress-bar">
-                <div class="progress" :style="{ width: dataset.progress + '%' }"></div>
+            <!-- 标注任务列表按钮 -->
+            <div class="data-import-button"
+                @mouseenter="handleMouseEnter('dataAnnotation')"
+                @mouseleave="handleMouseLeave('dataAnnotation')"
+                @mousedown="handleMouseDown('dataAnnotation')"
+                @mouseup="handleMouseUp('dataAnnotation')"
+                @click="getAnnotationList">
+              <img :src="`/pic/dataManagement/生成标注任务-${buttonStates.dataAnnotation}.png`" alt="标注任务列表">
+
+            </div>
+            <!-- 状态图标说明 -->
+            <div class="status-legend">
+              <div class="legend-item">
+                <img src="/pic/dataManagement/未处理.png" alt="未处理">
+                <span>未处理</span>
               </div>
-              <div class="progress-text">{{ dataset.progress }}%</div>
+              <div class="legend-item">
+                <img src="/pic/dataManagement/已格式化.png" alt="已格式化">
+                <span>已格式化</span>
+              </div>
+              <div class="legend-item">
+                <img src="/pic/dataManagement/已完成筛选.png" alt="已完成筛选">
+                <span>已完成筛选</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 虚线分隔线 -->
+          <div class="divider-line">
+            <img src="/pic/trainingManagement/虚线横向.png" alt="分隔线">
+          </div>
+          <!-- 数据集列表 -->
+          <div class="dataset-list">
+            <div v-for="dataset in datasets" :key="dataset.datasetId" class="dataset-card"
+                @contextmenu="showContextMenu($event, dataset)">
+              <div class="dataset-image">
+                <img src="/pic/dataManagement/数据集.png" alt="数据集">
+                <img :src="getStatusIcon(dataset.status)" alt="状态" class="status-icon">
+              </div>
+              <div class="dataset-info">
+                <div class="dataset-name">{{ dataset.name }}</div>
+                <div class="progress-bar">
+                  <div class="progress" :style="{ width: dataset.progress + '%' }"></div>
+                </div>
+                <div class="progress-text">{{ Math.floor(dataset.progress) }}%</div>
+              </div>
             </div>
           </div>
         </div>
+      
       </div>
     </div>
   </div>
@@ -436,7 +1138,7 @@ const handleMouseUp = (button) => {
     <div v-if="contextMenuVisible" class="context-menu" :style="{ top: contextMenuPosition.y + 'px', left: contextMenuPosition.x + 'px' }">
       <div class="context-menu-item" @click="formatDataset" :class="{ 'disabled': currentDataset?.status !== 'imported' }">格式化</div>
       <div class="context-menu-item" @click="startFilter" :class="{ 'disabled': currentDataset?.status !== 'formated' }">开始筛选</div>
-      <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div>
+      <!-- <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div> -->
     </div>
     
     <!-- 隐藏的文件输入 -->
@@ -462,7 +1164,7 @@ const handleMouseUp = (button) => {
           <div class="progress-bar">
             <div class="progress" :style="{ width: autoFilterProgress + '%' }"></div>
           </div>
-          <span class="progress-text">{{ autoFilterProgress }}%</span>
+          <span class="progress-text">{{ Math.floor(autoFilterProgress) }}%</span>
         </div>
       </div>
       
@@ -471,22 +1173,22 @@ const handleMouseUp = (button) => {
           <div class="panel-header">未筛选文件</div>
           <div class="file-list">
             <div v-for="file in allFiles" :key="file.name" class="file-item" :class="{ 'selected': file.selected }" @click="toggleFileSelection(file, allFiles)">
-              <img :src="file.thumb" alt="缩略图">
+              <!-- <img :src="file.thumb || file.url" alt="缩略图"> -->
+              <img :src="file.url" alt="缩略图">
               <div class="file-name">{{ file.name }}</div>
             </div>
           </div>
         </div>
-        
         <div class="transfer-buttons">
           <button @click="moveAllSelectedToFiltered">》</button>
           <button @click="moveAllSelectedToUnfiltered">《</button>
         </div>
-        
         <div class="transfer-panel">
           <div class="panel-header">已筛选文件</div>
           <div class="file-list">
             <div v-for="file in filteredFiles" :key="file.name" class="file-item" :class="{ 'selected': file.selected }" @click="toggleFileSelection(file, filteredFiles)">
-              <img :src="file.thumb" alt="缩略图">
+              <!-- <img :src="file.thumb || file.url" alt="缩略图"> -->
+              <img :src="file.url" alt="缩略图">
               <div class="file-name">{{ file.name }}</div>
             </div>
           </div>
@@ -499,6 +1201,153 @@ const handleMouseUp = (button) => {
       </div>
     </div>
     
+    <el-dialog v-model="dataPackageDialogVisible" title="选择数据包" width="40%"> 
+       <el-form :model="taskForm" label-width="80px">
+         <el-form-item label="任务名称">
+           <el-input v-model="taskForm.name" placeholder="请输入任务名称" maxlength="50" show-word-limit />
+         </el-form-item>
+         <el-form-item label="任务描述">
+           <el-input v-model="taskForm.desc" type="textarea" placeholder="请输入任务描述" maxlength="200" show-word-limit />
+         </el-form-item>
+       </el-form>
+       <el-table :data="dataPackageList" @selection-change="(val) => selectedDataPackages = val.map(p => p.id)"> 
+         <el-table-column type="selection" width="55"/> 
+         <el-table-column prop="id" label="数据包ID" width="150"/> 
+         <el-table-column prop="size" label="大小" width="120"/> 
+         <el-table-column prop="attribute" label="数据类型" width="150"> 
+           <template #default="{ row }"> 
+             {{ { imageonly: '图片', videoonly: '视频' }[row.attribute] || row.attribute }} 
+           </template> 
+         </el-table-column> 
+         <el-table-column prop="last_modified" label="最后修改时间" width="200"> 
+           <template #default="{ row }"> 
+             {{ new Date(row.last_modified).toLocaleString() }} 
+           </template> 
+         </el-table-column> 
+       </el-table> 
+       <div class="dialog-footer"> 
+         <el-button @click="dataPackageDialogVisible = false">取消</el-button> 
+         <el-button type="primary" @click="handleConfirmSelection">确定</el-button> 
+       </div> 
+     </el-dialog>
+
+    <el-dialog v-model="listDialogVisible" title="标注任务列表" width="70%">
+      <div class="task-list-container">
+        <div class="task-list-header" style="display: flex; justify-content: flex-start;">
+          <el-button type="primary" @click="handleCreate">新建</el-button>
+        </div>
+        <el-table :data="taskList" style="width: 100%" border>
+          <el-table-column prop="id" label="序号" width="80" />
+          <el-table-column prop="name" label="标注任务" width="180" />
+          <el-table-column prop="description" label="描述" />
+          <el-table-column prop="status" label="状态" width="80">
+            <template #default="{ row }">
+              <img :src="row.status === '已完成' ? '/pic/dataAnnotation/已执行.png' : row.status === '执行中' ? '/pic/dataAnnotation/执行中.png' : '/pic/dataAnnotation/未执行.png'" style="width: 24px; height: 24px" />
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="240">
+            <template #default="{ row }">
+              <div class="operation-annotation-button" 
+                @click="getTaskDetail(row)"
+                @mouseenter="handleMouseEnter('annotate', row.id)"
+                @mouseleave="handleMouseLeave('annotate', row.id)"
+                @mousedown="handleMouseDown('annotate', row.id)"
+                @mouseup="handleMouseUp('annotate', row.id)">
+                <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.id]['annotate'] === '正常' ? '正常' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" />
+              </div>
+              <div class="operation-copy-button"
+                @click="handleExportTask(row)"
+                @mouseenter="handleMouseEnter('delete', row.id)"
+                @mouseleave="handleMouseLeave('delete', row.id)"
+                @mousedown="handleMouseDown('delete', row.id)"
+                @mouseup="handleMouseUp('delete', row.id)">
+                <img :src="`/pic/dataAnnotation/小删除-${rowButtonStates[row.id]['delete'] === '正常' ? '正常' : rowButtonStates[row.id]['delete'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="删除" />
+              </div>
+              <div class="operation-delete-button"
+                @click="handleDeleteTask(row)"
+                @mouseenter="handleMouseEnter('share', row.id)"
+                @mouseleave="handleMouseLeave('share', row.id)"
+                @mousedown="handleMouseDown('share', row.id)"
+                @mouseup="handleMouseUp('share', row.id)">
+                <img :src="`/pic/dataAnnotation/分享-${rowButtonStates[row.id]['share'] === '正常' ? '正常' : rowButtonStates[row.id]['share'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="分享" />
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </el-dialog>
+
+    <!-- 数据导入弹窗 -->
+    <el-dialog v-model="importDialogVisible" title="数据导入" width="60%" class="import-dialog">
+      <div class="import-dialog-content">
+        <!-- 拖拽上传区域 -->
+        <div 
+          class="drop-zone" 
+          :class="{ 'active': dragover }"
+          @dragover="handleDragOver"
+          @dragleave="handleDragLeave"
+          @drop="handleDrop"
+        >
+          <div class="drop-zone-content">
+            <i class="el-icon-upload"></i>
+            <el-scrollbar v-if="uploadFiles.length > 0" class="file-list-scroll" max-height="200px">
+              <div class="selected-files-header">
+                <el-text type="info">已选择 {{ uploadFiles.length }} 个文件</el-text>
+              </div>
+              <div class="selected-files-list">
+                <el-tag
+                  v-for="(file, index) in uploadFiles"
+                  :key="index"
+                  class="file-tag"
+                  closable
+                  @close="removeFile(index)"
+                >
+                  {{ file.name }} ({{ formatFileSize(file.size) }})
+                </el-tag>
+              </div>
+            </el-scrollbar>
+            <div class="drop-text">拖拽文件到此处，或选择文件</div>
+            <el-button type="primary" @click="fileInputRef.click()">选择文件</el-button>
+            <div class="drop-hint">支持上传多张图片或视频</div>
+          </div>
+        </div>
+        
+        <!-- 文件列表 -->
+        <div v-if="uploadFiles.length > 0" class="upload-file-list">
+          <div class="file-list-header">
+            <div>文件列表</div>
+            <div>{{ uploadFiles.length }}个文件</div>
+          </div>
+          <div class="file-items" style="display: flex; flex-wrap: wrap; gap: 10px;">
+            <div v-for="(file, index) in uploadFiles" :key="index" class="file-item" style="width: calc(30% - 10px); margin: 5px;">
+              <div class="file-preview">
+                <img v-if="file.type.startsWith('image/')" :src="selectedFiles.length > 0 ? selectedFiles[0].url : file.url" alt="预览" />
+                <div v-else-if="file.type.startsWith('video/')" class="video-preview">视频文件</div>
+              </div>
+              <div class="file-info">
+                <div class="file-name">{{ file.name }}</div>
+                <div class="file-size">{{ (file.size / 1024).toFixed(2) }} KB</div>
+              </div>
+              <el-button type="danger" size="small" circle @click="removeFile(index)">
+                <i class="el-icon-delete">×</i>
+              </el-button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="upload-status">选择文件后点击上传按钮</div>
+      <!-- 在此处添加导入进度条 -->
+      <div class="upload-progress-container">
+        <div class="upload-progress-bar"></div>
+      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="importDialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="uploadDataset">导入</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
     <!-- 数据集详情弹窗 -->
     <div v-if="detailDialogVisible" class="detail-dialog">
       <div class="detail-dialog-header">
@@ -513,6 +1362,111 @@ const handleMouseUp = (button) => {
         </div>
       </div>
     </div>
+
+    <!-- 标注任务弹窗 -->
+    <el-dialog v-model="taskDetailDialogVisible" :width="'50%'" class="task-dialog" title="标注任务">
+      <!-- <div class="task-dialog-header">
+        <button class="close-button" @click="taskDetailDialogVisible= false">×</button>
+      </div> -->
+      
+      <div class="task-dialog-content">
+        <div class="left-panel">
+          <div class="data-package-info">
+            <div class="info-item">
+              <span class="label">数据包名称：</span>
+              <span class="value">{{ taskData.name }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">简述：</span>
+              <span class="value">{{ taskData.description }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">总量：</span>
+              <span class="value">{{ taskData.total }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">派发数量：</span>
+              <el-input v-model="taskData.distributed" size="small" style="width: 80px" />
+            </div>
+          </div>
+          
+          <div class="action-buttons">
+            <button class="action-button" @click="temporaryLeave">暂离</button>
+            <button class="action-button" @click="distributeTask">派发</button>
+            <button class="action-button" @click="completeSubpackage">完成分包</button>
+          </div>
+        </div>
+        
+        <div class="right-panel">
+          <button class="import-process-button" @click="importProcess">进程导入</button>
+          
+          <div class="process-list" style="max-height: 400px; overflow-y: auto;">
+            <div v-for="(process, index) in processes" :key="index" class="process-item">
+              <div class="process-name">{{ process.name }}</div>
+              <div class="process-status">
+                <div class="annotation-progress-bar" style="display: flex; flex-direction: row">
+                  <div class="annotation-progress" :style="{ width: process.passed / process.total * 100 + '%', 'background-color': '#67C23A' }" :title="'已通过：' + process.passed"></div>
+                  <div class="failed-progress" :style="{ width: process.failed / process.total * 100 + '%', 'background-color': '#F56C6C' }" :title="'未通过：' + process.failed"></div>
+                </div>
+                <button class="review-button" @click="reviewProcess(process)">审核</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </el-dialog>
+
+    <!-- 审核弹窗 -->
+    <el-dialog v-model="reviewDialogVisible" class="review-dialog" :width="'50%'" title="标注任务">
+      <!-- <div class="review-dialog-header">
+        <span>XXXX标注任务</span>
+        <button class="close-button" @click="reviewDialogVisible = false">×</button>
+      </div> -->
+      
+      <div class="review-dialog-content">
+        <!-- 图片显示区域 (红框1) -->
+        <div class="image-display-area">
+          <img :src="reviewData.images[reviewData.currentImageIndex].url" alt="当前图片" class="current-image">
+        </div>
+        
+        <!-- 操作按钮栏 (红框2) -->
+        <div class="action-buttons-bar">
+          <button class="action-button approve" @click="handleImageReview('approve')">通过</button>
+          <button class="action-button reject" @click="handleImageReview('reject')">打回</button>
+          <button class="action-button empty" @click="handleImageReview('empty')">置空</button>
+          <button class="action-button discard" @click="handleImageReview('discard')">抛弃</button>
+        </div>
+        
+        <!-- 图片缩略图区域 (红框3) -->
+        <div class="thumbnails-area">
+          <div class="thumbnails-container">
+            <div v-for="(image, index) in reviewData.images" :key="image.id" 
+                 class="thumbnail" 
+                 :class="{ 'active': index === reviewData.currentImageIndex, 'processed': image.status !== 'pending' }"
+                 @click="selectImage(index)">
+              <img :src="image.url" alt="缩略图">
+              <div class="thumbnail-status">{{ image.status !== 'pending' ? '已经处理的' : '未处理的' }}</div>
+            </div>
+          </div>
+          
+          <!-- 进度条 -->
+          <div class="progress-slider-container">
+            <input type="range" class="progress-slider" 
+                   v-model="reviewData.progress" 
+                   @input="updateProgressPosition(reviewData.progress)" 
+                   min="0" max="100" step="1">
+            <!-- <div class="progress-text">{{ reviewData.progress }}%</div>s -->
+          </div>
+        </div>
+        
+        <!-- 底部按钮区 -->
+        <div class="bottom-buttons">
+          <button class="bottom-button" @click="handleReviewAction('temporaryLeave')">暂离</button>
+          <button class="bottom-button" @click="handleReviewAction('redistribute')">重新派发</button>
+          <button class="bottom-button" @click="handleReviewAction('complete')">结束并封包</button>
+        </div>
+      </div>
+    </el-dialog>
 </template>
 
 <style scoped>
@@ -597,37 +1551,46 @@ const handleMouseUp = (button) => {
 }
 
 .dataset-management {
+  background-color: white;
+  border-radius: 5px;
   padding: 20px;
-  flex: 1;
-  overflow-y: auto;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  height: auto;
+  min-height: 95%;
 }
 
 .data-import-button {
   margin-bottom: 20px;
   cursor: pointer;
+  width: 150px;
+  height: 40px;
+  margin-right: 20px;
 }
 
 .status-legend {
   display: flex;
   margin-bottom: 20px;
-  gap: 20px;
+  gap: 25px;
+  width: 380px;
+  margin-left: 60%;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 10px;
 }
 
 .legend-item img {
-  width: 20px;
-  height: 20px;
+  width: 30px;
+  height: 25px;
 }
 
 .dataset-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 20px;
+  height: 80%;
 }
 
 .dataset-card {
@@ -635,6 +1598,7 @@ const handleMouseUp = (button) => {
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  height: 285px;
 }
 
 .dataset-image {
@@ -729,11 +1693,12 @@ const handleMouseUp = (button) => {
   border-radius: 8px;
   box-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
   z-index: 1000;
-  width: 800px;
-  max-width: 90vw;
+  width: 80%;
+  height: 80%;
+  max-width: 80%;
   display: flex;
   flex-direction: column;
-  max-height: 90vh;
+  max-height: 80%;
 }
 
 .filter-dialog-header {
@@ -823,8 +1788,6 @@ const handleMouseUp = (button) => {
 }
 
 .file-list {
-  flex: 1;
-  overflow-y: auto;
   padding: 8px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
@@ -837,6 +1800,7 @@ const handleMouseUp = (button) => {
   overflow: hidden;
   cursor: pointer;
   transition: border-color 0.2s;
+  height: 100px;
 }
 
 .file-item.selected {
@@ -950,4 +1914,453 @@ const handleMouseUp = (button) => {
   height: 120px;
   object-fit: cover;
 }
+
+/* 内容区域样式 */
+.content-area {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  position: relative;
+  height: auto;
+}
+
+.step-divider{
+  margin-left: -50%;
+}
+
+.divider-line img{
+  width: 100%;
+  margin-bottom: 20px;
+
+}
+
+.title-area {
+  display: flex;
+  /* justify-content: space-between; */
+  align-items: center;
+}
+
+.task-list-header {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 10px;
+}
+
+
+/* 数据导入弹窗样式 */
+.import-dialog .el-dialog__body {
+  padding: 20px;
+}
+
+.import-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.drop-zone {
+  border: 2px dashed #dcdfe6;
+  border-radius: 8px;
+  padding: 40px 0;
+  text-align: center;
+  background-color: #f5f7fa;
+  transition: all 0.3s;
+}
+
+.drop-zone.active {
+  border-color: #409eff;
+  background-color: rgba(64, 158, 255, 0.1);
+}
+
+.drop-zone-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.drop-text {
+  color: #606266;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.drop-hint {
+  color: #909399;
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+.upload-file-list {
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+}
+
+.file-list-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 15px;
+  background-color: #f5f7fa;
+  border-bottom: 1px solid #ebeef5;
+  font-weight: bold;
+}
+
+.file-items {
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 10px;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+
+.file-preview {
+  width: 60px;
+  height: 60px;
+  margin-right: 15px;
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: #f5f7fa;
+}
+
+.file-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-preview {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #909399;
+  color: white;
+  font-size: 12px;
+}
+
+.file-info {
+  flex: 1;
+}
+
+.file-name {
+  font-size: 14px;
+  color: #303133;
+  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 300px;
+}
+
+.file-size {
+  font-size: 12px;
+  color: #909399;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.task-dialog-content {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-top: 2%;
+}
+
+.left-panel {
+  width: 50%;
+  
+}
+
+.right-panel {
+  width: 50%;
+}
+
+.info-item {
+  margin-bottom: 5%;
+}
+
+.data-package-info {
+  text-align: left;
+  margin-left : 10%;
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: center;
+  margin-top: 15%;
+  margin-right: 10%;
+}
+
+.action-button {
+  margin-right: 10%;
+  background-color: #4a6baf;
+  color: white;
+}
+
+.annotation-progress-bar {
+  /* flex-direction: row; */
+  flex: 1;
+  height: 20px;
+  margin-top: 10px;
+  background-color: #e0e0e0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.annotation-progress {
+  height: 100%;
+  background-color: #4a6baf;
+  transition: width 0.3s ease;
+}
+
+.process-status {
+  display: flex;
+  flex-direction: row;
+}
+.process-name {
+  text-align: left;
+}
+
+.process-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* width: 90%; */
+  margin-left: 10px;
+}
+.review-button,
+.import-process-button {
+  background-color: #4a6baf;
+  color: white;
+  margin-left: 10px;
+}
+
+.failed-progress {
+  height: 100%;
+}
+
+/* 审核弹窗样式 */
+.review-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
+  z-index: 1000;
+  width: 80%;
+  max-width: 1200px;
+  height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.review-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background-color: #4a6baf;
+  color: white;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.review-dialog-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  overflow: hidden;
+}
+
+/* 图片显示区域 */
+.image-display-area {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #f0f0f0;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  min-height: 500px;
+}
+
+.current-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* 操作按钮栏 */
+.action-buttons-bar {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 8px;
+  background-color: #f5f5f5;
+  border-radius: 4px;
+}
+
+.action-button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.action-button.approve {
+  background-color: #67C23A;
+}
+
+.action-button.reject {
+  background-color: #F56C6C;
+}
+
+.action-button.empty {
+  background-color: #909399;
+}
+
+.action-button.discard {
+  background-color: #E6A23C;
+}
+
+/* 图片缩略图区域 */
+.thumbnails-area {
+  margin-bottom: 16px;
+}
+
+.thumbnails-container {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 0;
+}
+
+.thumbnail {
+  position: relative;
+  width: 120px;
+  height: 80px;
+  border: 2px solid #e0e0e0;
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.thumbnail.active {
+  border-color: #4a6baf;
+}
+
+.thumbnail.processed {
+  opacity: 0.7;
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbnail-status {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  color: white;
+  font-size: 12px;
+  padding: 2px 4px;
+  text-align: center;
+}
+
+/* 进度条 */
+.progress-slider-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.progress-slider {
+  flex: 1;
+  height: 8px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: #e0e0e0;
+  border-radius: 4px;
+  outline: none;
+}
+
+.progress-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: #4a6baf;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* 底部按钮区 */
+.bottom-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.bottom-button {
+  padding: 8px 16px;
+  background-color: #4a6baf;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.bottom-button:hover {
+  background-color: #3a5b9f;
+}
+
+.upload-progress-container {
+  height: 30px;
+  background-color: #f5f5f5;
+  border-radius: 15px;
+  overflow: hidden;
+  margin: 20px 0;
+}
+.upload-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(45deg, #4CAF50, #45a049);
+  transition: width 0.3s ease;
+}
+.operation-annotation-button,
+.operation-delete-button,
+.operation-copy-button {
+  width: 70px;
+  display: inline-block;
+}
+
 </style>
