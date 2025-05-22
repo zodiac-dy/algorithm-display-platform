@@ -900,7 +900,7 @@ const handleMouseUp = (button, rowId) => {
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">算籌平台系統</div>
+        <div class="system-name">XX平台系统</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"
@@ -935,7 +935,7 @@ const handleMouseUp = (button, rowId) => {
               <img :src="`/pic/dataManagement/数据导入-${buttonStates.dataImport}.png`" alt="数据导入">
             </div>
             <!-- 标注任务列表按钮 -->
-            <div class="data-import-button"
+            <!-- <div class="data-import-button"
                 @mouseenter="handleMouseEnter('dataAnnotation')"
                 @mouseleave="handleMouseLeave('dataAnnotation')"
                 @mousedown="handleMouseDown('dataAnnotation')"
@@ -943,7 +943,8 @@ const handleMouseUp = (button, rowId) => {
                 @click="showAnnotationList">
               <img :src="`/pic/dataManagement/生成标注任务-${buttonStates.dataAnnotation}.png`" alt="标注任务列表">
 
-            </div>
+            </div> -->
+            <button class="confirm-button" @click="confirmFilter">生成标注任务</button>
             <!-- 状态图标说明 -->
             <div class="status-legend">
               <div class="legend-item">
@@ -1698,6 +1699,8 @@ const handleMouseUp = (button, rowId) => {
   padding: 8px 16px;
   border-radius: 4px;
   cursor: pointer;
+  margin-bottom: 20px;
+    height: 40px;
 }
 
 .cancel-button {

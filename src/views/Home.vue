@@ -50,6 +50,15 @@ const handleMouseDown = (button) => {
 const handleMouseUp = async (button) => {
   buttonStates.value[button] = 'hover'
   
+  // 如果是训练管理按钮，检查训练状态
+  if (button === 'trainManage') {
+    const trainingStatus = sessionStorage.getItem('trainingStatus')
+    if (trainingStatus === 'training') {
+      router.push('/training')
+      return
+    }
+  }
+  
   // 获取功能域对应的编号
   let destination = 0
   if (button === 'dataAnnotation') {
@@ -322,7 +331,7 @@ onMounted(() => {
             <!-- Logo和系统名称 -->
             <div class="logo-container">
               <img src="/pic/LOGO.png" alt="Logo" class="logo-img">
-              <span class="system-name">算筹平台系统</span>
+              <span class="system-name">XX平台系统</span>
             </div>
             
             <!-- 右侧按钮 -->

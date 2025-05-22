@@ -1,7 +1,9 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
+import { wsManager } from '../../utils/websocket'
+import { ElMessage } from 'element-plus'
 // 路由
 const router = useRouter()
 
@@ -54,13 +56,18 @@ const handleMouseDown = (button) => {
 const handleMouseUp = (button) => {
   buttonStates.value[button] = '悬浮'
 }
-// 模拟训练进度数据
+// 训练状态和进度数据
+const trainingStatus = ref('notask') // training/notask
 const trainingProgress = ref(0)
 const trainingInfo = ref({
   algorithm: '目标识别检测算法',
   dataset: '航行器数据集',
   weights: '预训练权重文件',
 })
+const MAX_HISTORY_LENGTH = 100 // 最大历史数据长度
+const lossData = ref([]) // 损失数据
+const historyData = ref([]) // 历史数据队列
+let heartbeatInterval = null // 心跳定时器
 
 // 模拟损失函数数据
 const totalLossData = ref([])
@@ -73,34 +80,65 @@ const subLossData = ref([
 // 初始化图表
 const initCharts = () => {
   // 总损失图表
-  const totalLossChart = echarts.init(document.getElementById('totalLossChart'))
+  let totalLossChart = echarts.getInstanceByDom(document.getElementById('totalLossChart'))
+  if (!totalLossChart) {
+    totalLossChart = echarts.init(document.getElementById('totalLossChart'), {
+      passive: true,
+      useCoarsePointer: true,
+      usePointerSize: true
+    })
+  }
   const totalLossOption = {
     title: { text: '总损失' },
-    xAxis: { type: 'value', name: '迭代次数' },
-    yAxis: { type: 'value', name: '损失值' },
+    tooltip: {
+      trigger: 'axis',
+      formatter: function(params) {
+        return `迭代次数: ${params[0].axisValue}<br/>损失值: ${params[0].value[1].toFixed(6)}`;
+      }
+    },
+    xAxis: { 
+      type: 'value', 
+      name: '迭代次数',
+      min: 0,
+      max: data => {
+        const maxIter = Math.max(...lossData.value.map(item => item.iteration))
+        return maxIter > 10 ? maxIter : 10
+      }
+    },
+    yAxis: { 
+      type: 'value', 
+      name: '损失值',
+      min: 0,
+      max: data => {
+        const maxLoss = Math.max(...lossData.value.map(item => item.loss))
+        return maxLoss > 1 ? maxLoss : 1
+      }
+    },
     series: [{
-      data: totalLossData.value,
+      data: lossData.value.map(item => [item.iteration, item.loss]),
       type: 'line',
-      lineStyle: { color: '#ff0000' }
+      lineStyle: { color: '#ff0000' },
+      smooth: true,
+      showSymbol: false
     }]
   }
-  totalLossChart.setOption(totalLossOption)
+  totalLossChart.setOption(totalLossOption, true)
 
-  // 分损失图表
-  subLossData.value.forEach((loss, index) => {
-    const chart = echarts.init(document.getElementById(`subLossChart${index}`))
-    const option = {
-      title: { text: loss.name },
-      xAxis: { type: 'value', name: '迭代次数' },
-      yAxis: { type: 'value', name: '损失值' },
-      series: [{
-        data: loss.data,
-        type: 'line',
-        lineStyle: { color: '#ff1493' }
-      }]
-    }
-    chart.setOption(option)
-  })
+  // // 分损失图表
+  // subLossData.value.forEach((loss, index) => {
+  //   // const chart = echarts.init(document.getElementById(`subLossChart${index}`))
+  //   const option = {
+  //     title: { text: loss.name },
+  //     xAxis: { type: 'value', name: '迭代次数' },
+  //     yAxis: { type: 'value', name: '损失值' },
+  //     series: [{
+  //       data: loss.data,
+  //       type: 'line',
+  //       lineStyle: { color: '#ff1493' }
+  //     }]
+  //   }
+  //   chart.setOption(option)
+  // })
 }
 
 // 模拟更新数据
@@ -121,6 +159,11 @@ const updateData = () => {
 
 // 确认完成
 const handleConfirm = () => {
+  if (trainingStatus.value === 'training') {
+    ElMessage.warning('训练中，请等待训练完成后再操作')
+    return
+  }
+  
   if (confirm('确认完成以后，进入任务列表可查看详细信息')) {
     router.push('/model-training')
   }
@@ -129,10 +172,114 @@ const handleConfirm = () => {
 const goToHome = () => {
   router.push('/')
 }
+// 处理训练心跳响应
+const handleTrainHeartbeat = (response) => {
+  if (response.operation === 'trainheartbeat') {
+    trainingStatus.value = response.params.status
+    
+    // 特殊处理：当状态为notask时，进度设为100%
+    if (response.params.status === 'notask') {
+      trainingProgress.value = 100
+      sessionStorage.removeItem('trainingStatus')
+    } else {
+      trainingProgress.value = response.params.percent
+    }
+    
+    // 更新损失数据
+const newData = {
+  iteration: lossData.value.length,
+  loss: response.params.loss
+}
+lossData.value.push(newData)
+
+// 保存到历史数据队列
+historyData.value.push(newData)
+if (historyData.value.length > MAX_HISTORY_LENGTH) {
+  historyData.value.shift()
+}
+
+// 保存到sessionStorage
+sessionStorage.setItem('trainingHistory', JSON.stringify(historyData.value))
+    
+    // 更新图表
+    initCharts()
+  }
+}
+
+// 创建Web Worker
+const worker = ref(null)
+
+// 初始化WebSocket连接
+const initWebSocket = async () => {
+  try {
+    // 创建Web Worker
+    worker.value = new Worker(new URL('../../workers/heartbeatWorker.js', import.meta.url))
+    
+    // 监听Worker消息
+    worker.value.onmessage = (event) => {
+      const response = event.data
+      // console.log('收到心跳响应:', response) // 打印心跳响应
+      handleTrainHeartbeat(response)
+    }
+    
+    if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+      await wsManager.connect()
+    }
+    
+    // 添加消息监听
+    wsManager.ws.addEventListener('message', (event) => {
+      const response = JSON.parse(event.data)
+      // 将消息转发给Worker处理
+      worker.value.postMessage(response)
+    })
+    
+    // 开始心跳监听
+    heartbeatInterval = setInterval(() => {
+      if (wsManager.ws && wsManager.ws.readyState === WebSocket.OPEN) {
+        wsManager.ws.send(JSON.stringify({
+          operation: 'trainheartbeat'
+        }))
+      }
+    }, 5000) // 每5秒发送一次心跳
+    
+  } catch (error) {
+    console.error('WebSocket连接失败:', error)
+    ElMessage.error('训练状态监控连接失败')
+  }
+}
+
 onMounted(() => {
+  // 从sessionStorage加载历史数据
+  const savedHistory = sessionStorage.getItem('trainingHistory')
+  if (savedHistory) {
+    historyData.value = JSON.parse(savedHistory)
+    lossData.value = [...historyData.value]
+  }
+  
   initCharts()
-  // 模拟数据更新
-  setInterval(updateData, 1000)
+  initWebSocket()
+})
+
+onBeforeUnmount(() => {
+  // 清理定时器和事件监听
+  if (heartbeatInterval) clearInterval(heartbeatInterval)
+  if (wsManager.ws) {
+    wsManager.ws.removeEventListener('message', handleTrainHeartbeat)
+  }
+  
+  // 清理Worker
+  if (worker.value) {
+    worker.value.terminate()
+  }
+  
+  // 清理图表实例
+  const totalLossChart = echarts.getInstanceByDom(document.getElementById('totalLossChart'))
+  if (totalLossChart) {
+    totalLossChart.dispose()
+  }
+  
+  // 保存当前训练状态到sessionStorage
+  sessionStorage.setItem('trainingStatus', trainingStatus.value)
 })
 </script>
 
@@ -144,7 +291,7 @@ onMounted(() => {
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">算籌平台系統</div>
+        <div class="system-name">XX平台系統</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"
@@ -197,9 +344,9 @@ onMounted(() => {
         <!-- 损失函数图表 -->
         <div class="charts-section">
             <div id="totalLossChart" class="chart"></div>
-            <div v-for="(loss, index) in subLossData" :key="index"
+            <!-- <div v-for="(loss, index) in subLossData" :key="index"
                 :id="`subLossChart${index}`" class="chart">
-            </div>
+            </div> -->
         </div>
 
         <!-- 确认完成按钮 -->
@@ -315,13 +462,15 @@ onMounted(() => {
 
 .charts-section {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  /* grid-template-columns: repeat(2, 1fr); */
   gap: 20px;
   margin-bottom: 20px;
+  height: 70%;
 }
 
 .chart {
-  height: 300px;
+  height: 100%;
+  width: 100%;
   background-color: white;
   border-radius: 5px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -421,5 +570,7 @@ onMounted(() => {
   font-weight: bold;
 }
 
-
+.totalLossChart {
+  height: 800px;
+}
 </style>
