@@ -1,13 +1,14 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, onBeforeUnmount} from 'vue'
 import { useRouter } from 'vue-router'
+import { wsManager } from '../../utils/websocket'
 // 路由
 const router = useRouter()
 // 返回主页
 const goToHome = () => {
   router.push('/')
 }
-// 进度条模拟数据
+// 进度条数据
 const progress = ref(0)
 
 // 全选状态
@@ -19,21 +20,33 @@ const showPictureArea = ref(false)
 // 缩略图数据
 const thumbnails = ref([])
 
-// 模拟进度变化
-const simulateProgress = () => {
-  const interval = setInterval(() => {
-    if (progress.value < 100) {
-      progress.value += 10
-    } else {
-      clearInterval(interval)
-    }
-  }, 1000)
+// 监听推理心跳更新进度
+const handleInferenceHeartbeat = (data) => {
+  progress.value = data.params.percent
 }
 
-onMounted(() => {
-  simulateProgress()
+onMounted(async () => {
+  // 确保WebSocket连接已建立
+  if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+    await wsManager.connect()
+  }
+  
+  // 注册心跳监听
+  wsManager.ws.addEventListener('message', (event) => {
+    const data = JSON.parse(event.data)
+    if (data.operation === 'inferenceheartbeat') {
+      handleInferenceHeartbeat(data)
+    }
+  })
   updateTime()
   setInterval(updateTime, 1000)
+})
+
+onBeforeUnmount(() => {
+  // 移除心跳监听
+  if (wsManager.ws) {
+    wsManager.ws.removeEventListener('message', handleInferenceHeartbeat)
+  }
 })
 const goToModelTraining = () => {
   router.push('/model-training')
@@ -104,7 +117,7 @@ onMounted(() => {
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">XX平台系统</div>
+        <div class="system-name">青鸟</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"

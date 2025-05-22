@@ -191,7 +191,7 @@ const handleDatasetCancel = () => {
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">XX平台系统</div>
+        <div class="system-name">青鸟</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"

@@ -1,13 +1,14 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
+import { wsManager } from '../../utils/websocket'
 // 路由
 const router = useRouter()
 // 返回主页
 const goToHome = () => {
   router.push('/')
 }
-// 进度条模拟数据
+// 进度条数据
 const progress = ref(0)
 
 // 全选状态
@@ -19,21 +20,56 @@ const showPictureArea = ref(false)
 // 缩略图数据
 const thumbnails = ref([])
 
-// 模拟进度变化
-const simulateProgress = () => {
-  const interval = setInterval(() => {
-    if (progress.value < 100) {
-      progress.value += 10
-    } else {
-      clearInterval(interval)
-    }
-  }, 1000)
+// 显示大图
+const showOriginalImage = (imageUrl) => {
+  window.open(imageUrl, '_blank')
 }
 
-onMounted(() => {
-  simulateProgress()
+// 监听推理心跳更新进度
+const handleInferenceHeartbeat = (data) => {
+  progress.value = data.params.percent
+  
+  // 处理推理完成状态
+  if (data.params.status === 'notask') {
+    const result = data.params.result
+    const baseUrl = `http://${result.thumbnail.host}:${result.thumbnail.port}${result.thumbnail.gateway}`
+    
+    // 更新缩略图数据
+    thumbnails.value = result.thumbnail.filelist.map(file => ({
+      id: file.name,
+      name: file.name,
+      src: `${baseUrl}/${file.thumb}`,
+      original: `${baseUrl}/${file.original_rel}`,
+      selected: false
+    }))
+    
+    // 显示缩略图区域
+    showPictureArea.value = true
+  }
+}
+
+onMounted(async () => {
+  // 确保WebSocket连接已建立
+  if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+    await wsManager.connect()
+  }
+  
+  // 注册心跳监听
+  wsManager.ws.addEventListener('message', (event) => {
+    const data = JSON.parse(event.data)
+    if (data.operation === 'inferenceheartbeat') {
+      handleInferenceHeartbeat(data)
+    }
+  })
   updateTime()
   setInterval(updateTime, 1000)
+})
+
+onBeforeUnmount(() => {
+  // 移除心跳监听
+  if (wsManager.ws) {
+    wsManager.ws.removeEventListener('message', handleInferenceHeartbeat)
+  }
 })
 const goToModelTraining = () => {
   router.push('/model-training')
@@ -104,7 +140,7 @@ onMounted(() => {
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">XX平台系统</div>
+        <div class="system-name">青鸟</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"
@@ -144,7 +180,7 @@ onMounted(() => {
           </div>
           
           <div class="thumbnails">
-            <div class="thumbnail-item" v-for="(item, index) in thumbnails" :key="index">
+            <div class="thumbnail-item" v-for="(item, index) in thumbnails" :key="index" @dblclick="showOriginalImage(item.original)">
               <input type="checkbox" :id="'thumb' + index" v-model="item.selected">
               <label :for="'thumb' + index">
                 <img :src="item.src" :alt="'缩略图' + index">
@@ -153,12 +189,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="video-area" v-if="!showPictureArea">
-          <video controls width="100%" style="max-width: 800px; margin: 0 auto; display: block;">
-            <source src="" type="video/mp4">
-            您的浏览器不支持HTML5视频播放
-          </video>
-        </div>
+        
 
         
         <!-- 导出按钮 -->

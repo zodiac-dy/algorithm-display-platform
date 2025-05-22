@@ -331,7 +331,7 @@ onMounted(() => {
             <!-- Logo和系统名称 -->
             <div class="logo-container">
               <img src="/pic/LOGO.png" alt="Logo" class="logo-img">
-              <span class="system-name">XX平台系统</span>
+              <span class="system-name">青鸟</span>
             </div>
             
             <!-- 右侧按钮 -->

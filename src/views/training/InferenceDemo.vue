@@ -3,16 +3,42 @@ import { ref, reactive, onMounted , onBeforeUnmount} from 'vue'
 import { useRouter } from 'vue-router'
 import { computed } from 'vue'
 import { wsManager } from '../../utils/websocket'
+import { ElMessage, ElMessageBox } from 'element-plus'
 // 路由
 const router = useRouter()
+// 算法列表
+const algorithmList = ref([])
+let algorithmID = ref('')
+const selectedWeight = ref('')
+// 选中的算法
+const selectedAlgorithm = ref('')
+
+const showSchemeSelection = ref(false)
+
+// 权重相关数据
+const weightCreator = ref('')
+const timeSort = ref('时间倒序')
+const weightList = ref([])
+let weightID = ref('')
+// 算法适用场景
+const algorithmScene = ref('')
+// 用户列表
+const userList = ref([])
+
+let localFileList = ref([])
 
 // 上传文件相关数据
 const uploadFiles = ref([])
 const dragover = ref(false)
 const showUploadFiles = ref(false)
 const selectedFiles = ref([])
+const uploadStatus = ref('')
+let session_id = null;
+let totalSize = 0;
+let uploadedSize = 0;
 // 打开文件选择器
 const fileInputRef = ref(null)
+const videoInputRef = ref(null)
 
 // 获取当前时间
 const currentTime = ref('')
@@ -38,7 +64,8 @@ const buttonStates = ref({
   nextStep: 'normal',
   prevStep: 'normal',
   startTrain: 'normal',
-  taskImport: 'normal'
+  taskImport: 'normal',
+  upload: '正常'
 })
 
 // 鼠标事件处理
@@ -87,10 +114,405 @@ const removeFile = (index) => {
 
 // 处理文件选择
 const handleFileChange = (event) => {
+  // uploadFiles = []
   const files = Array.from(event.target.files)
+  
   if (files.length > 0) {
     addFilesToUpload(files)
     event.target.value = '' // 重置文件输入
+  }
+}
+
+const handleVideoChange = (event) => {
+  const files = Array.from(event.target.files)
+  if (files.length > 0) {
+    // 清空现有上传文件
+    uploadFiles.value.forEach(file => URL.revokeObjectURL(file.url))
+    uploadFiles.value = []
+    
+    // 只添加第一个视频文件
+    addFilesToUpload([files[0]])
+    event.target.value = '' // 重置文件输入
+  }
+}
+
+// // 上传文件到服务器
+// const uploadFilesToServer = async () => {
+//   try {
+//     if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+//       await wsManager.connect()
+//     }
+    
+//     const requestData = {
+//       requestID: Date.now().toString(),
+//       operation: 'select_localfile',
+//       uid: localStorage.getItem('username') || '',
+//       params: {
+//         filecount: uploadFiles.value.length,
+//         size_all: uploadFiles.value.reduce((sum, file) => sum + file.size, 0),
+//         files: uploadFiles.value.map(file => ({
+//           filename: file.name,
+//           type: file.type.split('/')[1],
+//           size: file.size,
+//           last_modified: new Date(file.lastModified).toISOString().replace(/[-:]/g, '_').split('.')[0]
+//         }))
+//       },
+//       authToken: localStorage.getItem('authToken') || ''
+//     }
+//     console.log("requestData", requestData)
+    
+//     const response = await wsManager.sendMessage(requestData)
+//     console.log("response", response)
+//     if (response.status === 1) {
+//       uploadStatus.value = '上传成功'
+//       ElMessage.success('文件上传成功')
+//     } else {
+//       uploadStatus.value = '上传失败'
+//       ElMessage.error(`文件上传失败: ${response.message}`)
+//     }
+//   } catch (error) {
+//     uploadStatus.value = '上传失败'
+//     console.error('文件上传出错:', error)
+//     ElMessage.error('文件上传出错')
+//   }
+// }
+
+// 上传文件
+const uploadDataset = async () => {
+  // const files = document.getElementById('fileInput').files;
+  // console.log(files)
+  // console.log("=======")
+  // console.log(uploadFiles.value)
+
+  if (uploadFiles.value.length === 0) {
+    ElMessage.warning('请先选择文件');
+    return;
+  }
+  // console.log(uploadFiles.url)
+  // console.log("---")
+  // console.log("inference uploadFiles", uploadFiles)
+
+  // 直接使用上传的文件对象
+  const fileObjects = uploadFiles.value;
+
+// console.log(fileObjects)
+
+  try {
+    // 计算总大小
+    totalSize = uploadFiles.value.reduce((sum, fileInfo) => sum + (fileInfo.file?.size || fileInfo.size), 0);
+    
+    const requestData = {
+      requestID: Date.now().toString(),
+      operation: 'select_localfile',
+      uid: localStorage.getItem('username') || '',
+      params: {
+        filecount: uploadFiles.value.length,
+        size_all: totalSize,
+        files: uploadFiles.value.map(fileInfo => ({
+          filename: fileInfo.file?.name || fileInfo.name,
+          type: fileInfo.file?.type?.split('/')[0] || fileInfo.type,
+          size: fileInfo.file?.size || fileInfo.size,
+          last_modified: fileInfo.file?.lastModified ? new Date(fileInfo.file.lastModified).toISOString() : new Date().toISOString()
+        }))
+      },
+      authToken: localStorage.getItem('authToken') || ''
+    }
+    console.log("requestData", requestData)
+    // 发送rawdataimport请求获取端口和网关信息
+    const response = await wsManager.sendMessage(requestData);
+    
+    console.log("response", response)
+    
+    if (response.status === 1) {
+      const port = response.params.port; // 获取端口
+      const gateway = response.params.gateway; // 获取网关
+      const session_id = response.params.sessionID; // 获取session_id
+
+      const messageHandler = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.operation === 'localfile_list') {
+          localFileList = msg.params.fileList;
+          console.log('Received file localFileList:', localFileList);
+          // 这里可以添加处理fileList的逻辑
+
+        }
+      };
+    
+      wsManager.ws.addEventListener('message', messageHandler);
+    
+      // 保存handler引用以便后续移除
+      window._currentMessageHandler = messageHandler;
+    
+    
+      // 开始上传所有文件
+      ElMessage.success('开始上传文件...');
+      await Promise.all(fileObjects.map(file => 
+        uploadFile(file, session_id, port, gateway)
+      ));
+      // await Promise.all(uploadFiles.value.map(fileInfo => 
+      //   uploadFile(fileInfo.file || fileInfo, session_id, port, gateway)
+      // ));
+    
+      ElMessage.success('所有文件上传完成');
+    }
+
+
+    
+  } catch (error) {
+    console.error('上传出错:', error);
+    ElMessage.error('上传失败');
+  }
+}
+
+const uploadFile = async (file, sessionId, port, gateway) => {
+  
+  
+  const CHUNK_SIZE = 1024 * 1024; // 1MB
+  
+  // 使用动态地址建立新的WebSocket连接
+  const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
+  const dataWs = new WebSocket(`ws://${serverIp}:${port}${gateway}`);
+  await new Promise((resolve, reject) => {
+    dataWs.onopen = resolve;
+    dataWs.onerror = reject;
+  });
+  
+  let fileUploaded = 0;
+  
+  try {
+    // 确保file是有效的File对象
+    // if (!file.arrayBuffer) {
+    //   throw new Error('无效的文件对象111');
+    // }
+    // console(111111)
+    // 统一处理两种文件对象结构
+    const fileObj = file.file || file;
+    // console.log("inference fileObj", fileObj)
+    // console.log(file)
+    // 验证文件对象是否支持arrayBuffer方法
+    if (!fileObj.arrayBuffer) {
+      throw new Error('文件对象不支持arrayBuffer方法');
+    }
+    
+    // console.log(fileObj)
+
+    const requestData = {
+      session_id: sessionId,
+      name: fileObj.name,
+      size: fileObj.size,
+      hash: await calculateHash(fileObj)
+    }
+    console.log(requestData)
+    // 发送文件元数据
+    dataWs.send(JSON.stringify(requestData));
+
+    // 分块上传
+    let offset = 0;
+    while (offset < file.size) {
+      const chunk = fileObj .slice(offset, offset + CHUNK_SIZE);
+      dataWs.send(await chunk.arrayBuffer());
+      fileUploaded += chunk.size;
+      uploadedSize += chunk.size;
+      
+      // 更新进度
+      const progress = (uploadedSize / totalSize * 100).toFixed(1);
+      document.querySelector('.upload-progress-bar').style.width = `${progress}%`;
+      
+      offset += chunk.size;
+    }
+  } catch (error) {
+    console.error('文件上传出错:', error);
+    throw error;
+  } finally {   
+    // 确保关闭WebSocket连接
+    if (dataWs && dataWs.readyState === WebSocket.OPEN) {
+      dataWs.close();
+    }
+  }
+}
+
+// 处理时间排序变化
+const handleTimeSortChange = async () => {
+  if (selectedAlgorithm.value) {
+    const algorithmId = algorithmList.value.find(item => item.name === selectedAlgorithm.value)?.id
+    if (algorithmId) {
+      try {
+        if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+          await wsManager.connect()
+        }
+        
+        const requestData = {
+          requestID: Date.now().toString(),
+          operation: 'get_algo_weightlist',
+          params: {
+            algorithmID: algorithmId,
+            timeSort: timeSort.value === 'latest' ? 'latest' : 'oldest',
+            accountID: weightCreator.value ? userList.value.find(u => u.name === weightCreator.value)?.uid || '' : ''
+          },
+          uid: localStorage.getItem('username') || '',
+          authToken: localStorage.getItem('authToken') || ''
+        }
+        console.log("requestData", requestData)
+        const response = await wsManager.sendMessage(requestData)
+        console.log("response", response)
+        if (response.status === 1 && !response.isNull) {
+          weightList.value = response.params.weightList.map(item => ({
+            id: item.id,
+            name: item.name,
+            date: item.date,
+            score: item.score,
+            creator: item.creator || item.name.split('_')[0],
+            isPrivate: item.isPrivate || false
+          }))
+        }
+      } catch (error) {
+        console.error('获取权重列表失败:', error)
+        ElMessage.error('获取权重列表失败')
+      }
+    }
+  }
+}
+
+// 获取算法列表
+const getAlgorithmList = async () => {
+  try {
+    
+    if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+      await wsManager.connect()
+    }
+     
+    const requestData = {
+      requestID: Date.now().toString(),
+      operation: 'get_algorithmlist',
+      uid: localStorage.getItem('username') || '',
+      authToken: localStorage.getItem('authToken') || ''
+    }
+    
+    console.log("requestData", requestData)
+    const response = await wsManager.sendMessage(requestData)
+    // wsManager.ws.send(JSON.stringify({
+    //   operation: 'get_algorithmlist'
+    // }))
+    console.log("response", response)
+    // const messageHandler = (event) => {
+    //   const response = JSON.parse(event.data)
+    //   if (response.operation === 'get_algorithmlist' && !response.isNull) {
+    //     algorithmList.value = response.algorithmList
+    //     wsManager.ws.removeEventListener('message', messageHandler)
+    //   }
+    // }
+    // alert(response.status)
+    if (response.status === 1)
+    {
+      // alert(response.status)
+      algorithmList.value = response.params.algorithmList
+    }
+    ElMessage.success('接收算法列表成功')
+    // wsManager.ws.addEventListener('message', messageHandler)
+  } catch (error) {
+    ElMessage.error('获取算法列表失败')
+    console.error('获取算法列表失败:', error)
+  }
+  // algorithmList.value = [
+  //   { id: 1, name: '算法A', scene: '场景A' },
+  //   { id: 2, name: '算法B', scene: '场景B' },
+  //   { id: 3, name: '算法C', scene: '场景C' },
+  // ]
+}
+
+// 处理算法选择
+const handleAlgorithmChange = async () => {
+  if (selectedAlgorithm.value) {
+    
+    const algorithm = algorithmList.value.find(item => item.name === selectedAlgorithm.value)
+    const algorithmId = algorithm?.id
+    algorithmID.value = algorithmId
+    if (algorithmId) {
+      algorithmScene.value = algorithm.describe || ''
+      showSchemeSelection.value = true
+      try {
+        if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+          await wsManager.connect()
+        }
+        
+        // // 获取参数方案列表
+        // const paramRequestData = {
+        //   requestID: Date.now().toString(),
+        //   operation: 'get_paramlist',
+        //   params: {
+        //     algorithmID: algorithmId
+        //   },
+        //   uid: localStorage.getItem('username') || '',
+        //   authToken: localStorage.getItem('authToken') || ''
+        // }
+        
+        // 获取用户列表
+        const userRequestData = {
+          requestID: Date.now().toString(),
+          operation: 'get_weight_user_list',
+          params: {
+            algorithmID: algorithmId
+          },
+          uid: localStorage.getItem('username') || '',
+          authToken: localStorage.getItem('authToken') || ''
+        }
+        
+        // 获取权重列表
+        const weightRequestData = {
+          requestID: Date.now().toString(),
+          operation: 'get_algo_weightlist',
+          params: {
+            algorithmID: algorithmId,
+            timeSort: timeSort.value === '时间正序' ? 'oldest' : 'latest',
+            accountID: ""
+          },
+          uid: localStorage.getItem('username') || '',
+          authToken: localStorage.getItem('authToken') || ''
+        }
+        
+        // 发送请求
+        // const [paramResponse, userResponse, weightResponse] = await Promise.all([
+        //   wsManager.sendMessage(paramRequestData),
+        //   wsManager.sendMessage(userRequestData),
+        //   wsManager.sendMessage(weightRequestData)
+        // ])
+        // console.log(paramRequestData)
+        console.log(userRequestData)
+        console.log(weightRequestData)
+        // const paramResponse = await wsManager.sendMessage(paramRequestData)
+        const userResponse = await wsManager.sendMessage(userRequestData)
+        const weightResponse = await wsManager.sendMessage(weightRequestData)
+        
+        // alert(1)
+        // if (paramResponse.status === 1) {
+        //   paramSchemeList.value = [
+        //     ...paramResponse.params.paramrecommendList.map(item => ({...item, isCustom: false})),
+        //     ...paramResponse.params.paramcustomList.map(item => ({...item, isCustom: true}))
+        //   ]
+        // }
+        // alert(1)
+        if (userResponse.status === 1 && !userResponse.isNull) {
+          weightCreator.value = ''
+          // 使用响应式数据更新用户列表
+          userList.value = userResponse.params.userList
+        }
+        
+        if (weightResponse.status === 1 && !weightResponse.isNull) {
+          weightList.value = weightResponse.params.weightList.map(item => ({
+            id: item.id,
+            name: item.name,
+            date: item.date,
+            score: item.score,
+            creator: item.creator || item.name.split('_')[0],
+            isPrivate: item.isPrivate || false
+          }))
+        }
+        
+      } catch (error) {
+        console.error('获取数据失败:', error)
+        ElMessage.error('获取数据失败')
+      }
+    }
   }
 }
 
@@ -102,6 +524,91 @@ const formatFileSize = (bytes) => {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
+
+// 处理权重创建用户选择变化
+const handleWeightCreatorChange = async () => {
+  if (selectedAlgorithm.value) {
+    const algorithmId = algorithmList.value.find(item => item.name === selectedAlgorithm.value)?.id
+    if (algorithmId) {
+      try {
+        if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+          await wsManager.connect()
+        }
+        
+        const requestData = {
+          requestID: Date.now().toString(),
+          operation: 'get_algo_weightlist',
+          params: {
+            algorithmID: algorithmId,
+            timeSort: timeSort.value === '时间正序' ? 'oldest' : 'latest',
+            accountID: weightCreator.value ? userList.value.find(u => u.name === weightCreator.value)?.uid || '' : ''
+          },
+          uid: localStorage.getItem('username') || '',
+          authToken: localStorage.getItem('authToken') || ''
+        }
+        console.log("requestData", requestData)
+        const response = await wsManager.sendMessage(requestData)
+        console.log("response", response)
+        if (response.status === 1 && !response.isNull) {
+          weightList.value = response.params.weightList.map(item => ({
+            id: item.id,
+            name: item.name,
+            date: item.date,
+            score: item.score,
+            creator: item.creator || item.name.split('_')[0],
+            isPrivate: item.isPrivate || false
+          }))
+        }
+        console.log("weightList", weightList.value)
+      } catch (error) {
+        console.error('获取权重列表失败:', error)
+        ElMessage.error('获取权重列表失败')
+      }
+    }
+  }
+}
+
+const handleWeightVisibilityChange = async (weight) => {
+  try {
+    const requestData = {
+      requestID: Date.now().toString(),
+      operation: 'switch_weight_visible',
+      params: {
+        weightID: weight.id
+      },
+      uid: localStorage.getItem('username') || '',
+      authToken: localStorage.getItem('authToken') || ''
+    }
+    console.log("requestData", requestData)
+    const response = await wsManager.sendMessage(requestData);
+    
+    console.log("response", response)
+    // console.log("weight.isPrivate before change", weight.isPrivate)
+    if (response.status === 1) {
+      ElMessage.success('权重可见性切换成功');
+      // weight.isPrivate = !weight.isPrivate;
+    } else {
+      ElMessage.error('权重可见性切换失败');
+      // 恢复原状态
+      weight.isPrivate = !weight.isPrivate;
+    }
+    // console.log("weight.isPrivate after change", weight.isPrivate)
+  } catch (error) {
+    ElMessage.error('请求失败：' + error.message);
+    // 恢复原状态
+    weight.isPrivate = !weight.isPrivate;
+  }
+}
+
+const calculateHash = async (file) => {
+  if (!file || !file.arrayBuffer) {
+    throw new Error('无效的文件对象或文件对象不支持arrayBuffer方法');
+  }
+  const buffer = await file.arrayBuffer();
+  const hash = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(hash))
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 // 添加文件到上传列表
 const addFilesToUpload = (files) => {
@@ -128,6 +635,21 @@ const mediaType = ref('image')
 const showInferenceDemo = ref(true)
 const selectedDatasetId = ref(null)
 const selectedWeightId = ref(null)
+const selectAll = ref(false)
+
+// 全选/取消全选
+const handleSelectAllChange = (val) => {
+  mediaFiles.value.forEach(file => {
+    file.selected = val
+  })
+}
+
+// 切换单个文件选择状态
+const toggleFileSelection = (file) => {
+  file.selected = !file.selected
+  // 检查是否所有文件都被选中
+  selectAll.value = mediaFiles.value.every(f => f.selected)
+}
 
 // 筛选类型数据
 const filterTypeList = ref([
@@ -138,14 +660,7 @@ const filterTypeList = ref([
 ])
 const selectedFilterTypes = ref([])
 
-// 权重相关数据
-const weightCreator = ref('')
-const timeSort = ref('时间倒序')
-const weightList = ref([
-  { id: 1, name: '权重1', creator: '用户X', date: '2023/05/20', score: '98.5' },
-  { id: 2, name: '权重2', creator: '用户Y', date: '2023/06/15', score: '95.2' },
-  { id: 3, name: '权重3', creator: '用户X', date: '2023/07/10', score: '97.8' }
-])
+
 
 // 推理结果数据
 const isInferencing = ref(false)
@@ -253,6 +768,7 @@ const loadMediaFiles = async (datasetId) => {
         id: file.name,
         name: file.name,
         thumbnail: `${baseUrl}/${file.thumb}`,
+        original_abs: file.original_abs,
         selected: false
       }));
     } else {
@@ -265,14 +781,36 @@ const loadMediaFiles = async (datasetId) => {
   }
 }
 
-// 切换文件选中状态
-const toggleFileSelection = (file) => {
-  file.selected = !file.selected
-}
+// // 切换文件选中状态
+// const toggleFileSelection = (file) => {
+//   file.selected = !file.selected
+// }
 // 下一步
 const goToNextStep = () => {
+  if (selectedSource.value === 'localFile') {
+    // console.log("localFileList", localFileList)
+    // console.log("localFileList.value", localFileList.value)
+    // console.log("localFileList.value.length", localFileList.value.length)
+    if (!localFileList || localFileList.length === 0) {
+      ElMessage.warning('请先选择文件');
+      return;
+    } 
+  } else if (selectedSource.value === 'dataRepository') {
+    const selectedFiles = mediaFiles.value.filter(file => file.selected);
+    if (mediaType.value === 'video' && selectedFiles.length !== 1) {
+      ElMessage.warning('请选择1个视频文件');
+      return;
+    } else if (mediaType.value === 'image' && selectedFiles.length === 0) {
+      ElMessage.warning('请至少选择1张图片');
+      return;
+    }
+    localFileList.value = selectedFiles.map(file => file.original_abs);
+    console.log("localFileList.value", localFileList.value)
+  }
+  console.log("localFileList.value", localFileList.value)
   if (currentStep.value < 2) {
     currentStep.value++
+    getAlgorithmList()
   }
   showInferenceDemo.value = false
   // showSelectWeight.value = true
@@ -291,13 +829,78 @@ const goToFrontStep = () => {
 }
 
 // 开始推理
-const startInference = () => {
-  if (mediaType.value === 'video') {
-    router.push('/start-inference')
-  } else {
-    // 处理图片推理的逻辑
-    router.push('/start-pictures-inference')
+const startInference = async () => {
+  console.log(algorithmID.value, weightID.value)
+  if (!algorithmID.value || !weightID.value) {
+    ElMessage.error('请选择算法和权重')
+    return
   }
+  console.log("mediaType.value", mediaType.value)
+  console.log("selectedSource.value", selectedSource.value)
+  // let sourceDataList = []
+  // if (selectedSource.value === 'localFile') {
+  //   sourceDataList = localFileList
+  // } else if (selectedSource.value === 'dataRepository') {
+    
+  // }
+  const requestData = {
+    requestID: Date.now().toString(),
+    operation: 'start_inference',
+    uid: localStorage.getItem('username') || '',
+    params: {
+      algorithmID: algorithmID.value,
+      weightID: weightID.value,
+      type: mediaType.value,
+      from: selectedSource.value,
+      packName: '',
+      sourceData: localFileList.value
+    },
+    authToken: localStorage.getItem('authToken') || ''
+  }
+  console.log("inference requestData", requestData)
+  try {
+    const response = await wsManager.sendMessage(requestData)
+    // const response = 
+    // {
+    //   "status": 1,
+    // }
+    console.log("response", response)
+    if (response.status === 1) {
+      // 信号源为本地文件
+      if (selectedSource.value === 'localFile' && localFileList.length > 0) {
+        if (mediaType.value === 'image') {
+          router.push('/start-pictures-inference')
+        } else {
+          router.push('/start-inference')
+        }
+        //信号源为数据仓库
+      } else if (selectedSource.value === 'dataRepository') {
+        if (mediaType.value === 'image') {
+          router.push('/start-pictures-inference')
+        } else {
+          router.push('/start-inference')
+        }
+        //信号源为实时推理
+      } else if (selectedSource.value === 'realTimeInference') {
+        // 待开发
+      }
+
+      // // 监听推理心跳
+      // wsManager.on('inferenceheartbeat', (data) => {
+      //   if (mediaType.value === 'image') {
+      //     router.push('/start-pictures-inference')
+      //   } else {
+      //     router.push('/start-inference')
+      //   }
+      // })
+    } else {
+      ElMessage.error('启动推理失败: ' + (response.message || '未知错误'))
+    }
+  } catch (error) {
+    console.error('启动推理出错:', error)
+    ElMessage.error('启动推理失败')
+  }
+  
 }
 
 // 页面加载时获取算法列表
@@ -343,14 +946,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="model-training-container">
-    
-    
-    
     <!-- 主内容区域 -->
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">XX平台系统</div>
+        <div class="system-name">青鸟</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"
@@ -400,7 +1000,7 @@ onBeforeUnmount(() => {
             <img src="/pic/trainingManagement/虚线横向.png" alt="分隔线">
           </div>
           <!-- 新增的flex容器 -->
-          <div class="steps-container">
+          <div class="steps-container"> 
             <!-- 步骤区域 -->
             <div class="steps-area">
               <div class="step">
@@ -496,6 +1096,11 @@ onBeforeUnmount(() => {
                       </div>
                     </div>
                   </div>
+                  <!-- 全选按钮 -->
+                  <div class="select-all-container">
+                    <el-checkbox v-model="selectAll" @change="handleSelectAllChange">全选</el-checkbox>
+                  </div>
+                  
                   <!-- 媒体文件展示 -->
                   <div class="media-files-container">
                     <div class="media-files">
@@ -542,15 +1147,11 @@ onBeforeUnmount(() => {
                         </div>
                       </el-scrollbar>
                       <div class="drop-text">拖拽文件到此处，或选择文件</div>
-                      <button class="upload-button"
-                              @mouseenter="handleMouseEnter('uploadButton')"
-                              @mouseleave="handleMouseLeave('uploadButton')"
-                              @mousedown="handleMouseDown('uploadButton')"
-                              @mouseup="handleMouseUp('uploadButton')"
-                              @click="handleFileUpload">
-                            上传文件
-                          </button>
-                      <div class="drop-hint">支持上传多张图片或视频</div>
+                      <input type="file" ref="fileInputRef" style="display: none" @change="handleFileChange" multiple accept="image/*">
+                      <el-button type="primary" @click="fileInputRef.click()">选择图片</el-button>
+                      <input ref="videoInputRef" type="file" accept="video/*" hidden @change="handleVideoChange" />
+                      <el-button type="primary" @click="videoInputRef.click()" style="margin-top: 10px;">选择视频</el-button>
+                      <div class="drop-hint">支持上传多张图片或单个视频</div>
                     </div>
                   </div>
         
@@ -577,6 +1178,11 @@ onBeforeUnmount(() => {
                     </div>
                   </div>
                 </div>
+                <div id="upload-status">选择文件后点击上传按钮</div>
+                <!-- 在此处添加导入进度条 -->
+                <div class="upload-progress-container">
+                  <div class="upload-progress-bar"></div>
+                </div>
               </div>
               <!-- 实时推演选择区域 -->
               <div class="real-time-inference-area" v-if="selectedSource === 'realTimeInference'">
@@ -585,19 +1191,27 @@ onBeforeUnmount(() => {
                   <p>实时推演功能正在开发中...</p>
                 </div>
               </div>
-
             </div>
-            
-            
-            <div class="weight-selection-container" v-if="!showInferenceDemo">
-            <!-- 权重选择区域 -->
-            <div class="section-title"  v-if="!showInferenceDemo">筛选类型：</div>
-            <div class="filter-type-list">
-                <div class="filter-type-item" v-for="type in filterTypeList" :key="type.id">
-                  <input type="checkbox" :id="`type-${type.id}`" :value="type.id" v-model="selectedFilterTypes">
-                  <label :for="`type-${type.id}`">筛选类型{{ type.id }}</label>
+            <!-- 算法设置步骤 -->
+            <div class="algorithm-setup" v-if="currentStep === 2">
+              <!-- 算法选择区域 -->
+              <div class="algorithm-selection-area">
+                <!-- 算法名称 -->
+                <div class="algorithm-name">
+                  <span>算法名称：</span>
+                  <select v-model="selectedAlgorithm" @change="handleAlgorithmChange">
+                    <option value="" disabled>选择算法</option>
+                    <option v-for="algo in algorithmList" :key="algo.id" :value="algo.name">{{ algo.name }}</option>
+                  </select>
                 </div>
-            </div>
+
+                <!-- 算法适用场景 -->
+                <div class="algorithm-scene">
+                  <span>算法适用场景：</span>
+                  <input type="text" v-model="algorithmScene" placeholder="请输入算法适用场景" readonly>
+                </div>
+              </div>
+              
               <!-- 权重选择 -->
               <div class="weight-selection">
                 <!-- 权重筛选区域 -->
@@ -605,51 +1219,66 @@ onBeforeUnmount(() => {
                   <!-- 权重创建用户 -->
                   <div class="weight-creator">
                     <span>权重创建用户：</span>
-                    <select v-model="weightCreator">
+                    <select v-model="weightCreator" @change="handleWeightCreatorChange">
                       <option value="">全部用户</option>
-                      <option value="用户X">用户X</option>
-                      <option value="用户Y">用户Y</option>
+                      <option v-for="user in userList" :value="user.name" :key="user.uid">{{ user.name }}</option>
                     </select>
                   </div>
                   
                   <!-- 时间排序 -->
                   <div class="time-sort">
                     <span>时间排序方式：</span>
-                    <select v-model="timeSort">
-                      <option value="时间正序">时间正序</option>
-                      <option value="时间倒序">时间倒序</option>
+                    <select v-model="timeSort" @change="handleTimeSortChange">
+                      <option value="latest">时间正序</option>
+                      <option value="oldest">时间倒序</option>
                     </select>
                   </div>
                 </div>
                 
                 <!-- 权重列表 -->
                 <div class="weight-list">
-                  <div class="weight-item" v-for="weight in filteredWeightList" :key="weight.id">
-                    <div class="weight-header">
-                      <input type="radio" :id="`weight-${weight.id}`" name="weight" :value="weight.id">
-                      <label :for="`weight-${weight.id}`">权重{{ weight.name.slice(-1) }}</label>
-                    </div>
+                  <div class="weight-item" v-for="weight in weightList" :key="weight.id">
+                    <el-row class="weight-title">
+                      <div class="weight-header">
+                        <input type="radio" v-model="selectedWeight" :id="`weight-${weight.id}`" name="weight" :value="weight.id" @change="weightID = weight.id">
+                        <label :for="`weight-${weight.id}`">权重{{ weight.name.slice(-1) }}</label>
+                      </div>
+                      <el-switch v-model="weight.isPrivate" inline-prompt active-text="私有" inactive-text="公共" @change="handleWeightVisibilityChange(weight)" />
+                    </el-row>
                     <div class="weight-info">
                       <div>权重创建用户：{{ weight.creator }}</div>
                       <div>创建创建日期：{{ weight.date }}</div>
                       <div>得分：{{ weight.score }}</div>
                     </div>
                   </div>
-                </div>
+                </div>  
               </div>
             </div>
+              
+
           </div>
+            
           <!-- 按钮区域 -->
           <div class="button-area" v-if="showInferenceDemo">
-            <!-- 在此处添加上传按钮，按钮样式与'下一步'按钮保持一致 -->
-            <button class="upload-button"
-                    @mouseenter="handleMouseEnter('uploadButton')"
-                    @mouseleave="handleMouseLeave('uploadButton')"
-                    @mousedown="handleMouseDown('uploadButton')"
-                    @mouseup="handleMouseUp('uploadButton')"
-                    @click="handleFileUpload">
-              上传文件
+            <button class="upload-button" v-if="selectedSource === 'localFile'"
+                    @mouseenter="handleMouseEnter('upload')"
+                    @mouseleave="handleMouseLeave('upload')"
+                    @mousedown="handleMouseDown('upload')"
+                    @mouseup="handleMouseUp('upload')"
+                    @click="uploadDataset">
+              上传
             </button>
+            <!-- 在此处添加上传按钮，按钮样式与‘下一步’按钮保持一致” -->
+            <button class="next-step-button"
+                    @mouseenter="handleMouseEnter('nextStep')"
+                    @mouseleave="handleMouseLeave('nextStep')"
+                    @mousedown="handleMouseDown('nextStep')"
+                    @mouseup="handleMouseUp('nextStep')"
+                    @click="goToNextStep"
+                    >
+              下一步
+            </button>
+            
           </div>
           <div class="button-area-inference" v-if="!showInferenceDemo">
             <button class="front-step-button"
@@ -1077,8 +1706,9 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   margin-top: 20px;
 }
-
+.upload-button,
 .next-step-button {
+  margin-left: 20px;
   background-color: #4a6baf;
   color: white;
   border: none;
@@ -1088,7 +1718,7 @@ onBeforeUnmount(() => {
   font-size: 16px;
   transition: background-color 0.3s;
 }
-
+.upload-button:hover,
 .next-step-button:hover {
   background-color: #3a5a9f;
 }
@@ -1355,59 +1985,106 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: #909399;
 }
+/* 算法设置步骤样式 */
+.algorithm-setup {
+  background-color: white;
+  border-radius: 5px;
+  padding: 20px;
+  margin-bottom: 20px;
+  flex: 4;
+  margin-right: 5%;
+  margin-left: 5%;
+}
+
+.algorithm-selection-area {
+  display: flex;
+  margin-bottom: 20px;
+}
+
+.algorithm-name,
+.algorithm-scene {
+  flex: 1;
+  margin-right: 11%;
+}
+
+.algorithm-name select,
+.algorithm-scene input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.section-title {
+  font-weight: bold;
+  margin-bottom: 10px;
+  margin-right: 10%;
+}
+
+.param-scheme-list,
+.weight-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-bottom: 20px;
+  margin-right: 10%;
+}
+
+.param-scheme-item,
+.weight-item {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 10px;
+}
+
+.param-scheme-header,
+.weight-header {
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+
+.param-scheme-desc {
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: #666;
+}
+
+.param-scheme-detail {
+  color: #4a6baf;
+  cursor: pointer;
+  text-align: right;
+}
+
+.filter-type-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+  margin-right: 10%;
+}
+
+.weight-filter-area {
+  display: flex;
+  margin-bottom: 15px;
+  margin-right: 10%;
+}
+
+.weight-creator,
+.time-sort {
+  flex: 1;
+  margin-right: 20px;
+}
+
+.weight-creator select,
+.time-sort select {
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.weight-info {
+  font-size: 14px;
+  color: #666;
+}
+
 </style>
-
-const handleFileUpload = async () => {
-  if (uploadFiles.value.length === 0) {
-    ElMessage.warning('请先选择文件');
-    return;
-  }
-
-  try {
-    // 计算总大小
-    const totalSize = uploadFiles.value.reduce((sum, file) => sum + file.size, 0);
-    
-    const requestData = {
-      requestID: Date.now().toString(),
-      operation: 'select_localfile',
-      uid: localStorage.getItem('username') || '',
-      params: {
-        filecount: uploadFiles.value.length,
-        size_all: totalSize,
-        files: uploadFiles.value.map(file => ({
-          filename: file.name,
-          type: file.type.split('/')[1] || file.type,
-          size: file.size,
-          last_modified: new Date(file.lastModified).toISOString()
-        }))
-      },
-      authToken: localStorage.getItem('authToken') || ''
-    };
-
-    const response = await wsManager.sendMessage(requestData);
-    
-    if (response.status === 1) {
-      const { host, port, gateway } = response.params;
-      ElMessage.success('文件上传成功');
-      // 处理返回的host、port和gateway信息
-    } else {
-      ElMessage.error('文件上传失败');
-    }
-  } catch (error) {
-    console.error('上传出错:', error);
-    ElMessage.error('上传失败');
-  }
-};
-
-const handleFileChange = (event) => {
-  const files = Array.from(event.target.files);
-  uploadFiles.value = files.map(file => ({
-    file,
-    name: file.name,
-    size: file.size,
-    type: file.type,
-    lastModified: file.lastModified
-  }));
-};
-</script>
-</template>

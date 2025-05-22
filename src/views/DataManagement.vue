@@ -84,11 +84,11 @@ const uploadDataset = async () => {
       },
       authToken: localStorage.getItem('authToken') || ''
     }
-    console.log(requestData)
+    console.log("requestData", requestData)
     // 发送rawdataimport请求获取端口和网关信息
     const response = await wsManager.sendMessage(requestData);
     
-    console.log(response)
+    console.log("response", response)
 
     // 保存端口和网关信息
     const { port, gateway, session_id: sessionId } = response.params;
@@ -97,8 +97,8 @@ const uploadDataset = async () => {
     // 开始上传所有文件
     ElMessage.success('开始上传文件...');
     await Promise.all(fileObjects.map(file => 
-                uploadFile(file, session_id, port, gateway)
-            ));
+        uploadFile(file, session_id, port, gateway)
+    ));
     // await Promise.all(uploadFiles.value.map(fileInfo => 
     //   uploadFile(fileInfo.file || fileInfo, session_id, port, gateway)
     // ));
@@ -111,7 +111,8 @@ const uploadDataset = async () => {
 }
 
 const uploadFile = async (file, sessionId, port, gateway) => {
-  // console.log(file.arrayBuffer())
+  console.log("file", file)
+  console.log("file.arrayBuffer()", file.arrayBuffer())
   const CHUNK_SIZE = 1024 * 1024; // 1MB
   
   // 使用动态地址建立新的WebSocket连接
@@ -903,7 +904,7 @@ const handleMouseUp = (button, rowId) => {
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">XX平台系统</div>
+        <div class="system-name">青鸟</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"
