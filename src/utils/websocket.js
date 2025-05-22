@@ -25,7 +25,7 @@ class WebSocketManager {
         this.ws.onmessage = (event) => {
           // console.log('WebSocket raw message:', event.data)
           const response = JSON.parse(event.data)
-          // console.log('WebSocket parsed response:', response)
+          console.log('WebSocket parsed response:', response)
           logger.logResponse({
             status: response.status,
             data: response

@@ -115,7 +115,8 @@ const uploadFile = async (file, sessionId, port, gateway) => {
   const CHUNK_SIZE = 1024 * 1024; // 1MB
   
   // 使用动态地址建立新的WebSocket连接
-  const dataWs = new WebSocket(`ws://192.168.1.16:${port}${gateway}`);
+  const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
+  const dataWs = new WebSocket(`ws://${serverIp}:${port}${gateway}`);
   await new Promise((resolve, reject) => {
     dataWs.onopen = resolve;
     dataWs.onerror = reject;
@@ -214,7 +215,7 @@ const handleFileSelect = (event) => {
     url: URL.createObjectURL(file)
   }))
   uploadFiles.value = validFiles
-  console.log(selectedFiles[0].url)
+  // console.log(selectedFiles[0].url)
 }
 
 const updateProgress = () => {
@@ -664,7 +665,8 @@ const startFilter = async () => {
     console.log("response", response)
 
     if (response.status === 1) {
-      baseUrl.value = `http://192.168.1.16:${response.params.port}${response.params.gateway}`;
+      const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
+      baseUrl.value = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
       allFiles.value = response.params.filelist.map(file => ({
         ...file,
         url: `${baseUrl.value}/${file.thumb}`,
@@ -734,7 +736,8 @@ const startAutoFilter = async () => {
     console.log("requestData", requestData);
     const response = await wsManager.sendMessage(requestData);
     console.log("response", response)
-    baseUrl.value = `http://192.168.1.16:${response.params.port}${response.params.gateway}`;
+    const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
+    baseUrl.value = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
     // alert(response.status)
     if (response.status === 1) {
       

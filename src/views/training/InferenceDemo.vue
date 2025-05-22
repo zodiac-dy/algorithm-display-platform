@@ -1,10 +1,18 @@
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted , onBeforeUnmount} from 'vue'
 import { useRouter } from 'vue-router'
 import { computed } from 'vue'
+import { wsManager } from '../../utils/websocket'
 // 路由
 const router = useRouter()
 
+// 上传文件相关数据
+const uploadFiles = ref([])
+const dragover = ref(false)
+const showUploadFiles = ref(false)
+const selectedFiles = ref([])
+// 打开文件选择器
+const fileInputRef = ref(null)
 
 // 获取当前时间
 const currentTime = ref('')
@@ -48,6 +56,69 @@ const handleMouseDown = (button) => {
 
 const handleMouseUp = (button) => {
   buttonStates.value[button] = '悬浮'
+}
+
+// 处理拖拽事件
+const handleDragOver = (event) => {
+  event.preventDefault()
+  dragover.value = true
+}
+
+const handleDragLeave = (event) => {
+  event.preventDefault()
+  dragover.value = false
+}
+
+const handleDrop = (event) => {
+  event.preventDefault()
+  dragover.value = false
+  const files = Array.from(event.dataTransfer.files)
+  if (files.length > 0) {
+    addFilesToUpload(files)
+  }
+}
+
+// 移除上传文件
+const removeFile = (index) => {
+  // 释放URL对象
+  URL.revokeObjectURL(uploadFiles.value[index].url)
+  uploadFiles.value.splice(index, 1)
+}
+
+// 处理文件选择
+const handleFileChange = (event) => {
+  const files = Array.from(event.target.files)
+  if (files.length > 0) {
+    addFilesToUpload(files)
+    event.target.value = '' // 重置文件输入
+  }
+}
+
+// 格式化文件大小
+const formatFileSize = (bytes) => {
+  if (bytes === 0) return '0 Bytes';
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
+
+// 添加文件到上传列表
+const addFilesToUpload = (files) => {
+  for (const file of files) {
+    // 检查是否为图片或视频
+    if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
+      // 创建预览URL
+      const url = URL.createObjectURL(file)
+      uploadFiles.value.push({
+        file,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        url
+      })
+    }
+  }
 }
 
 // 推理演示相关数据
@@ -100,15 +171,40 @@ const filteredWeightList = computed(() => {
   return result
 })
 
-// 模拟数据集数据
-const datasets = ref([
-  { datasetId: 1, name: '数据集1', status: 'unprocessed', progress: 30 },
-  { datasetId: 2, name: '数据集2', status: 'formatted', progress: 60 },
-  { datasetId: 3, name: '数据集3', status: 'filtered', progress: 100 },
-  { datasetId: 4, name: '数据集4', status: 'unprocessed', progress: 20 },
-  { datasetId: 5, name: '数据集5', status: 'formatted', progress: 75 },
-  { datasetId: 6, name: '数据集6', status: 'filtered', progress: 100 }
-])
+// 数据集数据
+const datasets = ref([])
+
+// 获取数据集列表
+const getDatasetList = async () => {
+  try {
+    if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+      await wsManager.connect()
+    }
+    const requestData = {
+      requestID: Date.now().toString(),
+      operation: 'get_rawdatafolder_list',
+      uid: localStorage.getItem('username') || '',
+      authToken: localStorage.getItem('authToken') || ''
+    }
+    console.log(requestData)
+    const response = await wsManager.sendMessage(requestData)
+    console.log(response)
+    if (response.status === 1) {
+      datasets.value = response.params.folderList.map((folder, index) => ({
+        datasetId: index + 1,
+        name: folder,
+        // status: 'unprocessed',
+        progress: 0
+      }))
+    } else {
+      console.error('获取数据集列表失败:', response.message)
+      ElMessage.error('获取数据集列表失败')
+    }
+  } catch (error) {
+    console.error('获取数据集列表失败:', error)
+    ElMessage.error('获取数据集列表失败')
+  }
+}
 
 // 模拟媒体文件数据
 const mediaFiles = ref([])
@@ -135,18 +231,38 @@ const selectDataset = (dataset) => {
 }
 
 // 加载媒体文件
-const loadMediaFiles = (datasetId) => {
-  // 模拟媒体文件数据
-  const files = []
-  for (let i = 1; i <= 9; i++) {
-    files.push({
-      id: i,
-      name: `文件${i}.jpg`,
-      thumbnail: `/pic/dataManagement/数据集.png`, // 使用数据集图标作为缩略图
-      selected: false
-    })
+const loadMediaFiles = async (datasetId) => {
+  try {
+    const requestData = {
+      requestID: Date.now().toString(),
+      operation: 'get_thumbnail',
+      uid: localStorage.getItem('username') || '',
+      params: { 
+        folderName: datasets.value.find(d => d.datasetId === datasetId)?.name || '',
+        type: mediaType.value
+      },
+      authToken: localStorage.getItem('authToken') || ''
+    }
+    console.log("requestData", requestData)
+    const response = await wsManager.sendMessage(requestData);
+    console.log("response", response)
+    if (response.status === 1) {
+      const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
+      const baseUrl = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
+      mediaFiles.value = response.params.filelist.map(file => ({
+        id: file.name,
+        name: file.name,
+        thumbnail: `${baseUrl}/${file.thumb}`,
+        selected: false
+      }));
+    } else {
+      console.error('获取缩略图失败:', response.message);
+      ElMessage.error('获取缩略图失败');
+    }
+  } catch (error) {
+    console.error('获取缩略图出错:', error);
+    ElMessage.error('获取缩略图出错');
   }
-  mediaFiles.value = files
 }
 
 // 切换文件选中状态
@@ -189,6 +305,39 @@ onMounted(() => {
   updateTime()
   // 每秒更新一次时间
   setInterval(updateTime, 1000)
+})
+
+// WebSocket连接状态
+const wsConnected = ref(false)
+
+// 初始化WebSocket连接
+const initWebSocket = async () => {
+  try {
+    if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+      await wsManager.connect()
+    }
+    wsConnected.value = true
+  } catch (error) {
+    console.error('WebSocket连接失败:', error)
+    wsConnected.value = false
+  }
+}
+
+// 组件挂载时初始化WebSocket
+onMounted(() => {
+  updateTime()
+  setInterval(updateTime, 1000)
+  initWebSocket().then(() => {
+    getDatasetList()
+  })
+})
+
+// 组件卸载时关闭WebSocket
+onBeforeUnmount(() => {
+  if (wsManager.ws && window._currentMessageHandler) {
+    wsManager.ws.removeEventListener('message', window._currentMessageHandler)
+    delete window._currentMessageHandler
+  }
 })
 </script>
 
@@ -288,6 +437,7 @@ onMounted(() => {
                 <span>信号源：</span>
                 <select v-model="selectedSource">
                   <option value="dataRepository">数据仓库</option>
+                  <option value="localFile">本地文件</option>
                   <option value="realTimeInference">实时推演</option>
                 </select>
               </div>
@@ -298,11 +448,11 @@ onMounted(() => {
                 <div class="media-type-selection">
                   <div class="radio-group">
                     <label class="radio-item">
-                      <input type="radio" v-model="mediaType" value="image">
+                      <input type="radio" v-model="mediaType" value="image" @change="selectedDatasetId && loadMediaFiles(selectedDatasetId)">
                       <span>图像</span>
                     </label>
                     <label class="radio-item">
-                      <input type="radio" v-model="mediaType" value="video">
+                      <input type="radio" v-model="mediaType" value="video" @change="selectedDatasetId && loadMediaFiles(selectedDatasetId)">
                       <span>视频</span>
                     </label>
                   </div>
@@ -338,10 +488,10 @@ onMounted(() => {
                         </div>
                         <div class="dataset-info">
                           <div class="dataset-name">{{ dataset.name }}</div>
-                          <div class="progress-bar">
+                          <!-- <div class="progress-bar">
                             <div class="progress" :style="{ width: dataset.progress + '%' }"></div>
-                          </div>
-                          <div class="progress-text">{{ dataset.progress }}%</div>
+                          </div> -->
+                          <!-- <div class="progress-text">{{ dataset.progress }}%</div> -->
                         </div>
                       </div>
                     </div>
@@ -361,24 +511,93 @@ onMounted(() => {
                 
                 
               </div>
+              <!-- 本地文件选择区域 -->
+              <div class="local-file-area" v-if="selectedSource === 'localFile'">
+                <!-- 本地文件选择 -->
+                <div class="import-dialog-content">
+                  <!-- 拖拽上传区域 -->
+                  <div 
+                    class="drop-zone" 
+                    :class="{ 'active': dragover }"
+                    @dragover="handleDragOver"
+                    @dragleave="handleDragLeave"
+                    @drop="handleDrop"
+                  >
+                    <div class="drop-zone-content">
+                      <i class="el-icon-upload"></i>
+                      <el-scrollbar v-if="uploadFiles.length > 0" class="file-list-scroll" max-height="200px">
+                        <div class="selected-files-header">
+                          <el-text type="info">已选择 {{ uploadFiles.length }} 个文件</el-text>
+                        </div>
+                        <div class="selected-files-list">
+                          <el-tag
+                            v-for="(file, index) in uploadFiles"
+                            :key="index"
+                            class="file-tag"
+                            closable
+                            @close="removeFile(index)"
+                          >
+                            {{ file.name }} ({{ formatFileSize(file.size) }})
+                          </el-tag>
+                        </div>
+                      </el-scrollbar>
+                      <div class="drop-text">拖拽文件到此处，或选择文件</div>
+                      <button class="upload-button"
+                              @mouseenter="handleMouseEnter('uploadButton')"
+                              @mouseleave="handleMouseLeave('uploadButton')"
+                              @mousedown="handleMouseDown('uploadButton')"
+                              @mouseup="handleMouseUp('uploadButton')"
+                              @click="handleFileUpload">
+                            上传文件
+                          </button>
+                      <div class="drop-hint">支持上传多张图片或视频</div>
+                    </div>
+                  </div>
+        
+                  <!-- 文件列表 -->
+                  <div v-if="uploadFiles.length > 0" class="upload-file-list">
+                    <div class="file-list-header">
+                      <div>文件列表</div>
+                      <div>{{ uploadFiles.length }}个文件</div>
+                    </div>
+                    <div class="file-items" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                      <div v-for="(file, index) in uploadFiles" :key="index" class="file-item" style="width: calc(30% - 10px); margin: 5px;">
+                        <div class="file-preview">
+                          <img v-if="file.type.startsWith('image/')" :src="selectedFiles.length > 0 ? selectedFiles[0].url : file.url" alt="预览" />
+                          <div v-else-if="file.type.startsWith('video/')" class="video-preview">视频文件</div>
+                        </div>
+                        <div class="file-info">
+                          <div class="file-name">{{ file.name }}</div>
+                          <div class="file-size">{{ (file.size / 1024).toFixed(2) }} KB</div>
+                        </div>
+                        <el-button type="danger" size="small" circle @click="removeFile(index)">
+                          <i class="el-icon-delete">×</i>
+                        </el-button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <!-- 实时推演选择区域 -->
+              <div class="real-time-inference-area" v-if="selectedSource === 'realTimeInference'">
+                <!-- 实时推演相关内容 -->
+                <div class="real-time-content">
+                  <p>实时推演功能正在开发中...</p>
+                </div>
+              </div>
+
             </div>
             
-            <!-- 实时推演选择区域 -->
-            <div class="real-time-inference-area" v-if="selectedSource === 'realTimeInference'">
-              <!-- 实时推演相关内容 -->
-              <div class="real-time-content">
-                <p>实时推演功能正在开发中...</p>
-              </div>
-            </div>
+            
             <div class="weight-selection-container" v-if="!showInferenceDemo">
             <!-- 权重选择区域 -->
             <div class="section-title"  v-if="!showInferenceDemo">筛选类型：</div>
-              <div class="filter-type-list">
+            <div class="filter-type-list">
                 <div class="filter-type-item" v-for="type in filterTypeList" :key="type.id">
                   <input type="checkbox" :id="`type-${type.id}`" :value="type.id" v-model="selectedFilterTypes">
                   <label :for="`type-${type.id}`">筛选类型{{ type.id }}</label>
                 </div>
-              </div>
+            </div>
               <!-- 权重选择 -->
               <div class="weight-selection">
                 <!-- 权重筛选区域 -->
@@ -422,13 +641,14 @@ onMounted(() => {
           </div>
           <!-- 按钮区域 -->
           <div class="button-area" v-if="showInferenceDemo">
-            <button class="next-step-button"
-                    @mouseenter="handleMouseEnter('nextStep')"
-                    @mouseleave="handleMouseLeave('nextStep')"
-                    @mousedown="handleMouseDown('nextStep')"
-                    @mouseup="handleMouseUp('nextStep')"
-                    @click="goToNextStep">
-              下一步
+            <!-- 在此处添加上传按钮，按钮样式与'下一步'按钮保持一致 -->
+            <button class="upload-button"
+                    @mouseenter="handleMouseEnter('uploadButton')"
+                    @mouseleave="handleMouseLeave('uploadButton')"
+                    @mousedown="handleMouseDown('uploadButton')"
+                    @mouseup="handleMouseUp('uploadButton')"
+                    @click="handleFileUpload">
+              上传文件
             </button>
           </div>
           <div class="button-area-inference" v-if="!showInferenceDemo">
@@ -751,8 +971,9 @@ onMounted(() => {
 }
 
 .dataset-name {
-  font-weight: bold;
+  /* font-weight: bold; */
   margin-bottom: 5px;
+  font-size: small;
 }
 
 .progress-bar {
@@ -1023,4 +1244,170 @@ onMounted(() => {
   margin-right: 20px;
 }
 
+.import-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.drop-zone {
+  border: 2px dashed #dcdfe6;
+  border-radius: 8px;
+  padding: 40px 0;
+  text-align: center;
+  background-color: #f5f7fa;
+  transition: all 0.3s;
+}
+
+.drop-zone.active {
+  border-color: #409eff;
+  background-color: rgba(64, 158, 255, 0.1);
+}
+
+.drop-zone-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.drop-text {
+  color: #606266;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.drop-hint {
+  color: #909399;
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+.upload-file-list {
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+}
+
+.file-list-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 15px;
+  background-color: #f5f7fa;
+  border-bottom: 1px solid #ebeef5;
+  font-weight: bold;
+}
+
+.file-items {
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 10px;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+
+.file-preview {
+  width: 60px;
+  height: 60px;
+  margin-right: 15px;
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: #f5f7fa;
+}
+
+.file-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-preview {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #909399;
+  color: white;
+  font-size: 12px;
+}
+
+.file-info {
+  flex: 1;
+}
+
+.file-name {
+  font-size: 14px;
+  color: #303133;
+  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 300px;
+}
+
+.file-size {
+  font-size: 12px;
+  color: #909399;
+}
 </style>
+
+const handleFileUpload = async () => {
+  if (uploadFiles.value.length === 0) {
+    ElMessage.warning('请先选择文件');
+    return;
+  }
+
+  try {
+    // 计算总大小
+    const totalSize = uploadFiles.value.reduce((sum, file) => sum + file.size, 0);
+    
+    const requestData = {
+      requestID: Date.now().toString(),
+      operation: 'select_localfile',
+      uid: localStorage.getItem('username') || '',
+      params: {
+        filecount: uploadFiles.value.length,
+        size_all: totalSize,
+        files: uploadFiles.value.map(file => ({
+          filename: file.name,
+          type: file.type.split('/')[1] || file.type,
+          size: file.size,
+          last_modified: new Date(file.lastModified).toISOString()
+        }))
+      },
+      authToken: localStorage.getItem('authToken') || ''
+    };
+
+    const response = await wsManager.sendMessage(requestData);
+    
+    if (response.status === 1) {
+      const { host, port, gateway } = response.params;
+      ElMessage.success('文件上传成功');
+      // 处理返回的host、port和gateway信息
+    } else {
+      ElMessage.error('文件上传失败');
+    }
+  } catch (error) {
+    console.error('上传出错:', error);
+    ElMessage.error('上传失败');
+  }
+};
+
+const handleFileChange = (event) => {
+  const files = Array.from(event.target.files);
+  uploadFiles.value = files.map(file => ({
+    file,
+    name: file.name,
+    size: file.size,
+    type: file.type,
+    lastModified: file.lastModified
+  }));
+};
+</script>
+</template>
