@@ -9,7 +9,7 @@ import { pa } from 'element-plus/es/locales.mjs'
 // 路由
 const router = useRouter()
 
-let IS_TEST = true;
+let IS_TEST = false;
 
 // 数据导入弹窗显示状态
 const importDialogVisible = ref(false)
@@ -284,24 +284,24 @@ const getTaskDetail = async (row) => {
       status: 1,
       params: { 
         task_id: '1',
-        task_brief: '测试任务1',
+        task_brief: row.name,
         task_status: '未开始',
         task_total: 200,
         process_count: 2,
         process_list: [
           {
-           process_id: "114514_1",
-           subprocess_create_count: 1,
-           process_status: 1,
-           process_total: 100,
-           process_status_count: [15,10,3,0,0,0,0,0,0,0]
+            process_id: "114514_1",
+            subprocess_create_count: 1,
+            process_status: 1,
+            process_total: 100,
+            process_status_count: [15,10,3,0,0,0,0,0,0,0]
           },
           {
-           process_id: "114514_2",
-           subprocess_create_count: 1,
-           process_status: 1,
-           process_total: 100,
-           process_status_count: [15,10,3,0,0,0,0,0,0,0]
+            process_id: "114514_2",
+            subprocess_create_count: 1,
+            process_status: 1,
+            process_total: 100,
+            process_status_count: [15,10,3,0,0,0,0,0,0,0]
           }
         ]
       }
@@ -317,8 +317,9 @@ const getTaskDetail = async (row) => {
       response = await wsManager.sendMessage(requestData)
     } 
 
+    console.log('收到回复【标注任务详情】, response=', response) 
     if (response.status === 1) {
-      updateTaskDetails(response)
+      updateTaskDetails(row, response)
       taskDetailDialogVisible.value = true
       // console.log('请求任务列表详情数据', taskList.value) 
     } else {
@@ -338,30 +339,99 @@ const reviewProcess = (process) => {
 }
 
 // 模拟数据 
- const taskData = ref({ 
-   name: '测试数据包', 
-   description: '这是一个测试数据包的描述', 
-   total: 100, 
-   distributed: 30 
- }) 
- const processes = ref([ 
-   { name: '进程1', passed: 30 , failed: 30, total: 300}, 
-   { name: '进程2', passed: 60 , failed: 0, total: 100}, 
-   { name: '进程3', passed: 90 , failed: 0, total: 150}, 
- ])
+const taskData = ref({ 
+  name: '测试数据包', 
+  description: '这是一个测试数据包的描述', 
+  total: 100, 
+  distributed: 30,
+  status: 0,
+}) 
+const processes = ref([ 
+  { name: '进程1', passed: 30 , failed: 30, total: 300}, 
+  { name: '进程2', passed: 60 , failed: 0, total: 100}, 
+  { name: '进程3', passed: 90 , failed: 0, total: 150}, 
+])
 
-// 更新任务数据和进程列表
-const updateTaskDetails = (response) => {
+// 派发任务 
+const distributeTask = async () => {
+  try {
+    // 模拟回包数据
+    let response = {
+      operation: 'labeltask_create_process',
+      authToken: localStorage.getItem('authToken') || '',
+      status: 1,
+      params: { 
+        task_id: '114514',
+        process_url: "D:/process/114514/"
+      }
+    }
+    
+    // 判断 taskData.value.distributed 是否为自然数，并将其转为数字类型
+    const distributedValue = Number(taskData.value.distributed);
+    if (!Number.isInteger(distributedValue) || distributedValue <= 0) {
+      ElMessage.warning('派发进程数量必须为大于0的整数');
+      return;
+    }
+
+    if (!IS_TEST) {
+      const requestData = {
+        operation: 'labeltask_create_process',
+        authToken: localStorage.getItem('authToken') || '',
+        params: {
+          task_id: taskData.value.id,
+          process_count: distributedValue
+        }
+      };
+      console.log('开始请求【派发任务】, reqData=', requestData) 
+      response = await wsManager.sendMessage(requestData)
+    }
+
+    console.log('收到回复【派发任务】, response=', response) 
+    if (response.status === 1) {
+      await ElMessageBox.alert(`进程已成功派发，请及时取走文件，文件路径为：${response.params.process_url}`, '提示', {
+        confirmButtonText: '确定'
+      });
+      
+      const requestData = {
+        operation: 'labeltask_info',
+        authToken: localStorage.getItem('authToken') || '',
+        params: { task_id: taskData.value.id }
+      };
+      
+      console.log('开始请求【任务详情】, reqData=', requestData) 
+      response = await wsManager.sendMessage(requestData);
+      console.log('收到回复【任务详情】, response=', response) 
+      if (response.status === 1) {
+        updateTaskDetails(null, response)
+        // console.log('请求任务列表详情数据', taskList.value) 
+      } else {
+        ElMessage.error('请求标注任务详情失败')
+      }
+    } else {
+      ElMessage.error(response.message || '任务派发失败');
+    }
+  } catch (error) {
+    console.error('任务派发出错:', error);
+    ElMessage.error('任务派发失败');
+  }
+};
+
+const updateTaskDetails = (row, response) => {
   const { params } = response;
   
-  // 更新taskData
-  taskData.value = {
-    ...taskData.value,
-    name: params.task_brief || taskData.value.name,
-    description: params.task_brief || taskData.value.description,
-    total: params.task_total || taskData.value.total,
-    distributed: params.process_count || taskData.value.distributed
-  };
+  // 如果row存在，则更新taskData
+  if (row) {
+    taskData.value = {
+      id: row.id, 
+      ...taskData.value,
+      name: row.name,
+      description: row.description,
+      distributed: params.process_count || taskData.value.distributed,
+      status: row.status,
+    };
+  }
+  taskData.value.total = params.task_total || taskData.value.total; 
+  taskData.value.status = params.task_status || taskData.value.status; 
   
   // 去重并更新processes
   const uniqueProcesses = [];
@@ -446,8 +516,7 @@ const updateTaskList = (response) => {
      id: task.id, 
      name: task.name, 
      description: task.desc, 
-     status: task.labelstatus === 'unlabeled' ? '未执行' : 
-            task.labelstatus === 'labeling' ? '执行中' : '已完成'
+     status: task.labelstatus 
    }));
    
    taskList.value = taskList.value.concat(newTasks);
@@ -489,7 +558,7 @@ const handleConfirmSelection = async () => {
      }
     
     // 模拟回包数据
-    const response = {
+    let response = {
       operation: 'newlabel_confirm',
       authToken: localStorage.getItem('authToken') || '',
       status: 1,
@@ -498,7 +567,7 @@ const handleConfirmSelection = async () => {
         { id: 6, name: 'fff', desc: 'rsp-desc-fff', lablestatus: 'labeling' }
       ]
     }
-    if (!IS_TEST || true) {
+    if (!IS_TEST) {
       const requestData = {
         operation: 'newlabel_confirm',
         authToken: localStorage.getItem('authToken') || '',
@@ -508,10 +577,11 @@ const handleConfirmSelection = async () => {
           datalist: selectedDataPackages.value.map(id => ({ id }))
         }
       }
-      console.log('开始请求【创建标注任务】, reqData=', requestData) 
+      console.log('开始请求【创建标注任务】, requestData=', requestData) 
       response = await wsManager.sendMessage(requestData)
     }
 
+    console.log('收到回复【创建标注任务】, response=', response) 
     if (response.status === 1) {
       updateTaskList(response)
       dataPackageDialogVisible.value = false
@@ -625,10 +695,10 @@ const getAnnotationList = async () => {
       authToken: localStorage.getItem('authToken') || '',
       status: 1,
       params: [
-        { id: 1, name: 'aaa', desc: 'rsp-desc-aa1', lablestatus: '未执行' },
-        { id: 2, name: 'bbb', desc: 'rsp-desc-bb2', lablestatus: '执行中' },
-        { id: 3, name: 'ccc', desc: 'rsp-desc-cc3', lablestatus: '已完成' },
-        { id: 4, name: 'ddd', desc: 'rsp-desc-dd4', lablestatus: '已完成' }
+        { id: 1, name: 'aaa', desc: 'rsp-desc-aa1', labelstatus: 0 },
+        { id: 2, name: 'bbb', desc: 'rsp-desc-bb2', labelstatus: 1 },
+        { id: 3, name: 'ccc', desc: 'rsp-desc-cc3', labelstatus: 2 },
+        { id: 4, name: 'ddd', desc: 'rsp-desc-dd4', labelstatus: 2 }
       ]
     }
     if (!IS_TEST) {
@@ -640,6 +710,7 @@ const getAnnotationList = async () => {
       response = await wsManager.sendMessage(requestData)
     }
     
+    console.log('收到回复【标注任务列表】, response=', response) 
     if (response.status === 1) {
       updateTaskList(response)
       listDialogVisible.value = true
@@ -1242,7 +1313,7 @@ const handleMouseUp = (button, rowId) => {
           <el-table-column prop="description" label="描述" />
           <el-table-column prop="status" label="状态" width="80">
             <template #default="{ row }">
-              <img :src="row.status === '已完成' ? '/pic/dataAnnotation/已执行.png' : row.status === '执行中' ? '/pic/dataAnnotation/执行中.png' : '/pic/dataAnnotation/未执行.png'" style="width: 24px; height: 24px" />
+              <img :src="row.status === 2 ? '/pic/dataAnnotation/已执行.png' : row.status === 1 ? '/pic/dataAnnotation/执行中.png' : '/pic/dataAnnotation/未执行.png'" style="width: 24px; height: 24px" />
             </template>
           </el-table-column>
           <el-table-column label="操作" width="240">
@@ -1392,8 +1463,8 @@ const handleMouseUp = (button, rowId) => {
           
           <div class="action-buttons">
             <button class="action-button" @click="temporaryLeave">暂离</button>
-            <button class="action-button" @click="distributeTask">派发</button>
-            <button class="action-button" @click="completeSubpackage">完成分包</button>
+            <button class="action-button" @click="distributeTask" :disabled="taskData.status !== 0" :style="{ backgroundColor: taskData.status !== 0 ? '#cccccc' : '#4a6baf' }">派发</button>
+            <button class="action-button" @click="completeSubpackage" :disabled="taskData.status !== 1" :style="{ backgroundColor: taskData.status !== 1 ? '#cccccc' : '#4a6baf' }">完成封包</button>
           </div>
         </div>
         
