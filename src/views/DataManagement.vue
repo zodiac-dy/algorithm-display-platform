@@ -4,9 +4,12 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { logger } from '../utils/logger'
 import { wsManager } from '../utils/websocket'
+import { pa } from 'element-plus/es/locales.mjs'
 
 // 路由
 const router = useRouter()
+
+let IS_TEST = false;
 
 // 数据导入弹窗显示状态
 const importDialogVisible = ref(false)
@@ -17,7 +20,7 @@ let session_id = null;
 let totalSize = 0;
 let uploadedSize = 0;
 // 标注任务弹窗状态
-const taskDialogVisible = ref(false)
+const taskDetailDialogVisible = ref(false)
 const reviewDialogVisible = ref(false)
 const currentProcess = ref(null)
 // 右键菜单显示状态
@@ -104,6 +107,7 @@ const uploadDataset = async () => {
     // ));
     
     ElMessage.success('所有文件上传完成');
+    importDialogVisible.value = false;
   } catch (error) {
     console.error('上传出错:', error);
     ElMessage.error('上传失败');
@@ -128,7 +132,7 @@ const uploadFile = async (file, sessionId, port, gateway) => {
   try {
     // 确保file是有效的File对象
     if (!file.arrayBuffer) {
-      throw new Error('无效的文件对象111');
+      throw new Error('无效的文件对象!');
     }
     // console(111111)
     // 统一处理两种文件对象结构
@@ -160,8 +164,11 @@ const uploadFile = async (file, sessionId, port, gateway) => {
       uploadedSize += chunk.size;
       
       // 更新进度
-      const progress = (uploadedSize / totalSize * 100).toFixed(1);
-      document.querySelector('.upload-progress-bar').style.width = `${progress}%`;
+    const progress = (uploadedSize / totalSize * 100).toFixed(1);
+    const progressBar = document.querySelector('.upload-progress-bar');
+    if (progressBar) {
+      progressBar.style.width = `${progress}%`;
+    }
       
       offset += chunk.size;
     }
@@ -173,6 +180,77 @@ const uploadFile = async (file, sessionId, port, gateway) => {
     if (dataWs && dataWs.readyState === WebSocket.OPEN) {
       dataWs.close();
     }
+  }
+}
+
+//导入子进程，在页面上对应按钮为导入进程
+const labelTaskImportProcess = async () => {
+  try {
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.multiple = false;
+    fileInput.accept = '.ismn';
+    fileInput.style.display = 'none';
+    document.body.appendChild(fileInput);
+    
+    // 触发文件选择对话框
+    fileInput.click();
+    
+    // 处理文件选择
+    fileInput.onchange = async () => {
+      const files = Array.from(fileInput.files);
+      if (files.length === 0) {
+        ElMessage.warning('请选择文件');
+        return;
+      }
+      
+      // 确保文件存在，读取文件名称，目前只允许导入单个文件，这里取数组第一个元素
+      const file = files[0]; // 
+      const requestData = {
+        operation: 'labeltask_import_process',
+        authToken: localStorage.getItem('authToken') || '',
+        params: {
+          name: file.name,
+          size: file.size,
+        }
+      };
+      
+      console.log("开始请求【任务进程导入】, requestData=", requestData);
+      let response = await wsManager.sendMessage(requestData);
+      console.log("收到回复【任务进程导入】, response=", response);
+      if (response.status !== 1) {
+        ElMessage.error(response.message || '任务进程导入失败');
+        return; 
+      } 
+      
+      ElMessage.success('开始上传文件...');
+      const { port, gateway, session_id: sessionId } = response.params;
+      session_id = sessionId;
+      await uploadFile(file, session_id, port, gateway);
+      
+      // 上传完成后，等待后端确认完成
+      const uploadRequestData = {
+        operation: 'labeltask_import_process_done',
+        authToken: localStorage.getItem('authToken') || '',
+        params: {
+          session_id: session_id,
+        }
+      };
+      
+      console.log("开始请求【导入子进程完成】, requestData=", uploadRequestData);
+      response = await wsManager.sendMessage(uploadRequestData);
+      console.log("收到回复【导入子进程完成】, response=", response);
+      if (response.status !== 1) {
+        ElMessage.error('请求后端回复异常')
+        return; 
+      }
+      
+      // 刷新任务详情
+      updateTaskList(response);
+    };
+  } catch (error) {
+    console.error('进程导入出错:', error);
+    ElMessage.error('进程导入失败');
   }
 }
 
@@ -273,40 +351,203 @@ const removeFile = (index) => {
   uploadFiles.value.splice(index, 1)
 }
 
-// 显示标注任务弹窗
-const showTaskDialog = (row) => {
-  // alert(row)
-  taskDialogVisible.value = true
+// 显示标注任务详情
+const getTaskDetail = async (row) => {
+  try {
+    let response = {
+      operation: 'labeltask_info',
+      authToken: localStorage.getItem('authToken') || '',
+      status: 1,
+      params: { 
+        task_id: '1',
+        task_brief: row.name,
+        task_status: '未开始',
+        task_total: 200,
+        process_count: 2,
+        process_list: [
+          {
+            process_id: "114514_1",
+            subprocess_create_count: 1,
+            process_status: 1,
+            process_total: 100,
+            process_status_count: [15,10,3,0,0,0,0,0,0,0]
+          },
+          {
+            process_id: "114514_2",
+            subprocess_create_count: 1,
+            process_status: 1,
+            process_total: 100,
+            process_status_count: [15,10,3,0,0,0,0,0,0,0]
+          }
+        ]
+      }
+    }
+    
+    if (!IS_TEST) {
+      const requestData = {
+        operation: 'labeltask_info',
+        authToken: localStorage.getItem('authToken') || '',
+        params: { task_id: row.id }
+      } 
+      console.log('开始请求【标注任务详情】, reqData=', requestData) 
+      response = await wsManager.sendMessage(requestData)
+    } 
+
+    console.log('收到回复【标注任务详情】, response=', response) 
+    if (response.status === 1) {
+      updateTaskDetails(row, response)
+      taskDetailDialogVisible.value = true
+      // console.log('请求任务列表详情数据', taskList.value) 
+    } else {
+      ElMessage.error('请求标注任务详情失败')
+    }
+  } catch (error) {
+    console.error('请求标注任务详情失败:', error)
+    ElMessage.error('请求标注任务详情失败')
+  }
 }
 
 // 显示审核弹窗
-const reviewProcess = (process) => {
-  alert(process)
-  currentProcess.value = process
-  reviewDialogVisible.value = true
+const reviewProcess = async (task, process) => {
+  try {
+    const requestData = {
+      operation: 'labeltask_audit',
+      authToken: localStorage.getItem('authToken') || '',
+      params: { 
+        task_id: task.id, 
+        process_id: process.name
+      }
+    } 
+    console.log('开始请求【审核】, reqData=', requestData) 
+    const response = await wsManager.sendMessage(requestData)
+    console.log('收到回复【审核】, response=', response) 
+    if (response.status !== 1) {
+      ElMessage.error('审核功能失败')
+      return;
+    }
+
+    // 显示审核弹窗逻辑
+    // currentProcess.value = process
+    // reviewDialogVisible.value = true
+  } catch (error) {
+    console.error('请求审核出错:', error);
+    ElMessage.error('请求审核失败');
+  }
 }
 
-// 模拟数据
-const taskData = ref({
-  name: '测试数据包',
-  description: '这是一个测试数据包的描述',
-  total: 100,
-  distributed: 30
-})
-const processes = ref([
-  { name: '进程1', passed: 30 , failed: 30, total: 300},
-  { name: '进程2', passed: 60 , failed: 0, total: 100},
-  { name: '进程3', passed: 90 , failed: 0, total: 150},
-  { name: '进程3', passed: 90 , failed: 0, total: 200},
-  { name: '进程3', passed: 90 , failed: 0, total: 120},
-  { name: '进程3', passed: 90 , failed: 0, total: 130},
-  { name: '进程3', passed: 90 , failed: 5, total: 220},
-  { name: '进程3', passed: 90 , failed: 0, total: 99},
-  { name: '进程3', passed: 90 , failed: 0, total: 210},
-  { name: '进程3', passed: 90 , failed: 10, total: 218},
-  { name: '进程3', passed: 90 , failed: 0, total: 230},
-  { name: '进程3', passed: 90 , failed: 10, total: 100}
+// 模拟数据 
+const taskData = ref({ 
+  name: '测试数据包', 
+  description: '这是一个测试数据包的描述', 
+  total: 100, 
+  distributed: 30,
+  status: 0,
+}) 
+const processes = ref([ 
+  { name: '进程1', passed: 30 , failed: 30, total: 300}, 
+  { name: '进程2', passed: 60 , failed: 0, total: 100}, 
+  { name: '进程3', passed: 90 , failed: 0, total: 150}, 
 ])
+
+// 派发任务 
+const distributeTask = async () => {
+  try {
+    // 模拟回包数据
+    let response = {
+      operation: 'labeltask_create_process',
+      authToken: localStorage.getItem('authToken') || '',
+      status: 1,
+      params: { 
+        task_id: '114514',
+        process_url: "D:/process/114514/"
+      }
+    }
+    
+    // 判断 taskData.value.distributed 是否为自然数，并将其转为数字类型
+    const distributedValue = Number(taskData.value.distributed);
+    if (!Number.isInteger(distributedValue) || distributedValue <= 0) {
+      ElMessage.warning('派发进程数量必须为大于0的整数');
+      return;
+    }
+
+    if (!IS_TEST) {
+      const requestData = {
+        operation: 'labeltask_create_process',
+        authToken: localStorage.getItem('authToken') || '',
+        params: {
+          task_id: taskData.value.id,
+          process_count: distributedValue
+        }
+      };
+      console.log('开始请求【派发任务】, reqData=', requestData) 
+      response = await wsManager.sendMessage(requestData)
+    }
+
+    console.log('收到回复【派发任务】, response=', response) 
+    if (response.status === 1) {
+      await ElMessageBox.alert(`进程已成功派发，请及时取走文件，文件路径为：${response.params.process_url}`, '提示', {
+        confirmButtonText: '确定'
+      });
+      
+      const requestData = {
+        operation: 'labeltask_info',
+        authToken: localStorage.getItem('authToken') || '',
+        params: { task_id: taskData.value.id }
+      };
+      
+      console.log('开始请求【任务详情】, reqData=', requestData) 
+      response = await wsManager.sendMessage(requestData);
+      console.log('收到回复【任务详情】, response=', response) 
+      if (response.status === 1) {
+        updateTaskDetails(null, response)
+        // console.log('请求任务列表详情数据', taskList.value) 
+      } else {
+        ElMessage.error('请求标注任务详情失败')
+      }
+    } else {
+      ElMessage.error(response.message || '任务派发失败');
+    }
+  } catch (error) {
+    console.error('任务派发出错:', error);
+    ElMessage.error('任务派发失败');
+  }
+};
+
+const updateTaskDetails = (row, response) => {
+  const { params } = response;
+  
+  // 如果row存在，则更新taskData
+  if (row) {
+    taskData.value = {
+      id: row.id, 
+      ...taskData.value,
+      name: row.name,
+      description: row.description,
+      distributed: params.process_count || taskData.value.distributed,
+      status: row.status,
+    };
+  }
+  taskData.value.total = params.task_total || taskData.value.total; 
+  taskData.value.status = params.task_status || taskData.value.status; 
+  
+  // 去重并更新processes
+  const uniqueProcesses = [];
+  const seen = new Set();
+  
+  params.process_list.forEach(process => {
+    if (!seen.has(process.process_id)) {
+      seen.add(process.process_id);
+      uniqueProcesses.push({
+        name: process.process_id,
+        passed: process.process_status_count[0] || 0,
+        failed: process.process_status_count[1] || 0,
+        total: process.process_total || 0
+      });
+    }
+  });
+  
+  processes.value = uniqueProcesses;
+};
 
 // 审核数据
 const reviewData = ref({
@@ -327,24 +568,25 @@ const selectedDataPackages = ref([])
 
 const handleCreate = async () => {
   try {
-    const requestData = {
-      requestID: Date.now().toString(),
+    // 模拟回包数据 
+    let response = {
       operation: 'get_labeldata',
-      uid: localStorage.getItem('username') || '',
-      authToken: localStorage.getItem('authToken') || ''
-    }
-    // const response = await wsManager.sendMessage(requestData)
-    const response = {
-      requestID: Date.now().toString(),
-      operation: 'get_labeldata',
-      uid: localStorage.getItem('username') || '',
       authToken: localStorage.getItem('authToken') || '',
       status: 1,
       params: [
-        { id: 1, size: 100, attribute: 'attribute1', last_modified: '2024-08-01T12:00:00Z' },
-        { id: 2, size: 200, attribute: 'attribute2', last_modified: '2024-08-02T12:00:00Z' }
+        { id: 1, size: 114514, attribute: 'imageonly', last_modified: '2024-08-02T12:00:00Z' },
+        { id: 2, size: 114514, attribute: 'videoonly', last_modified: '2024-08-02T12:00:00Z' }
       ]
     }
+    if (!IS_TEST) {
+      const requestData = {
+        operation: 'get_labeldata',
+        authToken: localStorage.getItem('authToken') || ''
+      } 
+      console.log('开始请求【获取数据包】, reqData=', requestData) 
+      response = await wsManager.sendMessage(requestData)
+    }
+    
     if (response.status === 1) {
       dataPackageList.value = response.params.map(pkg => ({
         id: pkg.id,
@@ -362,36 +604,91 @@ const handleCreate = async () => {
   }
 }
 
+// 刷新任务列表
+const updateTaskList = (response) => { 
+   // 过滤掉已存在的任务ID
+   const newTasks = response.params.filter(task => 
+     !taskList.value.some(t => t.id === task.id)
+   ).map(task => ({
+     id: task.id, 
+     name: task.name, 
+     description: task.desc, 
+     status: task.labelstatus 
+   }));
+   
+   taskList.value = taskList.value.concat(newTasks);
+ 
+   // 在获取任务列表后初始化 
+   taskList.value.forEach(task => { 
+     if (!rowButtonStates.value[task.id]) { 
+       rowButtonStates.value[task.id] = { 
+         annotate: '正常', 
+         delete: '正常', 
+         share: '正常' 
+       } 
+     } 
+   }) 
+ }
+
+const taskForm = ref({
+  name: '',
+  desc: ''
+})
+
 const handleConfirmSelection = async () => {
   try {
-    const response = await wsManager.sendMessage({
-      requestID: Date.now().toString(),
+    if (!taskForm.value.name || !taskForm.value.desc ) {
+       ElMessage.warning('任务名称或任务描述为空，请填写完整') 
+       return 
+     }
+     
+     // 校验任务名称和描述的特殊字符
+     const regex = /^[\w\u4e00-\u9fa5]+$/;
+     if (!regex.test(taskForm.value.name)) {
+       ElMessage.warning('任务名称只能包含中文、字母、数字和下划线');
+       return;
+     }
+     
+     if (!regex.test(taskForm.value.desc)) {
+       ElMessage.warning('任务描述只能包含中文、字母、数字和下划线');
+       return;
+     }
+    
+    // 模拟回包数据
+    let response = {
       operation: 'newlabel_confirm',
-      uid: localStorage.getItem('username') || '',
-      params: {
-        name: '新标注任务',
-        desc: '',
-        datalist: selectedDataPackages.value
-      },
-      authToken: localStorage.getItem('authToken') || ''
-    })
+      authToken: localStorage.getItem('authToken') || '',
+      status: 1,
+      params: [
+        { id: 5, name: 'eee', desc: 'rsp-desc-eee', lablestatus: 'unlabeled' },
+        { id: 6, name: 'fff', desc: 'rsp-desc-fff', lablestatus: 'labeling' }
+      ]
+    }
+    if (!IS_TEST) {
+      const requestData = {
+        operation: 'newlabel_confirm',
+        authToken: localStorage.getItem('authToken') || '',
+        params: {
+          name: taskForm.value.name,
+          desc: taskForm.value.desc,
+          datalist: selectedDataPackages.value.map(id => ({ id }))
+        }
+      }
+      console.log('开始请求【创建标注任务】, requestData=', requestData) 
+      response = await wsManager.sendMessage(requestData)
+    }
 
+    console.log('收到回复【创建标注任务】, response=', response) 
     if (response.status === 1) {
-      taskList.value = response.params.map(task => ({
-        id: task.id,
-        name: task.name,
-        description: task.desc,
-        status: task.labelstatus === 'unlabeled' ? '未执行' : 
-               task.labelstatus === 'labeling' ? '执行中' : '已完成'
-      }))
+      updateTaskList(response)
       dataPackageDialogVisible.value = false
       ElMessage.success('创建标注任务成功')
     } else {
-      ElMessage.error('创建任务失败')
+      ElMessage.error('创建标注任务失败')
     }
   } catch (error) {
-    console.error('创建任务出错:', error)
-    ElMessage.error('创建任务失败')
+    console.error('创建标注任务出错:', error)
+    ElMessage.error('创建标注任务失败')
   }
 }
 
@@ -481,33 +778,48 @@ const buttonStates = ref({
   share: '正常'
 })
 
-const showAnnotationList = () => {
-  listDialogVisible.value = true
-}
-
+// 标注任务列表弹窗显示状态
 const listDialogVisible = ref(false)
+// 标注任务列表
+const taskList = ref([])
 
-const taskList = ref([
-  {
-    id: 1,
-    name: '标注任务1',
-    description: '这是第一个标注任务的描述',
-    status: '未执行'
-  },
-  {
-    id: 2,
-    name: '标注任务2',
-    description: '这是第二个标注任务的描述',
-    status: '执行中'
-  },
-  {
-    id: 3,
-    name: '标注任务3',
-    description: '这是第三个标注任务的描述',
-    status: '已完成'
+// 鼠标点击获取标注任务列表
+const getAnnotationList = async () => {
+  try {
+    // 模拟回包数据 
+    let response = {
+      operation: 'get_labellist',
+      authToken: localStorage.getItem('authToken') || '',
+      status: 1,
+      params: [
+        { id: 1, name: 'aaa', desc: 'rsp-desc-aa1', labelstatus: 0 },
+        { id: 2, name: 'bbb', desc: 'rsp-desc-bb2', labelstatus: 1 },
+        { id: 3, name: 'ccc', desc: 'rsp-desc-cc3', labelstatus: 2 },
+        { id: 4, name: 'ddd', desc: 'rsp-desc-dd4', labelstatus: 2 }
+      ]
+    }
+    if (!IS_TEST) {
+      const requestData = {
+        operation: 'get_labellist',
+        authToken: localStorage.getItem('authToken') || ''
+      }
+      console.log('开始请求【标注任务列表】, reqData=', requestData) 
+      response = await wsManager.sendMessage(requestData)
+    }
+    
+    console.log('收到回复【标注任务列表】, response=', response) 
+    if (response.status === 1) {
+      updateTaskList(response)
+      listDialogVisible.value = true
+      // console.log('任务列表数据', taskList.value) 
+    } else {
+      ElMessage.error('请求标注任务列表失败')
+    }
+  } catch (error) {
+    console.error('请求标注任务列表失败:', error)
+    ElMessage.error('请求标注任务列表失败')
   }
-])
-
+}
 
 // 获取当前时间
 const currentTime = ref('')
@@ -944,7 +1256,7 @@ const handleMouseUp = (button, rowId) => {
                 @mouseleave="handleMouseLeave('dataAnnotation')"
                 @mousedown="handleMouseDown('dataAnnotation')"
                 @mouseup="handleMouseUp('dataAnnotation')"
-                @click="showAnnotationList">
+                @click="getAnnotationList">
               <img :src="`/pic/dataManagement/生成标注任务-${buttonStates.dataAnnotation}.png`" alt="标注任务列表">
 
             </div> -->
@@ -1060,27 +1372,35 @@ const handleMouseUp = (button, rowId) => {
       </div>
     </div>
     
-    <el-dialog v-model="dataPackageDialogVisible" title="选择数据包" width="40%">
-      <el-table :data="dataPackageList" @selection-change="(val) => selectedDataPackages = val.map(p => p.id)">
-        <el-table-column type="selection" width="55"/>
-        <el-table-column prop="id" label="数据包ID" width="150"/>
-        <el-table-column prop="size" label="大小" width="120"/>
-        <el-table-column prop="attribute" label="数据类型" width="150">
-          <template #default="{ row }">
-            {{ { imageonly: '图片', videoonly: '视频' }[row.attribute] || row.attribute }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="last_modified" label="最后修改时间" width="200">
-          <template #default="{ row }">
-            {{ new Date(row.last_modified).toLocaleString() }}
-          </template>
-        </el-table-column>
-      </el-table>
-      <div class="dialog-footer">
-        <el-button @click="dataPackageDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleConfirmSelection">确定</el-button>
-      </div>
-    </el-dialog>
+    <el-dialog v-model="dataPackageDialogVisible" title="选择数据包" width="40%"> 
+       <el-form :model="taskForm" label-width="80px">
+         <el-form-item label="任务名称">
+           <el-input v-model="taskForm.name" placeholder="请输入任务名称" maxlength="50" show-word-limit />
+         </el-form-item>
+         <el-form-item label="任务描述">
+           <el-input v-model="taskForm.desc" type="textarea" placeholder="请输入任务描述" maxlength="200" show-word-limit />
+         </el-form-item>
+       </el-form>
+       <el-table :data="dataPackageList" @selection-change="(val) => selectedDataPackages = val.map(p => p.id)"> 
+         <el-table-column type="selection" width="55"/> 
+         <el-table-column prop="id" label="数据包ID" width="150"/> 
+         <el-table-column prop="size" label="大小" width="120"/> 
+         <el-table-column prop="attribute" label="数据类型" width="150"> 
+           <template #default="{ row }"> 
+             {{ { imageonly: '图片', videoonly: '视频' }[row.attribute] || row.attribute }} 
+           </template> 
+         </el-table-column> 
+         <el-table-column prop="last_modified" label="最后修改时间" width="200"> 
+           <template #default="{ row }"> 
+             {{ new Date(row.last_modified).toLocaleString() }} 
+           </template> 
+         </el-table-column> 
+       </el-table> 
+       <div class="dialog-footer"> 
+         <el-button @click="dataPackageDialogVisible = false">取消</el-button> 
+         <el-button type="primary" @click="handleConfirmSelection">确定</el-button> 
+       </div> 
+     </el-dialog>
 
     <el-dialog v-model="listDialogVisible" title="标注任务列表" width="70%">
       <div class="task-list-container">
@@ -1093,13 +1413,13 @@ const handleMouseUp = (button, rowId) => {
           <el-table-column prop="description" label="描述" />
           <el-table-column prop="status" label="状态" width="80">
             <template #default="{ row }">
-              <img :src="row.status === '已完成' ? '/pic/dataAnnotation/已执行.png' : row.status === '执行中' ? '/pic/dataAnnotation/执行中.png' : '/pic/dataAnnotation/未执行.png'" style="width: 24px; height: 24px" />
+              <img :src="row.status === 2 ? '/pic/dataAnnotation/已执行.png' : row.status === 1 ? '/pic/dataAnnotation/执行中.png' : '/pic/dataAnnotation/未执行.png'" style="width: 24px; height: 24px" />
             </template>
           </el-table-column>
           <el-table-column label="操作" width="240">
             <template #default="{ row }">
               <div class="operation-annotation-button" 
-                @click="showTaskDialog(row)"
+                @click="getTaskDetail(row)"
                 @mouseenter="handleMouseEnter('annotate', row.id)"
                 @mouseleave="handleMouseLeave('annotate', row.id)"
                 @mousedown="handleMouseDown('annotate', row.id)"
@@ -1215,9 +1535,9 @@ const handleMouseUp = (button, rowId) => {
     </div>
 
     <!-- 标注任务弹窗 -->
-    <el-dialog v-model="taskDialogVisible" :width="'50%'" class="task-dialog" title="标注任务">
+    <el-dialog v-model="taskDetailDialogVisible" :width="'50%'" class="task-dialog" title="标注任务">
       <!-- <div class="task-dialog-header">
-        <button class="close-button" @click="taskDialogVisible = false">×</button>
+        <button class="close-button" @click="taskDetailDialogVisible= false">×</button>
       </div> -->
       
       <div class="task-dialog-content">
@@ -1243,13 +1563,13 @@ const handleMouseUp = (button, rowId) => {
           
           <div class="action-buttons">
             <button class="action-button" @click="temporaryLeave">暂离</button>
-            <button class="action-button" @click="distributeTask">派发</button>
-            <button class="action-button" @click="completeSubpackage">完成分包</button>
+            <button class="action-button" @click="distributeTask" :disabled="taskData.status !== 0" :style="{ backgroundColor: taskData.status !== 0 ? '#cccccc' : '#4a6baf' }">派发</button>
+            <button class="action-button" @click="completeSubpackage" :disabled="taskData.status !== 1" :style="{ backgroundColor: taskData.status !== 1 ? '#cccccc' : '#4a6baf' }">完成封包</button>
           </div>
         </div>
         
         <div class="right-panel">
-          <button class="import-process-button" @click="importProcess">进程导入</button>
+          <button class="import-process-button" @click="labelTaskImportProcess">进程导入</button>
           
           <div class="process-list" style="max-height: 400px; overflow-y: auto;">
             <div v-for="(process, index) in processes" :key="index" class="process-item">
@@ -1259,7 +1579,7 @@ const handleMouseUp = (button, rowId) => {
                   <div class="annotation-progress" :style="{ width: process.passed / process.total * 100 + '%', 'background-color': '#67C23A' }" :title="'已通过：' + process.passed"></div>
                   <div class="failed-progress" :style="{ width: process.failed / process.total * 100 + '%', 'background-color': '#F56C6C' }" :title="'未通过：' + process.failed"></div>
                 </div>
-                <button class="review-button" @click="reviewProcess(process)">审核</button>
+                <button class="review-button" @click="reviewProcess(task, process)">审核</button>
               </div>
             </div>
           </div>
