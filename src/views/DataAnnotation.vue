@@ -87,79 +87,6 @@ const handleMouseUp = (button, rowId) => {
   // alert(rowButtonStates.value[rowId][button])
 }
 
-// 打开文件选择对话框
-const fileInput = ref(null)
-
-const openFileDialog = () => {
-  fileInput.value.click()
-}
-
-// 处理文件选择
-const handleFileSelect = async (event) => {
-  const files = event.target.files
-  if (files && files.length > 0) {
-    // 1. 先获取上传地址
-    const uploadMeta = await fetch('/api/upload/meta', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('authToken')}`
-      },
-      body: JSON.stringify({
-        fileCount: files.length,
-        totalSize: Array.from(files).reduce((sum, file) => sum + file.size, 0)
-      })
-    }).then(res => res.json())
-    
-    if (!uploadMeta.success || !uploadMeta.data?.uploadUrl) {
-      throw new Error('获取上传地址失败')
-    }
-    
-    // 2. 上传文件到指定地址
-    const formData = new FormData()
-    Array.from(files).forEach(file => {
-      formData.append('files', file)
-    })
-    
-    const uploadResult = await fetch(uploadMeta.data.uploadUrl, {
-      method: 'POST',
-      body: formData
-    }).then(res => res.json())
-    
-    if (!uploadResult.success) {
-      throw new Error('文件上传失败')
-    }
-      operation: 'rawdataimport',
-      uid: 'currentUserId', // 需要从用户状态获取
-      params: {
-        filecount: files.length,
-        size_all: Array.from(files).reduce((sum, file) => sum + file.size, 0),
-        files: Array.from(files).map(file => ({
-          filename: file.name,
-          type: file.type,
-          size: file.size,
-          last_modified: new Date(file.lastModified).toISOString()
-        }))
-      },
-      authToken: 'currentAuthToken' // 需要从用户状态获取
-    }
-    
-    formData.append('request', JSON.stringify(requestData))
-    
-    axios.post('/api/rawdataimport', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data'
-      }
-    }).then(response => {
-      ElMessage.success('文件上传成功')
-      console.log('上传成功:', response.data)
-    }).catch(error => {
-      console.error('上传失败:', error)
-      ElMessage.error('文件上传失败')
-    })
-  }
-}
-
 // 路由
 const router = useRouter()
 
@@ -476,13 +403,7 @@ const handleDeleteTask = (row) => {
             <img :src="`/pic/dataManagement/-${buttonStates.user}.png`" alt="用户">
           </div> -->
           
-        <!-- <button class="success-button" @click="handleDownload">导出数据集</button> -->
-        
-        <div>
-          <button @click="openFileDialog">导入</button>
-          <input type="file" ref="fileInput" style="display: none; border: none !important; outline: none !important; box-shadow: none !important;" @change="handleFileSelect">
-        </div>
-
+          <!-- <button class="success-button" @click="handleDownload">导出数据集</button> -->
         </div>
         <!-- 任务表格区 -->
         <el-table :data="annotationTasks" style="width: 100%" height="calc(100vh - 180px)" border>
@@ -641,23 +562,8 @@ const handleDeleteTask = (row) => {
 
 .action-toolbar {
   display: flex;
-  gap: 10px;
-  align-items: center;
+  /* justify-content: space-between; */
   margin-bottom: 20px;
-}
-
-.action-toolbar button {
-  padding: 6px 12px;
-  font-size: 14px;
-  border-radius: 4px;
-  background-color: #409eff;
-  color: white;
-  border: none;
-  cursor: pointer;
-}
-
-.action-toolbar button:hover {
-  background-color: #66b1ff;
 }
 
 .action-toolbar .el-button {
