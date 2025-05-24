@@ -107,6 +107,7 @@ const uploadDataset = async () => {
     // ));
     
     ElMessage.success('所有文件上传完成');
+    importDialogVisible.value = false;
   } catch (error) {
     console.error('上传出错:', error);
     ElMessage.error('上传失败');
@@ -161,8 +162,11 @@ const uploadFile = async (file, sessionId, port, gateway) => {
       uploadedSize += chunk.size;
       
       // 更新进度
-      const progress = (uploadedSize / totalSize * 100).toFixed(1);
-      document.querySelector('.upload-progress-bar').style.width = `${progress}%`;
+    const progress = (uploadedSize / totalSize * 100).toFixed(1);
+    const progressBar = document.querySelector('.upload-progress-bar');
+    if (progressBar) {
+      progressBar.style.width = `${progress}%`;
+    }
       
       offset += chunk.size;
     }
@@ -174,6 +178,77 @@ const uploadFile = async (file, sessionId, port, gateway) => {
     if (dataWs && dataWs.readyState === WebSocket.OPEN) {
       dataWs.close();
     }
+  }
+}
+
+//导入子进程，在页面上对应按钮为导入进程
+const labelTaskImportProcess = async () => {
+  try {
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.multiple = false;
+    fileInput.accept = '.ismn';
+    fileInput.style.display = 'none';
+    document.body.appendChild(fileInput);
+    
+    // 触发文件选择对话框
+    fileInput.click();
+    
+    // 处理文件选择
+    fileInput.onchange = async () => {
+      const files = Array.from(fileInput.files);
+      if (files.length === 0) {
+        ElMessage.warning('请选择文件');
+        return;
+      }
+      
+      // 确保文件存在，读取文件名称，目前只允许导入单个文件，这里取数组第一个元素
+      const file = files[0]; // 
+      const requestData = {
+        operation: 'labeltask_import_process',
+        authToken: localStorage.getItem('authToken') || '',
+        params: {
+          name: file.name,
+          size: file.size,
+        }
+      };
+      
+      console.log("开始请求【任务进程导入】, requestData=", requestData);
+      let response = await wsManager.sendMessage(requestData);
+      console.log("收到回复【任务进程导入】, response=", response);
+      if (response.status !== 1) {
+        ElMessage.error(response.message || '任务进程导入失败');
+        return; 
+      } 
+      
+      ElMessage.success('开始上传文件...');
+      const { port, gateway, session_id: sessionId } = response.params;
+      session_id = sessionId;
+      await uploadFile(file, session_id, port, gateway);
+      
+      // 上传完成后，等待后端确认完成
+      const uploadRequestData = {
+        operation: 'labeltask_import_process_done',
+        authToken: localStorage.getItem('authToken') || '',
+        params: {
+          session_id: session_id,
+        }
+      };
+      
+      console.log("开始请求【导入子进程完成】, requestData=", uploadRequestData);
+      response = await wsManager.sendMessage(uploadRequestData);
+      console.log("收到回复【导入子进程完成】, response=", response);
+      if (response.status !== 1) {
+        ElMessage.error('请求后端回复异常')
+        return; 
+      }
+      
+      // 刷新任务详情
+      updateTaskList(response);
+    };
+  } catch (error) {
+    console.error('进程导入出错:', error);
+    ElMessage.error('进程导入失败');
   }
 }
 
@@ -277,7 +352,6 @@ const removeFile = (index) => {
 // 显示标注任务详情
 const getTaskDetail = async (row) => {
   try {
-    
     let response = {
       operation: 'labeltask_info',
       authToken: localStorage.getItem('authToken') || '',
@@ -332,10 +406,31 @@ const getTaskDetail = async (row) => {
 }
 
 // 显示审核弹窗
-const reviewProcess = (process) => {
-  alert(process)
-  currentProcess.value = process
-  reviewDialogVisible.value = true
+const reviewProcess = async (task, process) => {
+  try {
+    const requestData = {
+      operation: 'labeltask_audit',
+      authToken: localStorage.getItem('authToken') || '',
+      params: { 
+        task_id: task.id, 
+        process_id: process.name
+      }
+    } 
+    console.log('开始请求【审核】, reqData=', requestData) 
+    const response = await wsManager.sendMessage(requestData)
+    console.log('收到回复【审核】, response=', response) 
+    if (response.status !== 1) {
+      ElMessage.error('审核功能失败')
+      return;
+    }
+
+    // 显示审核弹窗逻辑
+    // currentProcess.value = process
+    // reviewDialogVisible.value = true
+  } catch (error) {
+    console.error('请求审核出错:', error);
+    ElMessage.error('请求审核失败');
+  }
 }
 
 // 模拟数据 
@@ -714,7 +809,7 @@ const getAnnotationList = async () => {
     if (response.status === 1) {
       updateTaskList(response)
       listDialogVisible.value = true
-      console.log('任务列表数据', taskList.value) 
+      // console.log('任务列表数据', taskList.value) 
     } else {
       ElMessage.error('请求标注任务列表失败')
     }
@@ -1469,7 +1564,7 @@ const handleMouseUp = (button, rowId) => {
         </div>
         
         <div class="right-panel">
-          <button class="import-process-button" @click="importProcess">进程导入</button>
+          <button class="import-process-button" @click="labelTaskImportProcess">进程导入</button>
           
           <div class="process-list" style="max-height: 400px; overflow-y: auto;">
             <div v-for="(process, index) in processes" :key="index" class="process-item">
@@ -1479,7 +1574,7 @@ const handleMouseUp = (button, rowId) => {
                   <div class="annotation-progress" :style="{ width: process.passed / process.total * 100 + '%', 'background-color': '#67C23A' }" :title="'已通过：' + process.passed"></div>
                   <div class="failed-progress" :style="{ width: process.failed / process.total * 100 + '%', 'background-color': '#F56C6C' }" :title="'未通过：' + process.failed"></div>
                 </div>
-                <button class="review-button" @click="reviewProcess(process)">审核</button>
+                <button class="review-button" @click="reviewProcess(task, process)">审核</button>
               </div>
             </div>
           </div>
