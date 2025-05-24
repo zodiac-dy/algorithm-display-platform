@@ -6,7 +6,7 @@ import { wsManager } from '../../utils/websocket'
 import { ElMessage } from 'element-plus'
 // 路由
 const router = useRouter()
-
+let noTaskCount = 0 // 无任务计数器
 const goToModelTraining = () => {
   router.push('/model-training')
 }
@@ -57,7 +57,7 @@ const handleMouseUp = (button) => {
   buttonStates.value[button] = '悬浮'
 }
 // 训练状态和进度数据
-const trainingStatus = ref('notask') // training/notask
+let trainingStatus = sessionStorage.getItem('trainingStatus') // training/notask/finished
 const trainingProgress = ref(0)
 const trainingInfo = ref({
   algorithm: '目标识别检测算法',
@@ -163,10 +163,14 @@ const handleConfirm = () => {
   //   ElMessage.warning('训练中，请等待训练完成后再操作')
   //   return
   // }
-  
+  trainingStatus = 'notask'
   if (confirm('确认完成以后，进入任务列表可查看详细信息')) {
     router.push('/model-training')
   }
+  historyData.value = [] // 清空历史数据
+  lossData.value = [] // 清空损失数据
+  sessionStorage.removeItem('trainingHistory') // 清除sessionStorage中的历史数据
+  sessionStorage.setItem('trainingStatus', trainingStatus) // 保存当前训练状态到sessionStorage
 }
 // 返回主页
 const goToHome = () => {
@@ -175,15 +179,28 @@ const goToHome = () => {
 // 处理训练心跳响应
 const handleTrainHeartbeat = (response) => {
   if (response.operation === 'trainheartbeat') {
-    trainingStatus.value = response.params.status
+    trainingStatus = response.params.status
     
-    // 特殊处理：当状态为notask时，进度设为100%
-    if (response.params.status === 'notask') {
-      trainingProgress.value = 100
-      sessionStorage.removeItem('trainingStatus')
-    } else {
-      trainingProgress.value = response.params.percent
+    if(noTaskCount >= 5) {
+      return // 超过5次无任务，不再处理
     }
+
+    // 特殊处理：当状态为notask时，进度设为100%
+    if (response.params.status === 'notask' && noTaskCount < 5) {
+      noTaskCount++
+      // 清除定时器和事件监听
+      if (wsManager.ws) {
+        wsManager.ws.removeEventListener('message', handleTrainHeartbeat)
+      }
+      trainingProgress.value = 100
+      trainingStatus = 'finished'
+      return
+    } else if (response.params.status !== 'notask') {
+      trainingProgress.value = response.params.percent
+      noTaskCount = 0 // 重置计数器
+    }
+
+    
     
     // 更新损失数据
     const newData = {
@@ -200,8 +217,8 @@ const handleTrainHeartbeat = (response) => {
 
     // 保存到sessionStorage
     sessionStorage.setItem('trainingHistory', JSON.stringify(historyData.value))
-    
-    // 更新图表
+    // 保存当前训练状态到sessionStorage
+    sessionStorage.setItem('trainingStatus', trainingStatus)
     initCharts()
   }
 }
@@ -251,6 +268,7 @@ const initWebSocket = async () => {
 onMounted(() => {
   // 从sessionStorage加载历史数据
   const savedHistory = sessionStorage.getItem('trainingHistory')
+  console.log(savedHistory)
   if (savedHistory) {
     historyData.value = JSON.parse(savedHistory)
     lossData.value = [...historyData.value]
@@ -278,8 +296,7 @@ onBeforeUnmount(() => {
     totalLossChart.dispose()
   }
   
-  // 保存当前训练状态到sessionStorage
-  sessionStorage.setItem('trainingStatus', trainingStatus.value)
+
 })
 </script>
 

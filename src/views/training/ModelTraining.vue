@@ -61,7 +61,12 @@ const handleMouseUp = (button) => {
   buttonStates.value[button] = '悬浮'
 }
 
-// 当前步骤
+    const handleRadioClick = (weightId) => {
+      if (selectedWeight.value === weightId) {
+        selectedWeight.value = null;
+      }
+    };
+    // 当前步骤
 const currentStep = ref(1) // 1: 算法设置, 2: 数据集选择
 
 // 数据集列表
@@ -946,7 +951,7 @@ onMounted(() => {
                   <div class="weight-item" v-for="weight in weightList" :key="weight.id">
                     <el-row class="weight-title">
                       <div class="weight-header">
-                        <input type="radio" v-model="selectedWeight" :id="`weight-${weight.id}`" name="weight" :value="weight.id">
+                        <input type="radio" v-model="selectedWeight" :id="`weight-${weight.id}`" name="weight" :value="weight.id" @click="handleRadioClick(weight.id)">
                         <label :for="`weight-${weight.id}`">权重{{ weight.name.slice(-1) }}</label>
                       </div>
                       <el-switch v-model="weight.isPrivate" inline-prompt active-text="私有" inactive-text="公共" @change="handleWeightVisibilityChange(weight)" />

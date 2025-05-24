@@ -53,7 +53,7 @@ const handleMouseUp = async (button) => {
   // 如果是训练管理按钮，检查训练状态
   if (button === 'trainManage') {
     const trainingStatus = sessionStorage.getItem('trainingStatus')
-    if (trainingStatus === 'training') {
+    if (trainingStatus === 'training' || trainingStatus === 'finished') {
       router.push('/training')
       return
     }
