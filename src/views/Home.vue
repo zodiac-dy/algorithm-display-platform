@@ -59,6 +59,24 @@ const handleMouseUp = async (button) => {
     }
   }
   
+  // 如果是模型推理按钮，检查推理状态
+  if (button === 'modelInference') {
+    const inferenceStatus = sessionStorage.getItem('currentInferenceStatus')
+    const videoOrPhotos = sessionStorage.getItem('videoOrPhotos')
+    console.log("inferenceStatus", inferenceStatus)
+    console.log("videoOrPhotos", videoOrPhotos)
+    if (inferenceStatus === 'inferencing' || inferenceStatus === 'finished') {
+      if (videoOrPhotos && videoOrPhotos == 'video') {
+        router.push('/start-inference')
+        return
+      } else if (videoOrPhotos && videoOrPhotos == 'photos') {
+        router.push('/start-pictures-inference')
+        return
+      }
+      
+    }
+  }
+  
   // 获取功能域对应的编号
   let destination = 0
   if (button === 'dataAnnotation') {
@@ -99,8 +117,8 @@ const handleMouseUp = async (button) => {
       params:{ destination },
       status: 1
     }
-    console.log("response", response)
-    console.log("1", 2)
+    // console.log("response", response)
+    // console.log("1", 2)
     // 根据返回状态处理跳转
     if (response.status === 1) {
 
@@ -358,6 +376,7 @@ onMounted(() => {
             </div>
           </div>
       
+
           <!-- 5个主要按钮 -->
           <div class="main-buttons">
             <!-- 数据管理按钮 -->
@@ -614,14 +633,52 @@ onMounted(() => {
   transform: translate(-50%, -50%);
   display: flex;
   justify-content: center;
-  gap: 6%;
+
 }
 
 .main-button {
   cursor: pointer;
-  transform: scale(1.2); /* 放大1.5倍 */
   transition: transform 0.2s ease;
 }
+
+/* 大屏幕（≥1200px） */
+@media (min-width: 1850px) {
+  .main-button {
+    transform: scale(1.2);
+  }
+  .main-buttons {
+    gap: 6%;
+  }
+}
+
+
+@media (min-width: 1600px) and (max-width: 1849px) {
+  .main-button {
+    transform: scale(1);
+  }
+  .main-buttons {
+    gap: 2%;
+  }
+}
+
+
+@media (min-width: 1300px) and (max-width: 1599px) {
+  .main-button {
+    transform: scale(1);
+  }
+  .main-buttons { 
+    gap: 0%;
+  }
+} 
+
+@media (max-width: 1299px) {
+  .main-button {
+    transform: scale(0.8);
+  }
+  .main-buttons {
+    gap: 0px;
+  }
+} 
 
 .quick-task-button {
   position: absolute;
@@ -816,4 +873,5 @@ input[type="password"] {
   /* text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5); */
   font-weight: bold;
 }
+
 </style>

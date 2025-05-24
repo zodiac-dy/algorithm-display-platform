@@ -1,7 +1,8 @@
 <script setup>
-import { ref, onMounted, computed, onBeforeUnmount} from 'vue'
+import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { wsManager } from '../../utils/websocket'
+import { ElMessage, ElMessageBox } from 'element-plus'
 // 路由
 const router = useRouter()
 // 返回主页
@@ -10,22 +11,96 @@ const goToHome = () => {
 }
 // 进度条数据
 const progress = ref(0)
+const loading = ref(false)
 
+let currentInferenceStatus = sessionStorage.getItem('currentInferenceStatus') //notask无任务 inferencing推理中 finished已完成
+
+let noTaskNum = 0;
 // 全选状态
 const selectAll = ref(false)
 
 
-const showPictureArea = ref(false)
 
-// 缩略图数据
+// 视频路径数据
 const thumbnails = ref([])
 
 // 监听推理心跳更新进度
 const handleInferenceHeartbeat = (data) => {
-  progress.value = data.params.percent
+  console.log('收到推理心跳', data)
+  sessionStorage.setItem('videoOrPhotos', 'video')
+  if (data.params.percent === -1) {
+    loading.value = true
+    return
+  }
+  // console.log('收到推a.ding.value = true
+  //   return
+  // }
+  loading.value = false
+  progress.value = data.params.percent * 100
+  // console.log("percent: ", data.params.percent)
+  // 处理推理完成状态
+  // console.log("noTaskNum: ", noTaskNum)
+  if (data.params.status === 'notask' && noTaskNum < 3) {
+    currentInferenceStatus = 'finished'
+    noTaskNum++;
+    progress.value = 100
+    const result = data.params.result
+    const baseUrl = `http://${result.thumbnail.host}:${result.thumbnail.port}${result.thumbnail.gateway_video}`
+    
+    // 更新视频数据
+    thumbnails.value = result.thumbnail.filelist.map(file => ({
+      id: file.name,
+      name: file.name,
+      src: `${baseUrl}/${file.thumb}`,
+      original: `${baseUrl}?file=${file.original_rel}`,
+      selected: false
+    }))
+    console.log("thumbnails.value: ", thumbnails.value)
+    sessionStorage.setItem('thumbnails', JSON.stringify(thumbnails.value))
+    
+    // 设置视频播放路径
+    if(thumbnails.value.length === 1) {
+      console.log("thumbnails.value[0].original: ", thumbnails.value[0].original)
+      var videoPlayer = document.getElementById('videoPlayer');
+      
+      if(videoPlayer){
+        videoPlayer.src = thumbnails.value[0].original;
+      }
+      // videoPlayer.src = 'http://192.168.1.18:8005/video?file=test.mp4'
+      // console.log('播放视频', videoPlayer.src);
+      // videoPlayer.play();
+    }
+    
+  } else if (data.params.status === 'inferencing') {
+    noTaskNum = 0
+    currentInferenceStatus = 'inferencing'
+  }
+  sessionStorage.setItem('currentInferenceStatus', currentInferenceStatus)
+}
+
+const reInference = async () => {
+  try {
+    await ElMessageBox.confirm('是否放弃本次推理结果，重新进行推理？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    
+    currentInferenceStatus = 'notask'
+    sessionStorage.setItem('currentInferenceStatus', currentInferenceStatus)
+    sessionStorage.removeItem('thumbnails')
+    sessionStorage.removeItem('videoOrPhotos')
+    
+    ElMessage.success('已重置推理状态')
+
+    router.push('/inference-demo')
+  } catch (error) {
+    console.log('用户取消重新推理')
+  }
 }
 
 onMounted(async () => {
+  
   // 确保WebSocket连接已建立
   if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
     await wsManager.connect()
@@ -38,6 +113,8 @@ onMounted(async () => {
       handleInferenceHeartbeat(data)
     }
   })
+  
+
   updateTime()
   setInterval(updateTime, 1000)
 })
@@ -105,14 +182,34 @@ onMounted(() => {
   updateTime()
   // 每秒更新一次时间
   setInterval(updateTime, 1000)
+  console.log("sessionStorage.getItem('currentInferenceStatus'): ", sessionStorage.getItem('currentInferenceStatus'))
+  if (currentInferenceStatus === 'finished') {
+    progress.value = 100
+  }
+  const savedThumbnails = sessionStorage.getItem('thumbnails')
+  console.log("savedThumbnails: ", savedThumbnails)
+  if (savedThumbnails) {
+    thumbnails.value = JSON.parse(savedThumbnails)
+  }
+  console.log("thumbnails.value.length: ", thumbnails.value.length)
+  // 设置视频播放路径
+  if(thumbnails.value.length === 1) {
+      console.log("thumbnails.value[0].original: ", thumbnails.value[0].original)
+      var videoPlayer = document.getElementById('videoPlayer');
+      
+      if(videoPlayer){
+        console.log("videoPlayer: ", videoPlayer)
+        videoPlayer.src = thumbnails.value[0].original;
+      }
+      // videoPlayer.src = 'http://192.168.1.18:8005/video?file=test.mp4'
+      // console.log('播放视频', videoPlayer.src);
+      // videoPlayer.play();
+  }
 })
 </script>
 
 <template>
-  <div class="model-training-container">
-    
-    
-    
+  <div class="model-training-container" v-loading="loading">
     <!-- 主内容区域 -->
     <div class="main-content">
       <!-- 顶部栏 -->
@@ -150,33 +247,32 @@ onMounted(() => {
         </div>
         
         <!-- 缩略图区域 -->
-        <div class="thumbnail-area" v-if="showPictureArea">
+        <!-- <div class="thumbnail-area" v-if="showPictureArea">
           <div class="select-all">
             <input type="checkbox" id="selectAll" v-model="selectAll">
             <label for="selectAll">全选</label>
-          </div>
+          </div> -->
           
-          <div class="thumbnails">
+          <!-- <div class="thumbnails">
             <div class="thumbnail-item" v-for="(item, index) in thumbnails" :key="index">
               <input type="checkbox" :id="'thumb' + index" v-model="item.selected">
               <label :for="'thumb' + index">
                 <img :src="item.src" :alt="'缩略图' + index">
               </label>
             </div>
-          </div>
-        </div>
+          </div> -->
+        <!-- </div> -->
 
-        <div class="video-area" v-if="!showPictureArea">
-          <video controls width="100%" style="max-width: 800px; margin: 0 auto; display: block;">
-            <source src="" type="video/mp4">
-            您的浏览器不支持HTML5视频播放
+        <div class="video-area">
+          <video id="videoPlayer" controls width="100%" style="max-width: 800px; margin: 0 auto; display: block;">
           </video>
         </div>
-
-        
         <!-- 导出按钮 -->
-        <div class="export-button">
+        <!-- <div class="export-button">
           <button @click="exportImages">导出</button>
+        </div> -->
+        <div class="reinference-button">
+          <el-button @click="reInference" :disabled="currentInferenceStatus !== 'finished'">重新开始推理</el-button>
         </div>
       </div>
     </div>
@@ -305,11 +401,12 @@ onMounted(() => {
   border-radius: 3px;
 }
 
+.reinference-button,
 .export-button {
   margin-top: 20px;
   text-align: center;
 }
-
+.reinference-button button,
 .export-button button {
   padding: 8px 20px;
   background-color: #4a6baf;

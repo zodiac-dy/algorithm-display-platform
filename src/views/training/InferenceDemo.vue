@@ -101,7 +101,12 @@ const handleDrop = (event) => {
   dragover.value = false
   const files = Array.from(event.dataTransfer.files)
   if (files.length > 0) {
-    addFilesToUpload(files)
+    // 遍历新文件并去重添加
+    files.forEach(file => {
+      if (!uploadFiles.value.some(f => f.name === file.name)) {
+        addFilesToUpload([file]);
+      }
+    })
   }
 }
 
@@ -116,9 +121,19 @@ const removeFile = (index) => {
 const handleFileChange = (event) => {
   // uploadFiles = []
   const files = Array.from(event.target.files)
+  console.log("files", files)
+  // 移除已选择的视频文件
+  if (uploadFiles.value) {
+    uploadFiles.value = uploadFiles.value.filter(file => !file.type.startsWith('video/'));
+  }
   
   if (files.length > 0) {
-    addFilesToUpload(files)
+    // 遍历新文件并去重添加
+    files.forEach(file => {
+      if (!uploadFiles.value.some(f => f.name === file.name)) {
+        addFilesToUpload([file]);
+      }
+    })
     event.target.value = '' // 重置文件输入
   }
 }
@@ -136,49 +151,12 @@ const handleVideoChange = (event) => {
   }
 }
 
-// // 上传文件到服务器
-// const uploadFilesToServer = async () => {
-//   try {
-//     if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
-//       await wsManager.connect()
-//     }
-    
-//     const requestData = {
-//       requestID: Date.now().toString(),
-//       operation: 'select_localfile',
-//       uid: localStorage.getItem('username') || '',
-//       params: {
-//         filecount: uploadFiles.value.length,
-//         size_all: uploadFiles.value.reduce((sum, file) => sum + file.size, 0),
-//         files: uploadFiles.value.map(file => ({
-//           filename: file.name,
-//           type: file.type.split('/')[1],
-//           size: file.size,
-//           last_modified: new Date(file.lastModified).toISOString().replace(/[-:]/g, '_').split('.')[0]
-//         }))
-//       },
-//       authToken: localStorage.getItem('authToken') || ''
-//     }
-//     console.log("requestData", requestData)
-    
-//     const response = await wsManager.sendMessage(requestData)
-//     console.log("response", response)
-//     if (response.status === 1) {
-//       uploadStatus.value = '上传成功'
-//       ElMessage.success('文件上传成功')
-//     } else {
-//       uploadStatus.value = '上传失败'
-//       ElMessage.error(`文件上传失败: ${response.message}`)
-//     }
-//   } catch (error) {
-//     uploadStatus.value = '上传失败'
-//     console.error('文件上传出错:', error)
-//     ElMessage.error('文件上传出错')
-//   }
-// }
-
 // 上传文件
 const uploadDataset = async () => {
+  const now = Date.now();
+  // 2秒内重复点击则忽略
+  if (now - lastClickTime.value < 1000) return;
+  lastClickTime.value = now;
   // const files = document.getElementById('fileInput').files;
   // console.log(files)
   // console.log("=======")
@@ -231,8 +209,8 @@ const uploadDataset = async () => {
       const messageHandler = (event) => {
         const msg = JSON.parse(event.data);
         if (msg.operation === 'localfile_list') {
-          localFileList = msg.params.fileList;
-          console.log('Received file localFileList:', localFileList);
+          localFileList.value = msg.params.fileList;
+          console.log('Received file localFileList:', localFileList.value);
           // 这里可以添加处理fileList的逻辑
 
         }
@@ -646,8 +624,15 @@ const handleSelectAllChange = (val) => {
 
 // 切换单个文件选择状态
 const toggleFileSelection = (file) => {
-  file.selected = !file.selected
-  // 检查是否所有文件都被选中
+  if (mediaType.value === 'video') {
+    // 视频类型只允许单选，先取消所有选中
+    mediaFiles.value.forEach(f => f.selected = false);
+    file.selected = true; // 选中当前文件
+  } else {
+    // 非视频类型保持原有多选逻辑
+    file.selected = !file.selected;
+  }
+  // 更新全选状态（视频类型时全选始终为false）
   selectAll.value = mediaFiles.value.every(f => f.selected)
 }
 
@@ -761,6 +746,7 @@ const loadMediaFiles = async (datasetId) => {
     console.log("requestData", requestData)
     const response = await wsManager.sendMessage(requestData);
     console.log("response", response)
+    const gateway = response.params?.gateway; // 获取响应中的gateway字段
     if (response.status === 1) {
       const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
       const baseUrl = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
@@ -786,15 +772,25 @@ const loadMediaFiles = async (datasetId) => {
 //   file.selected = !file.selected
 // }
 // 下一步
+// 防抖：记录上次点击时间戳
+const lastClickTime = ref(0);
+
 const goToNextStep = () => {
+  const now = Date.now();
+  // 2秒内重复点击则忽略
+  if (now - lastClickTime.value < 1000) return;
+  lastClickTime.value = now;
   if (selectedSource.value === 'localFile') {
     // console.log("localFileList", localFileList)
     // console.log("localFileList.value", localFileList.value)
     // console.log("localFileList.value.length", localFileList.value.length)
-    if (!localFileList || localFileList.length === 0) {
-      ElMessage.warning('请先选择文件');
-      return;
+    if (!localFileList.value || (Array.isArray(localFileList.value) && localFileList.value.length === 0)) {
+      ElMessage.warning('请先选择文件并上传');
+      return; 
     } 
+
+    // console.log("localFile localFileList.value", localFileList)
+    
   } else if (selectedSource.value === 'dataRepository') {
     const selectedFiles = mediaFiles.value.filter(file => file.selected);
     if (mediaType.value === 'video' && selectedFiles.length !== 1) {
@@ -805,9 +801,9 @@ const goToNextStep = () => {
       return;
     }
     localFileList.value = selectedFiles.map(file => file.original_abs);
-    console.log("localFileList.value", localFileList.value)
+    // console.log("localFileList.value", localFileList.value)
   }
-  console.log("localFileList.value", localFileList.value)
+  // console.log("localFileList.value", localFileList.value)
   if (currentStep.value < 2) {
     currentStep.value++
     getAlgorithmList()
@@ -843,6 +839,19 @@ const startInference = async () => {
   // } else if (selectedSource.value === 'dataRepository') {
     
   // }
+  let realMediaType = mediaType.value
+  if (selectedSource.value === 'realTimeInference') {
+    realMediaType = 'stream'
+  } else if (selectedSource.value ==='localFile') {
+    const firstFile = uploadFiles.value[0];
+    if (firstFile?.type.startsWith('video/')) {
+      realMediaType = 'video';
+    } else if (firstFile?.type.startsWith('image/')) {
+      realMediaType = 'image';
+    }
+  } else if (selectedSource.value ==='dataRepository') {
+    realMediaType = mediaType.value
+  }
   const requestData = {
     requestID: Date.now().toString(),
     operation: 'start_inference',
@@ -850,13 +859,14 @@ const startInference = async () => {
     params: {
       algorithmID: algorithmID.value,
       weightID: weightID.value,
-      type: mediaType.value,
+      type: realMediaType,
       from: selectedSource.value,
       packName: '',
       sourceData: localFileList.value
     },
     authToken: localStorage.getItem('authToken') || ''
   }
+
   console.log("inference requestData", requestData)
   try {
     const response = await wsManager.sendMessage(requestData)
@@ -865,17 +875,19 @@ const startInference = async () => {
     //   "status": 1,
     // }
     console.log("response", response)
+    const liveVideoGateway = response.params?.gateway; // 获取响应中的gateway字段
+    sessionStorage.setItem('liveVideoGateway', liveVideoGateway);
     if (response.status === 1) {
       // 信号源为本地文件
-      if (selectedSource.value === 'localFile' && localFileList.length > 0) {
-        if (mediaType.value === 'image') {
+      if (selectedSource.value === 'localFile' && localFileList.value.length > 0) {
+        if (realMediaType === 'image') {
           router.push('/start-pictures-inference')
         } else {
           router.push('/start-inference')
         }
         //信号源为数据仓库
       } else if (selectedSource.value === 'dataRepository') {
-        if (mediaType.value === 'image') {
+        if (realMediaType === 'image') {
           router.push('/start-pictures-inference')
         } else {
           router.push('/start-inference')
@@ -883,6 +895,7 @@ const startInference = async () => {
         //信号源为实时推理
       } else if (selectedSource.value === 'realTimeInference') {
         // 待开发
+        router.push('/start-live-video-inference')
       }
 
       // // 监听推理心跳
@@ -1098,7 +1111,7 @@ onBeforeUnmount(() => {
                   </div>
                   <!-- 全选按钮 -->
                   <div class="select-all-container">
-                    <el-checkbox v-model="selectAll" @change="handleSelectAllChange">全选</el-checkbox>
+                    <el-checkbox v-model="selectAll" @change="handleSelectAllChange" :disabled="mediaType === 'video'">全选</el-checkbox>
                   </div>
                   
                   <!-- 媒体文件展示 -->

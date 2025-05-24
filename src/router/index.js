@@ -54,6 +54,21 @@ const router = createRouter({
       name: 'startPicturesInference',
       component: () => import('../views/training/StartPicturesInference.vue')
     },
+    {
+      path: '/start-access',
+      name:'startAccess',
+      component: () => import('../views/abilityAccess/StartAccess.vue')
+    },
+    {
+      path: '/start-live-video-inference',
+      name:'startLiveVideoInference',
+      component: () => import('../views/training/StartLiveVideoInference.vue')
+    },
+    {
+      path: '/app',
+      name:'app',
+      component: () => import('../App.vue')
+    }
   ]
 })
 

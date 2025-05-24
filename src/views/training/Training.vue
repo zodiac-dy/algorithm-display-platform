@@ -159,10 +159,10 @@ const updateData = () => {
 
 // 确认完成
 const handleConfirm = () => {
-  if (trainingStatus.value === 'training') {
-    ElMessage.warning('训练中，请等待训练完成后再操作')
-    return
-  }
+  // if (trainingStatus.value === 'training') {
+  //   ElMessage.warning('训练中，请等待训练完成后再操作')
+  //   return
+  // }
   
   if (confirm('确认完成以后，进入任务列表可查看详细信息')) {
     router.push('/model-training')
@@ -186,20 +186,20 @@ const handleTrainHeartbeat = (response) => {
     }
     
     // 更新损失数据
-const newData = {
-  iteration: lossData.value.length,
-  loss: response.params.loss
-}
-lossData.value.push(newData)
+    const newData = {
+      iteration: lossData.value.length,
+      loss: response.params.loss
+    }
+    lossData.value.push(newData)
 
-// 保存到历史数据队列
-historyData.value.push(newData)
-if (historyData.value.length > MAX_HISTORY_LENGTH) {
-  historyData.value.shift()
-}
+    // 保存到历史数据队列
+    historyData.value.push(newData)
+    if (historyData.value.length > MAX_HISTORY_LENGTH) {
+      historyData.value.shift()
+    }
 
-// 保存到sessionStorage
-sessionStorage.setItem('trainingHistory', JSON.stringify(historyData.value))
+    // 保存到sessionStorage
+    sessionStorage.setItem('trainingHistory', JSON.stringify(historyData.value))
     
     // 更新图表
     initCharts()
@@ -321,7 +321,7 @@ onBeforeUnmount(() => {
         <div class="progress-section">
             <div class="progress-bar">
                 <div class="progress" :style="{ width: trainingProgress + '%' }">
-                {{ trainingProgress }}%
+                {{ trainingProgress.toFixed(4) }}%
                 </div>
             </div>
         </div>

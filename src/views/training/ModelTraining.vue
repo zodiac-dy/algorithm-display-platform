@@ -4,12 +4,22 @@ import { useRouter } from 'vue-router'
 import { computed } from 'vue'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import debounce from '../../utils/debounce'
 // 路由
 const router = useRouter()
 
+let count = 0
+
 // 获取当前时间
 const currentTime = ref('')
+
+function handleSubmit(next) {
+     
+  console.log('点击按钮')
+  //模拟异步请求    
+  handleStartTrain().then(() => {
+    next()
+  })
+}
 
 // 更新时间的函数
 const updateTime = () => {
@@ -538,9 +548,15 @@ const handleAlgorithmChange = async () => {
     }
   }
 }
-
+// 防抖：记录上次点击时间戳
+const lastClickTime = ref(0);
 // 处理下一步按钮点击
 const handleNextStep = async () => {
+  const now = Date.now();
+  // 2秒内重复点击则忽略
+  if (now - lastClickTime.value < 1000) return;
+  lastClickTime.value = now;
+  console.log("点击按钮handleNextStep")
   if (currentStep.value === 1) {
     if (!selectedAlgorithm.value) {
       ElMessage.error('请先选择算法')
@@ -550,8 +566,8 @@ const handleNextStep = async () => {
       ElMessage.error('请先选择参数方案')
       return
     }
-    console.log("selectedWeight.value", selectedWeight.value)
-    console.log("selectedParamScheme.value", weightList.value)
+    // console.log("selectedWeight.value", selectedWeight.value)
+    // console.log("selectedParamScheme.value", weightList.value)
 
     try {
       if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
@@ -628,7 +644,7 @@ const handleStartTrain = async () => {
     const response = await wsManager.sendMessage(requestData)
     
     console.log('response:', response)
-    alert(response.status)
+    // alert(response.status)
     if (response.status === 1) {
       router.push('/training')
     } else {
@@ -950,9 +966,11 @@ onMounted(() => {
                 @mouseleave="handleMouseLeave('nextStep')"
                 @mousedown="handleMouseDown('nextStep')"
                 @mouseup="handleMouseUp('nextStep')"
-                v-debounce="handleNextStep">
+                @click="handleNextStep">
               下一步
             </div>
+            <!-- <el-button class=“test-button” type="primary" v-bLoading="(next) => handleSubmit(next)">点击按钮</el-button> -->
+            <!-- <el-button class=“test-button” type="primary" v-bLoading="(next) => handleNextStep(next)">点击按钮</el-button> -->
           </div>
           <!-- 数据集选择步骤 -->
           <div class="dataset-selection" v-if="currentStep === 2">
@@ -988,7 +1006,7 @@ onMounted(() => {
                   @click="handleStartTrain">
                 开始训练
               </div>
-              
+              <el-button class=“test-button” type="primary" v-bLoading="(next) => handleSubmit(next)">点击按钮</el-button>
             </div>
           </div>
 
