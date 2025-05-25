@@ -258,7 +258,7 @@ onMounted(() => {
         
         <!--评估结果-->
         <div class="access-result" v-if="accessResult" style="background: #f8f9fa; border-radius: 8px; padding: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin: 15px auto 0; max-width: 1000px;">
-          <div class="total-score" v-if="accessResult?.score !== undefined" style="font-size: 18px; font-weight: bold; color: #2c3e50; margin-bottom: 12px;">本次综合评分为: {{ accessResult?.score || '未获取到评分' }} 分</div>
+          <div class="total-score" v-if="accessResult?.score !== undefined" style="font-size: 18px; font-weight: bold; color: #2c3e50; margin-bottom: 12px;">本次综合评分为: {{ accessResult?.score.toFixed(2) }} 分</div>
           <table class="rank-table" v-if="(accessResult?.rankList?.length || 0) > 0" style="width: 100%; border-collapse: collapse; background: white; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); table-layout: fixed;">
             <thead>
               <tr style="font-weight: bold; color: #4a4a4a;">
@@ -293,7 +293,10 @@ onMounted(() => {
 <style scoped>
 
 .progress-section {
-  margin-bottom: 20px;
+  margin: 0 auto 20px;
+  width: 40%;
+  display: flex;
+  align-items: center;
 }
 
 .progress-bar {
@@ -351,14 +354,6 @@ onMounted(() => {
   height: 40px;
   margin-bottom: 5px;
 } */
-
-
-/* 主内容区域样式 */
-.progress-section {
-  margin: 20px 0;
-  display: flex;
-  align-items: center;
-}
 
 .progress-bar {
   flex: 1;

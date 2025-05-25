@@ -1722,6 +1722,7 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: flex-end;
   margin-top: 20px;
+  margin-right: 20px;
 }
 .upload-button,
 .next-step-button {
@@ -1749,6 +1750,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
   font-size: 16px;
   transition: background-color 0.3s;
+  margin-right: 20px;
 }
 
 .front-step-button:hover {

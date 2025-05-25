@@ -11,7 +11,7 @@ const goToHome = () => {
 }
 // 进度条数据
 const progress = ref(0)
-const loading = ref(false)
+const loading = ref(true) // 初始化为加载状态
 // 视频流
 const liveVideoGateway = ref('noTask');
 const ip = ref('');
@@ -87,9 +87,6 @@ const handleInferenceHeartbeat = (data) => {
       var videoPlayer = document.getElementById('videoPlayer');
       
       videoPlayer.src = thumbnails.value[0].original;
-      // videoPlayer.src = 'http://192.168.1.18:8005/video?file=test.mp4'
-      // console.log('播放视频', videoPlayer.src);
-      // videoPlayer.play();
     }
     
   } else if (data.params.status === 'inferencing') {
@@ -180,6 +177,17 @@ const buttonStates = ref({
   prevStep: 'normal',
   startTrain: 'normal'
 })
+
+// 视频加载完成处理
+const handleVideoLoad = () => {
+  loading.value = false;
+}
+
+// 视频加载失败处理
+const handleVideoError = () => {
+  console.error('视频加载失败');
+  loading.value = false;
+}
 
 // 鼠标事件处理
 const handleMouseEnter = (button) => {
@@ -275,7 +283,7 @@ onMounted(() => {
           <!-- <div class="video-area" v-if="!showPictureArea">
             <video id="videoPlayer" controls width="100%" style="max-width: 800px; margin: 0 auto; display: block;">
           </video> -->
-          <img id="liveVideo" :src="`http://${ip}:${liveVideoPort}${liveVideoGateway}/${weightID}`" />
+          <img id="liveVideo" :src="`http://${ip}:${liveVideoPort}${liveVideoGateway}/${weightID}`" @load="handleVideoLoad" @error="handleVideoError" />
         </div>
         <!-- 导出按钮 -->
         <!-- <div class="export-button">
@@ -291,14 +299,6 @@ onMounted(() => {
 
 <style scoped>
 
-.progress-section {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  height: 50px;
-  margin: auto;
-}
 
 .progress-bar {
   width: 40%;
@@ -357,9 +357,9 @@ onMounted(() => {
 } */
 
 
-/* 主内容区域样式 */
 .progress-section {
-  margin: 20px 0;
+  margin: 0 auto 20px;
+  width: 40%;
   display: flex;
   align-items: center;
 }

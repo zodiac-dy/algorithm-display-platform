@@ -189,10 +189,6 @@ onMounted(() => {
   overflow-y: auto;
 }
 
-.progress-section {
-  margin-bottom: 20px;
-}
-
 .progress-bar {
   width: 100%;
   height: 20px;

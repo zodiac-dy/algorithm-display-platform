@@ -47,6 +47,15 @@ const openFileSelector = () => {
   uploadFiles.value = []
 }
 
+function handleSubmit(next) {
+     
+  console.log('点击自动筛选按钮')
+  //模拟异步请求    
+  startAutoFilter().then(() => {
+  next()
+})
+}
+
 // 上传文件
 const uploadDataset = async () => {
   // const files = document.getElementById('fileInput').files;
@@ -868,7 +877,9 @@ onMounted(() => {
     }
   }
   
-  wsManager.ws.addEventListener('message', messageHandler)
+  if (wsManager.ws) {
+    wsManager.ws.addEventListener('message', messageHandler)
+  }
   
   // 保存handler引用以便卸载时移除
   window._currentMessageHandler = messageHandler
@@ -962,6 +973,7 @@ const formatDataset = async () => {
 const baseUrl = ref('');
 const tmpUrl = ref('');
 const startFilter = async () => {
+  autoFilterProgress.value = 0;
   contextMenuVisible.value = false
   filterDialogVisible.value = true;
   allFiles.value = [];
@@ -1053,7 +1065,7 @@ const startAutoFilter = async () => {
     baseUrl.value = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
     // alert(response.status)
     if (response.status === 1) {
-      
+        
       console.log("自动筛选完成")
       allFiles.value = response.params.filelist.unfiltered.map(file => ({
         ...file,
@@ -1063,9 +1075,14 @@ const startAutoFilter = async () => {
         ...file,
         url: `${baseUrl.value}/${file.thumb}`
       }));
-      // 更新进度条
+      // 更新进度条及数据集状态
       const dataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId);
-      if (dataset) autoFilterProgress.value = 100;
+      if (dataset) {
+        autoFilterProgress.value = 100;
+        // dataset.status = 'autofiltered'; // 设置状态为已筛选完成
+        currentDataset.value.status = 'autofiltered'; // 更新当前数据集状态
+      }
+      console.log("dataset.status :", dataset.status)
       ElMessage.success('自动筛选完成');
     } else {
       ElMessage.error('自动筛选失败');
@@ -1307,8 +1324,8 @@ const handleMouseUp = (button, rowId) => {
 
     <!-- 右键菜单 -->
     <div v-if="contextMenuVisible" class="context-menu" :style="{ top: contextMenuPosition.y + 'px', left: contextMenuPosition.x + 'px' }">
-      <div class="context-menu-item" @click="formatDataset" :class="{ 'disabled': currentDataset?.status !== 'imported' }">格式化</div>
-      <div class="context-menu-item" @click="startFilter" :class="{ 'disabled': currentDataset?.status !== 'formated' }">开始筛选</div>
+      <div class="context-menu-item" @click="formatDataset" :class="{ 'disabled': currentDataset?.status !== 'imported' }" :disabled="currentDataset?.status !== 'imported'">格式化</div>
+      <div class="context-menu-item" @click="startFilter" :class="{ 'disabled': currentDataset?.status !== 'formated' }" :disabled="currentDataset?.status !== 'formated'">开始筛选</div>
       <!-- <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div> -->
     </div>
     
@@ -1330,7 +1347,8 @@ const handleMouseUp = (button, rowId) => {
       </div>
       
       <div class="auto-filter-section">
-        <button class="auto-filter-button" @click="startAutoFilter" :disabled="isAutoFiltering">自动筛选</button>
+        <!-- <button class="auto-filter-button" @click="startAutoFilter" :disabled="isAutoFiltering">自动筛选</button> -->
+        <el-button class="auto-filter-button" type="primary" v-bLoading="(next) => handleSubmit(next)" :disabled="currentDataset.value?.status === 'autofiltered'">自动筛选</el-button>
         <div class="progress-bar-container">
           <div class="progress-bar">
             <div class="progress" :style="{ width: autoFilterProgress + '%' }"></div>

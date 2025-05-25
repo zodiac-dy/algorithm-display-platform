@@ -282,7 +282,7 @@ onMounted(() => {
           <div class="progress-bar">
             <div class="progress" :style="{ width: progress + '%' }"></div>
           </div>
-          <div class="progress-text">{{ Math.round(progress) }}%</div>
+          <div class="progress-text">{{ progress.toFixed(2) }}%</div>
         </div>
         
         <!-- 缩略图区域 -->
@@ -322,11 +322,14 @@ onMounted(() => {
 <style scoped>
 
 .progress-section {
-  margin-bottom: 20px;
+  margin: 0 auto 20px;
+  width: 40%;
+  display: flex;
+  align-items: center;
 }
 
 .progress-bar {
-  width: 100%;
+  /* width: 40%; */
   height: 20px;
   background-color: #f0f0f0;
   border-radius: 10px;
@@ -382,12 +385,7 @@ onMounted(() => {
 } */
 
 
-/* 主内容区域样式 */
-.progress-section {
-  margin: 20px 0;
-  display: flex;
-  align-items: center;
-}
+
 
 .progress-bar {
   flex: 1;

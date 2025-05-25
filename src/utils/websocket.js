@@ -11,15 +11,22 @@ class WebSocketManager {
     this.messageCallbacks = new Map()
   }
 
-  connect() {
-    return new Promise((resolve, reject) => {
+  async connect() {
       try {
-        this.ws = new WebSocket('ws://192.168.1.18:8000/projectimmi')
+        // 从配置文件读取IP地址
+        const response = await fetch('/config.xml');
+        const xmlText = await response.text();
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+        const ip = xmlDoc.querySelector('server ip').textContent || '192.168.1.18'; // 默认值防止配置缺失
+        const port = xmlDoc.querySelector('server port').textContent || '8000'; // 默认值防止配置缺失
+        const gateway = xmlDoc.querySelector('server gateway').textContent || 'projectimmi';
+        console.log(`Connecting to WebSocket server at ws://${ip}:${port}/${gateway}`)
+        this.ws = new WebSocket(`ws://${ip}:${port}/${gateway}`)
 
         this.ws.onopen = () => {
           this.reconnectAttempts = 0
           this.processMessageQueue()
-          resolve()
         }
 
         this.ws.onmessage = (event) => {
@@ -55,13 +62,11 @@ class WebSocketManager {
 
         this.ws.onerror = (error) => {
           logger.logError(error)
-          reject(error)
         }
       } catch (error) {
         logger.logError(error)
-        reject(error)
       }
-    })
+    
   }
 
   reconnect() {

@@ -75,11 +75,34 @@ const router = createRouter({
 // 全局路由守卫：控制/training路径访问权限
 router.beforeEach((to, from, next) => {
   // 目标路径是/training且来源不是/model-training时重定向
-  if (to.path === '/training' && from.path !== '/model-training') {
+  // 调试日志：记录完整的from对象信息
+  console.log('路由守卫触发，当前导航来源:', from)
+  
+  // 仅当目标路径是/training且来源不是/model-training时重定向
+  if (to.path === '/training' && from.path!== '/model-training' && from.path!== '/') {
     next('/model-training')
-  } else {
-    next()
+    return // Prevent multiple next() calls
   }
+  
+
+  
+  if ((to.path === '/start-pictures-inference' 
+    || to.path === '/start-inference' 
+    || to.path === '/start-live-video-inference') 
+    && from.path !== '/inference-demo' 
+    && from.path !== '/') {
+    next('/inference-demo')
+    return
+  } 
+  if (to.path === '/start-access' && from.path !== '/ability-access' && from.path !== '/') {
+    next('/ability-access')
+    return
+  } 
+
+  next()
+  // if (to.path === '/data-annotation' && (from.path!== '/start-annotation' || from.path!== '/home')) {
+  //   next('/start-annotation')
+  // }
 })
 
 export default router

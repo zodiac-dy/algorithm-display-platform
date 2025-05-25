@@ -388,11 +388,14 @@ onBeforeUnmount(() => {
 <style scoped>
 
 .progress-section {
-  margin-bottom: 20px;
+  margin: 0 auto 20px;
+  width: 40%;
+  display: flex;
+  align-items: center;
 }
 
 .progress-bar {
-  width: 40%;
+  /* width: 40%; */
   height: 20px;
   background-color: #f0f0f0;
   border-radius: 10px;
@@ -446,12 +449,6 @@ onBeforeUnmount(() => {
   height: 40px;
   margin-bottom: 5px;
 } */
-
-
-/* 主内容区域样式 */
-.progress-section {
-  margin-bottom: 20px;
-}
 
 .progress-bar {
   width: 100%;

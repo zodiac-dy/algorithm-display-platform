@@ -66,9 +66,6 @@ const handleInferenceHeartbeat = (data) => {
       if(videoPlayer){
         videoPlayer.src = thumbnails.value[0].original;
       }
-      // videoPlayer.src = 'http://192.168.1.18:8005/video?file=test.mp4'
-      // console.log('播放视频', videoPlayer.src);
-      // videoPlayer.play();
     }
     
   } else if (data.params.status === 'inferencing') {
@@ -201,9 +198,6 @@ onMounted(() => {
         console.log("videoPlayer: ", videoPlayer)
         videoPlayer.src = thumbnails.value[0].original;
       }
-      // videoPlayer.src = 'http://192.168.1.18:8005/video?file=test.mp4'
-      // console.log('播放视频', videoPlayer.src);
-      // videoPlayer.play();
   }
 })
 </script>
@@ -282,12 +276,10 @@ onMounted(() => {
 <style scoped>
 
 .progress-section {
+  margin: 0 auto 20px;
+  width: 40%;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
-  height: 50px;
-  margin: auto;
 }
 
 .progress-bar {
@@ -346,13 +338,6 @@ onMounted(() => {
   margin-bottom: 5px;
 } */
 
-
-/* 主内容区域样式 */
-.progress-section {
-  margin: 20px 0;
-  display: flex;
-  align-items: center;
-}
 
 .progress-bar {
   flex: 1;
