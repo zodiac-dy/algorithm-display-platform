@@ -35,7 +35,8 @@ const buttonStates = ref({
 // 每行操作按钮状态
 const rowButtonStates = ref({})
 
-
+// 页面禁用状态
+const isPageDisabled = ref(false);
 
 // 鼠标事件处理
 const handleMouseEnter = (button, rowId) => {
@@ -87,6 +88,76 @@ const handleMouseUp = (button, rowId) => {
   // alert(rowButtonStates.value[rowId][button])
 }
 
+// 打开文件选择对话框
+const fileInput = ref(null)
+
+// 处理文件选择
+const selectImportFile = async () => {
+  try {
+    const fileInput = document.createElement('input')
+    fileInput.type = 'file'
+    fileInput.multiple = false
+    fileInput.accept = '.ismn'
+    fileInput.style.display = 'none'
+    document.body.appendChild(fileInput)
+    
+    // 触发文件选择对话框
+    fileInput.click()
+    
+    // 处理文件选择
+    fileInput.onchange = async () => {
+      const files = Array.from(fileInput.files);
+      if (files.length === 0) {
+        ElMessage.warning('请选择文件')
+        return
+      }
+      
+      // 确保文件存在，读取文件名称，目前只允许导入单个文件，这里取数组第一个元素
+      const file = files[0]; // 
+      const requestData = {
+        operation: 'import_process',
+        authToken: localStorage.getItem('authToken') || '',
+        params: {
+          name: file.name,
+          size: file.size,
+        }
+      };
+      
+      console.log("开始请求【文件导入】, requestData=", requestData)
+      let response = await wsManager.sendMessage(requestData)
+      console.log("收到回复【文件导入】, response=", response)
+      if (response.status !== 1) {
+        ElMessage.error(response.message || '文件导入失败')
+        return
+      } 
+      
+      ElMessage.success('开始上传文件...');
+      const { port, gateway, session_id: sessionId } = response.params
+      session_id = sessionId
+      await uploadFile(file, session_id, port, gateway)
+      
+      // 上传完成后，等待后端确认完成
+      const comfirmRequestData = {
+        operation: 'import_process_done',
+        authToken: localStorage.getItem('authToken') || '',
+      }
+      console.log("开始请求【导入文件确认】, requestData=", comfirmRequestData)
+      response = await wsManager.sendMessage(comfirmRequestData)
+      console.log("收到回复【导入文件确认】, response=", response)
+      if (response.status !== 1) {
+        ElMessage.error('请求后端回复异常')
+        return
+      }
+      
+      // 更新本地标注任务列表数据
+      updateAnnotationTaskData(response)
+    }
+  } catch (error) {
+    console.error('导入文件出错:', error)
+    ElMessage.error('导入文件失败')
+  }
+}
+
 // 路由
 const router = useRouter()
 
@@ -130,26 +201,41 @@ const statusLabels = {
   labeled: '已完成'
 }
 
+// 更新本地标注任务列表数据
+const updateAnnotationTaskData = (response) => { 
+    annotationTasks.value = response.params.map(task => ({
+      id: task.id || Math.random().toString(36).substr(2, 9),
+      source: '标注来源',
+      name: task.name,
+      description: task.desc,
+      status: task.labelstatus
+    }))
+}
+
 // 获取标注任务列表
-const fetchAnnotationTasks = async () => {
-  alert(1)
+const getAnnotationTasks = async () => {
   try {
-    const response = await wsManager.sendMessage({
-      operation: 'get_labellist',
-      params: [],
-      authToken: 'string'
-    })
-    
-    if (response.status === 1) {
-      annotationTasks.value = response.params.map(task => ({
-        id: task.id || Math.random().toString(36).substr(2, 9),
-        source: '标注来源',
-        name: task.name,
-        description: task.desc,
-        status: task.labelstatus === 'unlabeled' ? '未标注' : 
-               task.labelstatus === 'labeling' ? '标注中' : '已标注'
-      }))
+    let response = {
+      operation: 'get_processlist',
+      authToken: localStorage.getItem('authToken') || '',
+      status: 1,
+      params: []
     }
+    
+    const requestData = {
+      operation: 'get_processlist',
+      authToken: localStorage.getItem('authToken') || '',
+      params: []
+    } 
+    console.log("开始请求【获取标注任务列表】, requestData=", requestData);
+    // response = await wsManager.sendMessage(requestData);
+    console.log("收到回复【获取标注任务列表】, response=", response);
+    if (response.status !== 1) {
+      return
+    }
+  
+    // 更新本地标注任务列表数据
+    updateAnnotationTaskData(response)
   } catch (error) {
     console.error('获取标注任务列表失败:', error)
     ElMessage.error('获取标注任务列表失败')
@@ -160,7 +246,7 @@ const fetchAnnotationTasks = async () => {
 onMounted(() => {
   updateTime()
   setInterval(updateTime, 1000)
-  fetchAnnotationTasks()
+  getAnnotationTasks()
   initWebSocket()
   
   // Initialize button states for all tasks
@@ -181,54 +267,46 @@ const annotationTasks = ref([
     source: '标注来源1',
     name: '进程1',
     description: '描述描述描述描述描述描述描述描述描述描述描述描述',
-    status: '已标注'
+    status: 2 
   },
   {
     index: 2,
     source: '标注来源2',
     name: '进程2',
     description: '描述描述描述描述描述描述描述描述描述描述描述',
-    status: '标注中'
+    status: 1 
   },
   {
     index: 3,
     source: '标注来源3',
     name: '进程3',
     description: '描述描述描述描述描述描述描述描述描述描述描述',
-    status: '未标注'
+    status: 1 
   },
   {
     index: 4,
     source: '标注来源4',
     name: '进程4',
     description: '描述描述描述描述描述描述描述描述描述描述描述',
-    status: '未标注'
+    status: 0 
   },
   {
     index: 5,
     source: '标注来源5',
     name: '进程5',
     description: '描述描述描述描述描述描述描述描述描述描述描述',
-    status: '未标注'
+    status: 0 
   }
 ])
 
 
 // 处理各种操作按钮的点击事件
-const handleEdit = (row) => {
-  console.log('编辑', row)
-}
-
 const handleAnnotate = (row) => {
   console.log('标注', row)
 }
 
 const handleDelete = (row) => {
   console.log('删除', row)
-}
-
-const handleShare = (row) => {
-  console.log('分享', row)
 }
 
 const showCreateDialog = ref(false)
@@ -326,8 +404,89 @@ const taskList = ref([
   }
 ])
 
-const handleAnnotateTask = (row) => {
-  console.log('标注任务:', row)
+const handleStartLabelProcess = async (row) => {
+  try {
+    const requestData = {
+      operation: 'start_labelprocess',
+      authToken: localStorage.getItem('authToken') || '',
+      params: {
+        id: row.id
+      }
+    } 
+    console.log("开始请求【开始标注任务列表】, requestData=", requestData);
+    let response = await wsManager.sendMessage(requestData);
+    console.log("收到回复【开始标注任务列表】, response=", response);
+    if (response.status !== 1) {
+      return
+    }
+    
+    const comfirmRequestData = {
+      operation:'process_done',
+      authToken: localStorage.getItem('authToken') || '',
+      params: {
+        id: row.id
+      }
+    }
+    console.log("开始请求【获取标注任务列表】, requestData=", comfirmRequestData);
+    response = await wsManager.sendMessage(comfirmRequestData);
+    isPageDisabled.value = true 
+    console.log("收到回复【获取标注任务列表】, response=", response);
+    isPageDisabled.value = false 
+    if (response.status === 1) {
+      // 更新本地标注任务列表数据
+      updateAnnotationTaskData(response)
+    }
+  } catch (error) {
+    console.error('获取标注任务列表失败:', error)
+    ElMessage.error('获取标注任务列表失败')
+  } finally {
+    isPageDisabled.value = false
+  }
+}
+
+const handleCompleteLabelProcess = async (row) => {
+  try {
+    const requestData = {
+      operation: 'process_over',
+      authToken: localStorage.getItem('authToken') || '',
+      params: {
+        id : row.id
+      }
+    } 
+    console.log("开始请求【封包】, requestData=", requestData);
+    let response = await wsManager.sendMessage(requestData);
+    console.log("收到回复【封包】, response=", response);
+    if (response.status === 1) {
+      // 更新本地标注任务列表数据
+      updateAnnotationTaskData(response)
+    }
+  } catch (error) {
+    console.error('封包失败:', error)
+    ElMessage.error('封包失败')
+  } 
+}
+
+const handleResendLabelProcess = async (row) => {
+  try {
+    const requestData = {
+      operation: 'process_resend',
+      authToken: localStorage.getItem('authToken') || '',
+      params: {
+        id : row.id
+      }
+    } 
+    console.log("开始请求【回传子进程】, requestData=", requestData);
+    let response = await wsManager.sendMessage(requestData);
+    console.log("收到回复【回传子进程】, response=", response);
+    if (response.status === 1) {
+      await ElMessageBox.alert(`已生成进程文件，请及时取走：${response.params.process_url}`, '提示', {
+        confirmButtonText: '确定'
+      });
+    }
+  } catch (error) {
+    console.error('封包失败:', error)
+    ElMessage.error('封包失败')
+  } 
 }
 
 const handleExportTask = (row) => {
@@ -336,6 +495,27 @@ const handleExportTask = (row) => {
 
 const handleDeleteTask = (row) => {
   console.log('删除任务:', row)
+}
+
+// 函数模板
+const emptyFunc = async () => {
+  try {
+    const requestData = {
+      operation: 'start_labelprocess',
+      authToken: localStorage.getItem('authToken') || '',
+      params: {
+      }
+    } 
+    console.log("开始请求【】, requestData=", requestData);
+    let response = await wsManager.sendMessage(requestData);
+    console.log("收到回复【】, response=", response);
+    if (response.status !== 1) {
+      return
+    }
+  } catch (error) {
+    console.error('xxx失败:', error)
+    ElMessage.error('xxx失败')
+  } 
 }
 
 </script>
@@ -403,7 +583,13 @@ const handleDeleteTask = (row) => {
             <img :src="`/pic/dataManagement/-${buttonStates.user}.png`" alt="用户">
           </div> -->
           
-          <!-- <button class="success-button" @click="handleDownload">导出数据集</button> -->
+        <!-- <button class="success-button" @click="handleDownload">导出数据集</button> -->
+        
+        <div>
+          <button @click="selectImportFile">导入</button>
+          <input type="file" ref="fileInput" style="display: none; border: none !important; outline: none !important; box-shadow: none !important;" @change="selectImportFile">
+        </div>
+
         </div>
         <!-- 任务表格区 -->
         <el-table :data="annotationTasks" style="width: 100%" height="calc(100vh - 180px)" border>
@@ -414,7 +600,7 @@ const handleDeleteTask = (row) => {
           <el-table-column prop="status" label="状态" width="150">
             <template #default="{ row }">
               <div>
-                <img :src="`/pic/dataAnnotation/${row.status === '已标注' ? '已执行' : row.status === '未标注' ? '未执行' : '执行中'}.png`"/>
+                <img :src="`/pic/dataAnnotation/${row.status === 2 ? '已执行' : row.status === 1 ? '执行中' : '未执行'}.png`"/>
                 {{ row.status }} 
               </div>
             </template>
@@ -424,7 +610,7 @@ const handleDeleteTask = (row) => {
             <template #default="{ row }">
               <!-- <el-button size="small" @click="handleEdit(row)">编辑</el-button> -->
               <div class="operation-normal-button"
-                @click="handleAnnotate(row)"
+                @click="handleStartLabelProcess(row)"
                 @mouseenter="handleMouseEnter('annotate', row.index)"
                 @mouseleave="handleMouseLeave('annotate', row.index)"
                 @mousedown="handleMouseDown('annotate', row.index)"
@@ -439,8 +625,16 @@ const handleDeleteTask = (row) => {
                 @mouseup="handleMouseUp('delete', row.index)">
                 <img :src="`/pic/dataAnnotation/小删除-${rowButtonStates[row.index]['delete'] === '正常' ? '正常' : rowButtonStates[row.index]['delete'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="删除" />
               </div>
+              <div class="operation-normal-button"
+                @click="handleCompleteLabelProcess(row)"
+                @mouseenter="handleMouseEnter('annotate', row.index)"
+                @mouseleave="handleMouseLeave('annotate', row.index)"
+                @mousedown="handleMouseDown('annotate', row.index)"
+                @mouseup="handleMouseUp('annotate', row.index)">
+                <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.index]['annotate'] === '正常' ? '正常' : rowButtonStates[row.index]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" />
+              </div>
               <div class="operation-share-button"
-                @click="handleShare(row)"
+                @click="handleResendLabelProcess(row)"
                 @mouseenter="handleMouseEnter('share', row.index)"
                 @mouseleave="handleMouseLeave('share', row.index)"
                 @mousedown="handleMouseDown('share', row.index)"
@@ -562,8 +756,23 @@ const handleDeleteTask = (row) => {
 
 .action-toolbar {
   display: flex;
-  /* justify-content: space-between; */
+  gap: 10px;
+  align-items: center;
   margin-bottom: 20px;
+}
+
+.action-toolbar button {
+  padding: 6px 12px;
+  font-size: 14px;
+  border-radius: 4px;
+  background-color: #409eff;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.action-toolbar button:hover {
+  background-color: #66b1ff;
 }
 
 .action-toolbar .el-button {
