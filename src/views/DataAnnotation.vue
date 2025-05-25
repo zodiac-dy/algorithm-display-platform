@@ -127,7 +127,7 @@ const selectImportFile = async () => {
       let response = await wsManager.sendMessage(requestData)
       console.log("收到回复【文件导入】, response=", response)
       if (response.status !== 1) {
-        ElMessage.error(response.message || '文件导入失败')
+        ElMessage.error('请求后端回复异常')
         return
       } 
       
@@ -231,6 +231,7 @@ const getAnnotationTasks = async () => {
     // response = await wsManager.sendMessage(requestData);
     console.log("收到回复【获取标注任务列表】, response=", response);
     if (response.status !== 1) {
+      ElMessage.error('请求后端回复异常')
       return
     }
   
@@ -417,6 +418,7 @@ const handleStartLabelProcess = async (row) => {
     let response = await wsManager.sendMessage(requestData);
     console.log("收到回复【开始标注任务列表】, response=", response);
     if (response.status !== 1) {
+      ElMessage.error('请求后端回复异常')
       return
     }
     
@@ -510,6 +512,7 @@ const emptyFunc = async () => {
     let response = await wsManager.sendMessage(requestData);
     console.log("收到回复【】, response=", response);
     if (response.status !== 1) {
+      ElMessage.error('请求后端回复异常')
       return
     }
   } catch (error) {
