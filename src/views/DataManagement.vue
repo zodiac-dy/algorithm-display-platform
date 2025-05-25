@@ -5,6 +5,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { logger } from '../utils/logger'
 import { wsManager } from '../utils/websocket'
 import { pa } from 'element-plus/es/locales.mjs'
+import * as ElIcons from '@element-plus/icons-vue'
 
 // 路由
 const router = useRouter()
@@ -191,9 +192,14 @@ const uploadFile = async (file, sessionId, port, gateway) => {
       fileUploaded += chunk.size;
       uploadedSize += chunk.size;
       
-      // 更新进度
-      const progress = (uploadedSize / totalSize * 100).toFixed(1);
-      document.querySelector('.upload-progress-bar').style.width = `${progress}%`;
+      // 下面添加对元素是否存在的检查，避免出现空指针错误。
+      // const progress = (uploadedSize / totalSize * 100).toFixed(1);
+      // const progressBar = document.querySelector('.upload-progress-bar');
+      // if (progressBar) {
+      //   progressBar.style.width = `${progress}%`;
+      // } else {
+      //   console.error('进度条元素未找到'); 
+      // }
       
       offset += chunk.size;
     }
@@ -519,15 +525,19 @@ const completeSubpackage = async () => {
       operation: 'labeltask_over',
       authToken: localStorage.getItem('authToken') || '',
       status: 1,
-      params: { 
-        task_id: '114514',
-        process_url: "D:/process/114514/"
-      }
+      params: [
+        { 
+          task_id: '20250522172020',
+          desc: '这他妈是一个新的标注任务，别寄吧看了',
+          labelstatus: 2,
+          name: '新的标注任务'
+        }
+      ]
     }
     
     if (!IS_TEST) {
       const requestData = {
-        operation: 'labeltask_create_process',
+        operation: 'labeltask_over',
         authToken: localStorage.getItem('authToken') || '',
         params: {
           task_id: taskData.value.id,
@@ -539,23 +549,14 @@ const completeSubpackage = async () => {
 
     console.log('收到回复【任务完成封包】, response=', response) 
     if (response.status !== 1) {
-      ElMessage.error(response.message || '任务派发失败');
+      ElMessage.error(response.message || '任务封包失败');
       return
     }
-    
-    const requestData = {
-      operation: 'labeltask_info',
-      authToken: localStorage.getItem('authToken') || '',
-      params: { task_id: taskData.value.id }
-    };
-    
-    console.log('开始请求【任务详情】, reqData=', requestData) 
-    response = await wsManager.sendMessage(requestData);
-    console.log('收到回复【任务详情】, response=', response) 
-    if (response.status !== 1) {
-      ElMessage.error('请求标注任务详情失败')
-    }
-    updateTaskDetails(null, response)
+   
+    // 封包完成后，更新任务状态为完成
+    taskData.value.status = 2
+    updateTaskList(response, true)
+    taskDetailDialogVisible.value = false 
   } catch (error) {
     console.error('任务派发出错:', error);
     ElMessage.error('任务派发失败');
@@ -564,17 +565,17 @@ const completeSubpackage = async () => {
 
 const updateTaskDetails = (row, response) => {
   const { params } = response;
-  
+
   // 如果row存在，则更新taskData
   if (row) {
     taskData.value = {
-      id: row.id, 
       ...taskData.value,
+      id: row.id, 
       name: row.name,
       description: row.description,
       distributed: params.process_count || taskData.value.distributed,
       status: row.status,
-    };
+    }
   }
   taskData.value.total = params.task_total || taskData.value.total; 
   taskData.value.status = params.task_status || taskData.value.status; 
@@ -600,7 +601,6 @@ const updateTaskDetails = (row, response) => {
     }
   });
   
-  console.log("uniqueProcesses=", uniqueProcesses) 
   processes.value = uniqueProcesses;
 };
 
@@ -647,29 +647,34 @@ const handleCreate = async () => {
 }
 
 // 刷新任务列表
-const updateTaskList = (response) => { 
-   // 过滤掉已存在的任务ID
-   const newTasks = response.params.filter(task => 
-     !taskList.value.some(t => t.id === task.id)
-   ).map(task => ({
-     id: task.id, 
-     name: task.name, 
-     description: task.desc, 
-     status: task.labelstatus 
-   }));
-   
-   taskList.value = taskList.value.concat(newTasks);
+const updateTaskList = (response, clear) => { 
+  // 过滤掉已存在的任务ID
+  console.log('updateTaskList, response', response) 
+  if (clear) {
+    taskList.value = []; // 清空任务列表
+  } 
+  
+  const newTasks = response.params.filter(task => 
+    !taskList.value.some(t => t.id === task.id)
+  ).map(task => ({
+    id: task.id, 
+    name: task.name, 
+    description: task.desc, 
+    status: task.labelstatus 
+  }));
+  
+  taskList.value = taskList.value.concat(newTasks);
  
-   // 在获取任务列表后初始化 
-   taskList.value.forEach(task => { 
-     if (!rowButtonStates.value[task.id]) { 
-       rowButtonStates.value[task.id] = { 
-         annotate: '正常', 
-         delete: '正常', 
-         share: '正常' 
-       } 
-     } 
-   }) 
+  // 在获取任务列表后初始化 
+  taskList.value.forEach(task => { 
+    if (!rowButtonStates.value[task.id]) { 
+      rowButtonStates.value[task.id] = { 
+        annotate: '正常', 
+        delete: '正常', 
+        share: '正常' 
+      } 
+    } 
+  }) 
  }
 
 const taskForm = ref({
@@ -819,8 +824,9 @@ const showReviewDialog = async (task, process) => {
       currentImageIndex: 0,
       progress: 0,
       images : process_image_list.map(file => ({
-        thumbUrl: `${baseUrl}${file.thumb}`,
-        originalUrl: `${baseUrl}${file.original}`,
+        name: file.name,
+        thumbUrl: `${baseUrl}/${file.thumb}`,
+        originalUrl: `${baseUrl}/${file.original}`,
       }))
     }
     
@@ -841,30 +847,35 @@ const handleReviewAction = async (action) => {
     
     switch(action) {
       case 'temporaryLeave':
-        requestData.operation = 'labeltask_info'
-        requestData.params = { task_id: reviewData.taskId }
-        console.log('开始请求【任务详情】, reqData=', requestData) 
+        requestData.operation = 'labeltask_audit_leave'
+        console.log("reviewData=", reviewData) 
+        requestData.params = { 
+          task_id: reviewData.value.taskId,
+          process_id: reviewData.value.processId
+        }
+        console.log('开始请求【审核暂离】, reqData=', requestData) 
         response = await wsManager.sendMessage(requestData);
-        console.log('收到回复【任务详情】, response=', response) 
+        console.log('收到回复【审核暂离】, response=', response) 
         if (response.status !== 1) {
-          ElMessage.error('请求标注任务详情失败')
+          ElMessage.error('请求审核暂离详情失败')
         }
         
         updateTaskDetails(null, response)
         reviewDialogVisible.value = false
         break
+
       case 'redistribute':
         requestData.operation = 'labeltask_audit_recreate'
         requestData.params = { 
-          task_id: reviewData.taskId,
-          process_id: reviewData.processId
+          task_id: reviewData.value.taskId,
+          process_id: reviewData.value.processId
         }
       
-        isPageDisabled.value = true 
+        isPageDMDisabled.value = true 
         console.log('开始请求【重新派发】, reqData=', requestData) 
         response = await wsManager.sendMessage(requestData);
         console.log('收到回复【重新派发】, response=', response) 
-        isPageDisabled.value = false 
+        isPageDMDisabled.value = false 
         if (response.status !== 1) {
           ElMessage.error('请求标注任务详情失败')
         }
@@ -875,11 +886,12 @@ const handleReviewAction = async (action) => {
         
         updateTaskDetails(null, response)
         break
+
       case 'complete':
         requestData.operation = 'labeltask_audit_done'
         requestData.params = { 
-          task_id: reviewData.taskId,
-          process_id: reviewData.processId
+          task_id: reviewData.value.taskId,
+          process_id: reviewData.value.processId
         }
         
         console.log('开始请求【子进程完成并封包】, reqData=', requestData) 
@@ -890,6 +902,7 @@ const handleReviewAction = async (action) => {
         }
         
         ElMessage.success('请求子进程完成并封包成功')
+        updateTaskDetails(null, response)
         reviewDialogVisible.value = false
         break
     }
@@ -897,7 +910,7 @@ const handleReviewAction = async (action) => {
     console.error('审核页面操作出错:', error);
     ElMessage.error('审核页面操作失败');
   } finally {
-    isPageDisabled.value = false
+    isPageDMDisabled.value = false
   }
 }
 
@@ -1197,9 +1210,7 @@ const startAutoFilter = async () => {
       params: { id: currentDataset.value.datasetId },
       authToken: localStorage.getItem('authToken') || ''
     }
-    console.log("requestData", requestData);
     const response = await wsManager.sendMessage(requestData);
-    console.log("response", response)
     const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
     baseUrl.value = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
     // alert(response.status)
@@ -1399,7 +1410,12 @@ const handleMouseUp = (button, rowId) => {
                 @mousedown="handleMouseDown('dataImport')"
                 @mouseup="handleMouseUp('dataImport')"
                 @click="openFileSelector">
-              <img :src="`/pic/dataManagement/数据导入-${buttonStates.dataImport}.png`" alt="数据导入">
+                <div>
+                  <div style="white-space: nowrap; display: flex; align-items: center; gap: 8px;">
+                    <el-icon :style="{ fontSize: '24px'}"><ElIcons.FolderAdd/></el-icon>
+                    <span>数据导入</span>
+                  </div>
+                </div>
             </div>
             <!-- 标注任务列表按钮 -->
             <div class="data-import-button"
@@ -1408,8 +1424,13 @@ const handleMouseUp = (button, rowId) => {
                 @mousedown="handleMouseDown('dataAnnotation')"
                 @mouseup="handleMouseUp('dataAnnotation')"
                 @click="getAnnotationList">
-              <img :src="`/pic/dataManagement/生成标注任务-${buttonStates.dataAnnotation}.png`" alt="标注任务列表">
-
+                <div>
+                  <!-- 统一图标和文字间距 -->
+                  <div style="white-space: nowrap; display: flex; align-items: center; gap: 8px;">
+                    <el-icon :style="{ fontSize: '24px'}"><ElIcons.List /></el-icon>
+                    <span>标注任务列表</span>
+                  </div>
+                </div>
             </div>
             <!-- 状态图标说明 -->
             <div class="status-legend">
@@ -1568,7 +1589,7 @@ const handleMouseUp = (button, rowId) => {
                 @mouseleave="handleMouseLeave('annotate', row.id)"
                 @mousedown="handleMouseDown('annotate', row.id)"
                 @mouseup="handleMouseUp('annotate', row.id)">
-                <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.id]['annotate'] === '正常' ? '正常' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" />
+                <el-icon :style="{ fontSize: '24px', color: rowButtonStates[row.id]['annotate'] === '正常' ? 'initial' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '#409EFF' : '#F56C6C' }"><ElIcons.Edit /></el-icon>
               </div>
               <div class="operation-copy-button"
                 @click="handleExportTask(row)"
@@ -1576,7 +1597,7 @@ const handleMouseUp = (button, rowId) => {
                 @mouseleave="handleMouseLeave('delete', row.id)"
                 @mousedown="handleMouseDown('delete', row.id)"
                 @mouseup="handleMouseUp('delete', row.id)">
-                <img :src="`/pic/dataAnnotation/小删除-${rowButtonStates[row.id]['delete'] === '正常' ? '正常' : rowButtonStates[row.id]['delete'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="删除" />
+                <el-icon :style="{ fontSize: '24px', color: rowButtonStates[row.id]['delete'] === '正常' ? 'initial' : rowButtonStates[row.id]['delete'] === '悬浮' ? '#409EFF' : '#F56C6C' }"><ElIcons.Delete /></el-icon>
               </div>
               <div class="operation-delete-button"
                 @click="handleDeleteTask(row)"
@@ -1584,7 +1605,7 @@ const handleMouseUp = (button, rowId) => {
                 @mouseleave="handleMouseLeave('share', row.id)"
                 @mousedown="handleMouseDown('share', row.id)"
                 @mouseup="handleMouseUp('share', row.id)">
-                <img :src="`/pic/dataAnnotation/分享-${rowButtonStates[row.id]['share'] === '正常' ? '正常' : rowButtonStates[row.id]['share'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="分享" />
+                <el-icon :style="{ fontSize: '24px', color: rowButtonStates[row.id]['share'] === '正常' ? 'initial' : rowButtonStates[row.id]['share'] === '悬浮' ? '#409EFF' : '#F56C6C' }"><ElIcons.Share /></el-icon>
               </div>
             </template>
           </el-table-column>
@@ -1743,7 +1764,7 @@ const handleMouseUp = (button, rowId) => {
       <div class="review-dialog-content">
         <!-- 图片显示区域 (红框1) -->
         <div class="image-display-area">
-          <img :src="reviewData.images[reviewData.currentImageIndex].url" alt="当前图片" class="current-image">
+          <img :src="reviewData.images[reviewData.currentImageIndex].originalUrl" alt="当前图片" class="current-image">
         </div>
         
         <!-- 操作按钮栏 (红框2) -->
@@ -1761,7 +1782,7 @@ const handleMouseUp = (button, rowId) => {
                  class="thumbnail" 
                  :class="{ 'active': index === reviewData.currentImageIndex, 'processed': image.status !== 'pending' }"
                  @click="selectImage(index)">
-              <img :src="image.url" alt="缩略图">
+              <img :src="image.thumbUrl" alt="缩略图">
               <div class="thumbnail-status">{{ image.status !== 'pending' ? '已经处理的' : '未处理的' }}</div>
             </div>
           </div>
