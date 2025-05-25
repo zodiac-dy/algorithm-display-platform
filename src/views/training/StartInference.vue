@@ -243,7 +243,7 @@ onMounted(() => {
           <div class="progress-bar">
             <div class="progress" :style="{ width: progress + '%' }"></div>
           </div>
-          <div class="progress-text">{{ progress }}%</div>
+          <div class="progress-text">{{ progress.toFixed(2) }}%</div>
         </div>
         
         <!-- 缩略图区域 -->

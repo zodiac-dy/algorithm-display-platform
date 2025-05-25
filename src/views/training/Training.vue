@@ -392,7 +392,7 @@ onBeforeUnmount(() => {
 }
 
 .progress-bar {
-  width: 100%;
+  width: 40%;
   height: 20px;
   background-color: #f0f0f0;
   border-radius: 10px;

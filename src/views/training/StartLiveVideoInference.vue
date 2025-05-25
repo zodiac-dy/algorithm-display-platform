@@ -275,15 +275,15 @@ onMounted(() => {
           <!-- <div class="video-area" v-if="!showPictureArea">
             <video id="videoPlayer" controls width="100%" style="max-width: 800px; margin: 0 auto; display: block;">
           </video> -->
-          <img id="liveVideo" :src="`http://${ip.value}:${liveVideoPort.value}/${liveVideoGateway.value}/${weightID.value}`" />
+          <img id="liveVideo" :src="`http://${ip}:${liveVideoPort}${liveVideoGateway}/${weightID}`" />
         </div>
         <!-- 导出按钮 -->
         <!-- <div class="export-button">
           <button @click="exportImages">导出</button>
         </div> -->
-        <div class="reinference-button">
+        <!-- <div class="reinference-button">
           <el-button @click="reInference" :disabled="currentInferenceStatus !== 'finished'">重新开始推理</el-button>
-        </div>
+        </div> -->
       </div>
     </div>
   

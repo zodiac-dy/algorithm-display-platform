@@ -72,4 +72,14 @@ const router = createRouter({
   ]
 })
 
+// 全局路由守卫：控制/training路径访问权限
+router.beforeEach((to, from, next) => {
+  // 目标路径是/training且来源不是/model-training时重定向
+  if (to.path === '/training' && from.path !== '/model-training') {
+    next('/model-training')
+  } else {
+    next()
+  }
+})
+
 export default router
