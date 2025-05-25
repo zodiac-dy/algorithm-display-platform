@@ -11,6 +11,8 @@ import { wsManager } from '../utils/websocket'
 // 获取当前时间
 const currentTime = ref('')
 
+let uploadedSize = 0;
+
 // 更新时间的函数
 const updateTime = () => {
   const now = new Date()
@@ -40,7 +42,6 @@ const isPageDisabled = ref(false);
 
 // 鼠标事件处理
 const handleMouseEnter = (button, rowId) => {
-  
   if (rowId) {
     if (!rowButtonStates.value[rowId]) {
       rowButtonStates.value[rowId] = {}
@@ -88,6 +89,94 @@ const handleMouseUp = (button, rowId) => {
   // alert(rowButtonStates.value[rowId][button])
 }
 
+const calculateHash = async (file) => {
+  if (!file || !file.arrayBuffer) {
+    throw new Error('无效的文件对象或文件对象不支持arrayBuffer方法');
+  }
+  const buffer = await file.arrayBuffer();
+  const hash = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(hash))
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// 格式化文件大小
+const formatFileSize = (bytes) => {
+  if (bytes === 0) return '0 Bytes';
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
+
+const uploadFile = async (file, sessionId, port, gateway) => {
+  console.log("file", file)
+  console.log("file.arrayBuffer()", file.arrayBuffer())
+  const CHUNK_SIZE = 1024 * 1024; // 1MB
+  
+  // 使用动态地址建立新的WebSocket连接
+  const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
+  const dataWs = new WebSocket(`ws://${serverIp}:${port}${gateway}`);
+  await new Promise((resolve, reject) => {
+    dataWs.onopen = resolve;
+    dataWs.onerror = reject;
+  });
+  
+  let fileUploaded = 0;
+  
+  try {
+    // 确保file是有效的File对象
+    if (!file.arrayBuffer) {
+      throw new Error('无效的文件对象111');
+    }
+    // 统一处理两种文件对象结构
+    const fileObj = file.file || file;
+    // 验证文件对象是否支持arrayBuffer方法
+    if (!fileObj.arrayBuffer) {
+      throw new Error('文件对象不支持arrayBuffer方法');
+    }
+    
+    // console.log(fileObj)
+
+    const requestData = {
+      session_id: sessionId,
+      name: fileObj.name,
+      size: fileObj.size,
+      hash: await calculateHash(fileObj)
+    }
+    console.log(requestData)
+    // 发送文件元数据
+    dataWs.send(JSON.stringify(requestData));
+
+    // 分块上传
+    let offset = 0;
+    while (offset < file.size) {
+      const chunk = file.slice(offset, offset + CHUNK_SIZE);
+      dataWs.send(await chunk.arrayBuffer());
+      fileUploaded += chunk.size;
+      uploadedSize += chunk.size;
+      
+      // 下面添加对元素是否存在的检查，避免出现空指针错误。
+      // const progress = (uploadedSize / totalSize * 100).toFixed(1);
+      // const progressBar = document.querySelector('.upload-progress-bar');
+      // if (progressBar) {
+      //   progressBar.style.width = `${progress}%`;
+      // } else {
+      //   console.error('进度条元素未找到'); 
+      // }
+      
+      offset += chunk.size;
+    }
+  } catch (error) {
+    console.error('文件上传出错:', error);
+    throw error;
+  } finally {   
+    // 确保关闭WebSocket连接
+    if (dataWs && dataWs.readyState === WebSocket.OPEN) {
+      dataWs.close();
+    }
+  }
+}
+
 // 打开文件选择对话框
 const fileInput = ref(null)
 
@@ -97,7 +186,7 @@ const selectImportFile = async () => {
     const fileInput = document.createElement('input')
     fileInput.type = 'file'
     fileInput.multiple = false
-    fileInput.accept = '.ismn'
+    fileInput.accept = '.nmsi'
     fileInput.style.display = 'none'
     document.body.appendChild(fileInput)
     
@@ -127,19 +216,21 @@ const selectImportFile = async () => {
       let response = await wsManager.sendMessage(requestData)
       console.log("收到回复【文件导入】, response=", response)
       if (response.status !== 1) {
-        ElMessage.error(response.message || '文件导入失败')
+        ElMessage.error('请求后端回复异常')
         return
       } 
       
       ElMessage.success('开始上传文件...');
-      const { port, gateway, session_id: sessionId } = response.params
-      session_id = sessionId
-      await uploadFile(file, session_id, port, gateway)
+      const { port, gateway, session_id} = response.params;
+      await uploadFile(file, session_id, port, gateway);
       
       // 上传完成后，等待后端确认完成
       const comfirmRequestData = {
         operation: 'import_process_done',
         authToken: localStorage.getItem('authToken') || '',
+        params: {
+          session_id: session_id,
+        }
       }
       console.log("开始请求【导入文件确认】, requestData=", comfirmRequestData)
       response = await wsManager.sendMessage(comfirmRequestData)
@@ -202,14 +293,41 @@ const statusLabels = {
 }
 
 // 更新本地标注任务列表数据
-const updateAnnotationTaskData = (response) => { 
-    annotationTasks.value = response.params.map(task => ({
-      id: task.id || Math.random().toString(36).substr(2, 9),
-      source: '标注来源',
-      name: task.name,
-      description: task.desc,
-      status: task.labelstatus
-    }))
+const updateAnnotationTaskData = (response, clear) => { 
+  // 过滤掉已存在的任务ID
+  // console.log('updateAnnotationTaskData, response=', response) 
+  if (clear) {
+    annotationTasks.value = []; // 清空任务列表
+  } 
+  
+  const newTasks = response.params.filter(task => !annotationTasks.value.some(t => t.id === task.id)).map(task => ({
+    id: task.id,
+    source: '标注来源',
+    name: task.name,
+    description: task.desc,
+    status: task.labelstatus
+  }));
+  
+  // annotationTasks.value = response.params.map(task => ({
+  //   id: task.id,
+  //   source: '标注来源',
+  //   name: task.name,
+  //   description: task.desc,
+  //   status: task.labelstatus
+  // }))
+  
+  annotationTasks.value = annotationTasks.value.concat(newTasks);
+ 
+  // 在获取任务列表后初始化 
+  annotationTasks.value.forEach(task => { 
+    if (!rowButtonStates.value[task.id]) { 
+      rowButtonStates.value[task.id] = { 
+        annotate: '正常', 
+        delete: '正常', 
+        share: '正常' 
+      } 
+    } 
+  }) 
 }
 
 // 获取标注任务列表
@@ -228,9 +346,10 @@ const getAnnotationTasks = async () => {
       params: []
     } 
     console.log("开始请求【获取标注任务列表】, requestData=", requestData);
-    // response = await wsManager.sendMessage(requestData);
+    response = await wsManager.sendMessage(requestData);
     console.log("收到回复【获取标注任务列表】, response=", response);
     if (response.status !== 1) {
+      ElMessage.error('请求后端回复异常')
       return
     }
   
@@ -251,8 +370,8 @@ onMounted(() => {
   
   // Initialize button states for all tasks
   annotationTasks.value.forEach(task => {
-    if (!rowButtonStates.value[task.index]) {
-      rowButtonStates.value[task.index] = {
+    if (!rowButtonStates.value[task.id]) {
+      rowButtonStates.value[task.id] = {
         annotate: '正常',
         delete: '正常',
         share: '正常'
@@ -260,38 +379,39 @@ onMounted(() => {
     }
   })
 })
+
 // 模拟数据 
 const annotationTasks = ref([
   {
-    index: 1,
+    id: 1,
     source: '标注来源1',
     name: '进程1',
     description: '描述描述描述描述描述描述描述描述描述描述描述描述',
     status: 2 
   },
   {
-    index: 2,
+    id: 2,
     source: '标注来源2',
     name: '进程2',
     description: '描述描述描述描述描述描述描述描述描述描述描述',
     status: 1 
   },
   {
-    index: 3,
+    id: 3,
     source: '标注来源3',
     name: '进程3',
     description: '描述描述描述描述描述描述描述描述描述描述描述',
     status: 1 
   },
   {
-    index: 4,
+    id: 4,
     source: '标注来源4',
     name: '进程4',
     description: '描述描述描述描述描述描述描述描述描述描述描述',
     status: 0 
   },
   {
-    index: 5,
+    id: 5,
     source: '标注来源5',
     name: '进程5',
     description: '描述描述描述描述描述描述描述描述描述描述描述',
@@ -417,6 +537,7 @@ const handleStartLabelProcess = async (row) => {
     let response = await wsManager.sendMessage(requestData);
     console.log("收到回复【开始标注任务列表】, response=", response);
     if (response.status !== 1) {
+      ElMessage.error('请求后端回复异常')
       return
     }
     
@@ -479,7 +600,7 @@ const handleResendLabelProcess = async (row) => {
     let response = await wsManager.sendMessage(requestData);
     console.log("收到回复【回传子进程】, response=", response);
     if (response.status === 1) {
-      await ElMessageBox.alert(`已生成进程文件，请及时取走：${response.params.process_url}`, '提示', {
+      await ElMessageBox.alert(`已生成进程文件，请及时取走：${response.params.url}`, '提示', {
         confirmButtonText: '确定'
       });
     }
@@ -510,6 +631,7 @@ const emptyFunc = async () => {
     let response = await wsManager.sendMessage(requestData);
     console.log("收到回复【】, response=", response);
     if (response.status !== 1) {
+      ElMessage.error('请求后端回复异常')
       return
     }
   } catch (error) {
@@ -546,7 +668,7 @@ const emptyFunc = async () => {
     </div>
 
     <!-- 主要内容区域 -->
-    <div class="main-content">
+    <div class="main-content" :disabled="isPageDisabled" :style="{ pointerEvents: isPageDisabled ? 'none' : 'auto', opacity: isPageDisabled ? 0.5 : 1 }">
       <!-- 顶部栏 -->
       <div class="top-bar">
         <div class="system-name">青鸟</div>
@@ -593,7 +715,7 @@ const emptyFunc = async () => {
         </div>
         <!-- 任务表格区 -->
         <el-table :data="annotationTasks" style="width: 100%" height="calc(100vh - 180px)" border>
-          <el-table-column type="index" label="序号" width="80"/>
+          <el-table-column type="id" label="序号" width="80"/>
           <el-table-column prop="source" label="标注进程来源" width="180" />
           <el-table-column prop="name" label="标注进程名称" width="180" />
           <el-table-column prop="description" label="描述" min-width="300" />
@@ -611,35 +733,35 @@ const emptyFunc = async () => {
               <!-- <el-button size="small" @click="handleEdit(row)">编辑</el-button> -->
               <div class="operation-normal-button"
                 @click="handleStartLabelProcess(row)"
-                @mouseenter="handleMouseEnter('annotate', row.index)"
-                @mouseleave="handleMouseLeave('annotate', row.index)"
-                @mousedown="handleMouseDown('annotate', row.index)"
-                @mouseup="handleMouseUp('annotate', row.index)">
-                <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.index]['annotate'] === '正常' ? '正常' : rowButtonStates[row.index]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" />
+                @mouseenter="handleMouseEnter('annotate', row.id)"
+                @mouseleave="handleMouseLeave('annotate', row.id)"
+                @mousedown="handleMouseDown('annotate', row.id)"
+                @mouseup="handleMouseUp('annotate', row.id)">
+                <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.id]['annotate'] === '正常' ? '正常' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" />
               </div>
               <div class="operation-delete-button"
                 @click="handleDelete(row)"
-                @mouseenter="handleMouseEnter('delete', row.index)"
-                @mouseleave="handleMouseLeave('delete', row.index)"
-                @mousedown="handleMouseDown('delete', row.index)"
-                @mouseup="handleMouseUp('delete', row.index)">
-                <img :src="`/pic/dataAnnotation/小删除-${rowButtonStates[row.index]['delete'] === '正常' ? '正常' : rowButtonStates[row.index]['delete'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="删除" />
+                @mouseenter="handleMouseEnter('delete', row.id)"
+                @mouseleave="handleMouseLeave('delete', row.id)"
+                @mousedown="handleMouseDown('delete', row.id)"
+                @mouseup="handleMouseUp('delete', row.id)">
+                <img :src="`/pic/dataAnnotation/小删除-${rowButtonStates[row.id]['delete'] === '正常' ? '正常' : rowButtonStates[row.id]['delete'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="删除" />
               </div>
               <div class="operation-normal-button"
                 @click="handleCompleteLabelProcess(row)"
-                @mouseenter="handleMouseEnter('annotate', row.index)"
-                @mouseleave="handleMouseLeave('annotate', row.index)"
-                @mousedown="handleMouseDown('annotate', row.index)"
-                @mouseup="handleMouseUp('annotate', row.index)">
-                <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.index]['annotate'] === '正常' ? '正常' : rowButtonStates[row.index]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" />
+                @mouseenter="handleMouseEnter('annotate', row.id)"
+                @mouseleave="handleMouseLeave('annotate', row.id)"
+                @mousedown="handleMouseDown('annotate', row.id)"
+                @mouseup="handleMouseUp('annotate', row.id)">
+                <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.id]['annotate'] === '正常' ? '正常' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" />
               </div>
               <div class="operation-share-button"
                 @click="handleResendLabelProcess(row)"
-                @mouseenter="handleMouseEnter('share', row.index)"
-                @mouseleave="handleMouseLeave('share', row.index)"
-                @mousedown="handleMouseDown('share', row.index)"
-                @mouseup="handleMouseUp('share', row.index)">
-                <img :src="`/pic/dataAnnotation/分享-${rowButtonStates[row.index]['share'] === '正常' ? '正常' : rowButtonStates[row.index]['share'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="分享" />
+                @mouseenter="handleMouseEnter('share', row.id)"
+                @mouseleave="handleMouseLeave('share', row.id)"
+                @mousedown="handleMouseDown('share', row.id)"
+                @mouseup="handleMouseUp('share', row.id)">
+                <img :src="`/pic/dataAnnotation/分享-${rowButtonStates[row.id]['share'] === '正常' ? '正常' : rowButtonStates[row.id]['share'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="分享" />
             </div>
             </template>
           </el-table-column>
@@ -678,7 +800,7 @@ const emptyFunc = async () => {
                       <p>添加图片，仅显示筛选完成的包，供用户选择要添加的图</p>
                     </div>
                     <div v-else class="image-grid">
-                      <div v-for="(file, index) in taskForm.images" :key="index" class="image-item">
+                      <div v-for="(file, id) in taskForm.images" :key="id" class="image-item">
                         <img :src="file.path" :alt="file.name" class="preview-image" />
                       </div>
                     </div>

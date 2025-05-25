@@ -5,11 +5,15 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { logger } from '../utils/logger'
 import { wsManager } from '../utils/websocket'
 import { pa } from 'element-plus/es/locales.mjs'
+import * as ElIcons from '@element-plus/icons-vue'
 
 // 路由
 const router = useRouter()
 
 let IS_TEST = false;
+
+// DataManagement.vue 文件下页面禁用状态 
+const isPageDMDisabled = ref(false);
 
 // 数据导入弹窗显示状态
 const importDialogVisible = ref(false)
@@ -167,7 +171,7 @@ const uploadFile = async (file, sessionId, port, gateway) => {
   try {
     // 确保file是有效的File对象
     if (!file.arrayBuffer) {
-      throw new Error('无效的文件对象!');
+      throw new Error('无效的文件对象111');
     }
     // console(111111)
     // 统一处理两种文件对象结构
@@ -198,12 +202,14 @@ const uploadFile = async (file, sessionId, port, gateway) => {
       fileUploaded += chunk.size;
       uploadedSize += chunk.size;
       
-      // 更新进度
-    const progress = (uploadedSize / totalSize * 100).toFixed(1);
-    const progressBar = document.querySelector('.upload-progress-bar');
-    if (progressBar) {
-      progressBar.style.width = `${progress}%`;
-    }
+      // 下面添加对元素是否存在的检查，避免出现空指针错误。
+      // const progress = (uploadedSize / totalSize * 100).toFixed(1);
+      // const progressBar = document.querySelector('.upload-progress-bar');
+      // if (progressBar) {
+      //   progressBar.style.width = `${progress}%`;
+      // } else {
+      //   console.error('进度条元素未找到'); 
+      // }
       
       offset += chunk.size;
     }
@@ -254,7 +260,7 @@ const labelTaskImportProcess = async () => {
       let response = await wsManager.sendMessage(requestData);
       console.log("收到回复【任务进程导入】, response=", response);
       if (response.status !== 1) {
-        ElMessage.error(response.message || '任务进程导入失败');
+        ElMessage.error('请求后端回复异常')
         return; 
       } 
       
@@ -442,34 +448,6 @@ const getTaskDetail = async (row) => {
   }
 }
 
-// 显示审核弹窗
-const reviewProcess = async (task, process) => {
-  try {
-    const requestData = {
-      operation: 'labeltask_audit',
-      authToken: localStorage.getItem('authToken') || '',
-      params: { 
-        task_id: task.id, 
-        process_id: process.name
-      }
-    } 
-    console.log('开始请求【审核】, reqData=', requestData) 
-    const response = await wsManager.sendMessage(requestData)
-    console.log('收到回复【审核】, response=', response) 
-    if (response.status !== 1) {
-      ElMessage.error('审核功能失败')
-      return;
-    }
-
-    // 显示审核弹窗逻辑
-    // currentProcess.value = process
-    // reviewDialogVisible.value = true
-  } catch (error) {
-    console.error('请求审核出错:', error);
-    ElMessage.error('请求审核失败');
-  }
-}
-
 // 模拟数据 
 const taskData = ref({ 
   name: '测试数据包', 
@@ -478,10 +456,11 @@ const taskData = ref({
   distributed: 30,
   status: 0,
 }) 
+
 const processes = ref([ 
-  { name: '进程1', passed: 30 , failed: 30, total: 300}, 
-  { name: '进程2', passed: 60 , failed: 0, total: 100}, 
-  { name: '进程3', passed: 90 , failed: 0, total: 150}, 
+  { name: '进程1', approved: 30, empty:40, discarded: 30, total: 100}, 
+  { name: '进程2', approved: 60, empty:40, discarded: 0, total: 100}, 
+  { name: '进程3', approved: 90, empty:40, discarded: 20, total: 150}, 
 ])
 
 // 派发任务 
@@ -548,19 +527,65 @@ const distributeTask = async () => {
   }
 };
 
+// 任务标注完成封包:封包的顺序是1.子进程先封包，2.任务封包 
+const completeSubpackage = async () => {
+  try {
+    // 模拟回包数据
+    let response = {
+      operation: 'labeltask_over',
+      authToken: localStorage.getItem('authToken') || '',
+      status: 1,
+      params: [
+        { 
+          task_id: '20250522172020',
+          desc: '这他妈是一个新的标注任务，别寄吧看了',
+          labelstatus: 2,
+          name: '新的标注任务'
+        }
+      ]
+    }
+    
+    if (!IS_TEST) {
+      const requestData = {
+        operation: 'labeltask_over',
+        authToken: localStorage.getItem('authToken') || '',
+        params: {
+          task_id: taskData.value.id,
+        }
+      };
+      console.log('开始请求【任务完成封包】, reqData=', requestData) 
+      response = await wsManager.sendMessage(requestData)
+    }
+
+    console.log('收到回复【任务完成封包】, response=', response) 
+    if (response.status !== 1) {
+      ElMessage.error(response.message || '任务封包失败');
+      return
+    }
+   
+    // 封包完成后，更新任务状态为完成
+    taskData.value.status = 2
+    updateTaskList(response, true)
+    taskDetailDialogVisible.value = false 
+  } catch (error) {
+    console.error('任务派发出错:', error);
+    ElMessage.error('任务派发失败');
+  }
+};
+
 const updateTaskDetails = (row, response) => {
   const { params } = response;
-  
+
   // 如果row存在，则更新taskData
   if (row) {
     taskData.value = {
-      id: row.id, 
       ...taskData.value,
+      id: row.id, 
       name: row.name,
       description: row.description,
       distributed: params.process_count || taskData.value.distributed,
       status: row.status,
-    };
+    }
   }
   taskData.value.total = params.task_total || taskData.value.total; 
   taskData.value.status = params.task_status || taskData.value.status; 
@@ -572,30 +597,22 @@ const updateTaskDetails = (row, response) => {
   params.process_list.forEach(process => {
     if (!seen.has(process.process_id)) {
       seen.add(process.process_id);
+      let statusCounts = process.process_status_count || [0, 0, 0, 0, 0, 0, 0, 0, 100]
+      let statusCountTotal = process.process_total || 100
       uniqueProcesses.push({
         name: process.process_id,
-        passed: process.process_status_count[0] || 0,
-        failed: process.process_status_count[1] || 0,
-        total: process.process_total || 0
+        total: statusCountTotal,
+        process_status_count: statusCounts, 
+        approved: statusCounts[0],
+        empty: statusCounts[1],
+        discarded: statusCounts[2],
+        others: statusCountTotal - statusCounts[0] - statusCounts[1] - statusCounts[2]
       });
     }
   });
   
   processes.value = uniqueProcesses;
 };
-
-// 审核数据
-const reviewData = ref({
-  images: [
-    { id: 1, url: '/pic/dataManagement/数据集.png', status: 'pending' },
-    { id: 2, url: '/pic/dataManagement/数据集.png', status: 'pending' },
-    { id: 3, url: '/pic/dataManagement/数据集.png', status: 'pending' },
-    { id: 4, url: '/pic/dataManagement/数据集.png', status: 'pending' },
-    { id: 5, url: '/pic/dataManagement/数据集.png', status: 'pending' }
-  ],
-  currentImageIndex: 0,
-  progress: 0
-})
 
 const dataPackageDialogVisible = ref(false)
 const dataPackageList = ref([])
@@ -640,29 +657,34 @@ const handleCreate = async () => {
 }
 
 // 刷新任务列表
-const updateTaskList = (response) => { 
-   // 过滤掉已存在的任务ID
-   const newTasks = response.params.filter(task => 
-     !taskList.value.some(t => t.id === task.id)
-   ).map(task => ({
-     id: task.id, 
-     name: task.name, 
-     description: task.desc, 
-     status: task.labelstatus 
-   }));
-   
-   taskList.value = taskList.value.concat(newTasks);
+const updateTaskList = (response, clear) => { 
+  // 过滤掉已存在的任务ID
+  console.log('updateTaskList, response', response) 
+  if (clear) {
+    taskList.value = []; // 清空任务列表
+  } 
+  
+  const newTasks = response.params.filter(task => 
+    !taskList.value.some(t => t.id === task.id)
+  ).map(task => ({
+    id: task.id, 
+    name: task.name, 
+    description: task.desc, 
+    status: task.labelstatus 
+  }));
+  
+  taskList.value = taskList.value.concat(newTasks);
  
-   // 在获取任务列表后初始化 
-   taskList.value.forEach(task => { 
-     if (!rowButtonStates.value[task.id]) { 
-       rowButtonStates.value[task.id] = { 
-         annotate: '正常', 
-         delete: '正常', 
-         share: '正常' 
-       } 
-     } 
-   }) 
+  // 在获取任务列表后初始化 
+  taskList.value.forEach(task => { 
+    if (!rowButtonStates.value[task.id]) { 
+      rowButtonStates.value[task.id] = { 
+        annotate: '正常', 
+        delete: '正常', 
+        share: '正常' 
+      } 
+    } 
+  }) 
  }
 
 const taskForm = ref({
@@ -1035,20 +1057,22 @@ onBeforeUnmount(() => {
     delete window._currentMessageHandler
   }
 })
+
 onMounted(() => {
     // 更新时间
     updateTime()
     setInterval(updateTime, 1000)
+    
     // Initialize button states for all tasks
     taskList.value.forEach(task => {
-    if (!rowButtonStates.value[task.id]) {
-      rowButtonStates.value[task.id] = {
-        annotate: '正常',
-        delete: '正常',
-        share: '正常'
+      if (!rowButtonStates.value[task.id]) {
+        rowButtonStates.value[task.id] = {
+          annotate: '正常',
+          delete: '正常',
+          share: '正常'
+        }
       }
-    }
-  })
+    })
 })
 
 // 在setup函数中添加
@@ -1206,7 +1230,7 @@ const startAutoFilter = async () => {
     baseUrl.value = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
     // alert(response.status)
     if (response.status === 1) {
-        
+
       console.log("自动筛选完成")
       allFiles.value = response.params.filelist.unfiltered.map(file => ({
         ...file,
@@ -1293,7 +1317,6 @@ const rowButtonStates = ref({})
 // 鼠标事件处理
 const handleMouseEnter = (button, rowId) => {
   // console.log(button, rowId)
-  
   if (rowId) {
     if (!rowButtonStates.value[rowId]) {
       rowButtonStates.value[rowId] = {}
@@ -1420,10 +1443,14 @@ const handleMouseUp = (button, rowId) => {
                 @mousedown="handleMouseDown('dataAnnotation')"
                 @mouseup="handleMouseUp('dataAnnotation')"
                 @click="getAnnotationList">
-              <img :src="`/pic/dataManagement/生成标注任务-${buttonStates.dataAnnotation}.png`" alt="标注任务列表">
-
-            </div> 
-            <button class="confirm-button" @click="getAnnotationList">生成标注任务</button>
+                <div>
+                  <!-- 统一图标和文字间距 -->
+                  <div style="white-space: nowrap; display: flex; align-items: center; gap: 8px;">
+                    <el-icon :style="{ fontSize: '24px'}"><ElIcons.List /></el-icon>
+                    <span>标注任务列表</span>
+                  </div>
+                </div>
+            </div>
             <!-- 状态图标说明 -->
             <div class="status-legend">
               <div class="legend-item">
@@ -1470,8 +1497,8 @@ const handleMouseUp = (button, rowId) => {
 
     <!-- 右键菜单 -->
     <div v-if="contextMenuVisible" class="context-menu" :style="{ top: contextMenuPosition.y + 'px', left: contextMenuPosition.x + 'px' }">
-      <div class="context-menu-item" @click="formatDataset" :class="{ 'disabled': currentDataset?.status !== 'imported' }" :disabled="currentDataset?.status !== 'imported'">格式化</div>
-      <div class="context-menu-item" @click="startFilter" :class="{ 'disabled': currentDataset?.status !== 'formated' }" :disabled="currentDataset?.status !== 'formated'">开始筛选</div>
+      <div class="context-menu-item" @click="formatDataset" :class="{ 'disabled': currentDataset?.status !== 'imported' }">格式化</div>
+      <div class="context-menu-item" @click="startFilter" :class="{ 'disabled': currentDataset?.status !== 'formated' }">开始筛选</div>
       <!-- <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div> -->
     </div>
     
@@ -1747,7 +1774,7 @@ const handleMouseUp = (button, rowId) => {
                   <div class="discard-progress" :style="{ width: process.discarded / process.total * 100 + '%', 'background-color': '#696969' }" :title="'丢弃：' + process.discarded"></div>
                   <div class="others-progress" :style="{ width: process.others / process.total * 100 + '%', 'background-color': '#FF6347' }" :title="'未审核：' + process.others"></div>
                 </div>
-                <button class="review-button" @click="reviewProcess(task, process)">审核</button>
+                <button class="review-button" @click="showReviewDialog(taskData, process)">审核</button>
               </div>
             </div>
           </div>
