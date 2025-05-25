@@ -104,7 +104,7 @@ const goToHome = () => {
                @mouseup="handleMouseUp('user')">
             <img :src="`/pic/dataManagement/用户-${buttonStates.user}.png`" alt="用户">
           </div>
-          <span class="username">用户：XXXX</span>
+          <span class="username">用户：admin</span>
         </div>
       </div>
 

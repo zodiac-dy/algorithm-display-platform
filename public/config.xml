@@ -2,7 +2,7 @@
 <config>
   <server>
     <ip>192.168.1.18</ip>
-    <liveVideoPort>8000</liveVideoPort>
+    <liveVideoPort>8002</liveVideoPort>
   </server>
   <export>
     <path>D:/exports/</path>

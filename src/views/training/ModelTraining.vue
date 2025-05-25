@@ -61,11 +61,11 @@ const handleMouseUp = (button) => {
   buttonStates.value[button] = '悬浮'
 }
 
-    const handleRadioClick = (weightId) => {
-      if (selectedWeight.value === weightId) {
-        selectedWeight.value = null;
-      }
-    };
+const handleRadioClick = (weightId) => {
+  if (selectedWeight.value === weightId) {
+    selectedWeight.value = null;
+  }
+};
     // 当前步骤
 const currentStep = ref(1) // 1: 算法设置, 2: 数据集选择
 
@@ -77,7 +77,7 @@ const selectedDataset = ref('')
 
 // WebSocket datasets
 const datasets = ref([])
-
+const timeSort = ref('latest')
 const currentDataset = ref([])
 const filterDialogVisible = ref(false)
 
@@ -264,9 +264,6 @@ const handleWeightVisibilityChange = async (weight) => {
 
 // 用户列表
 const userList = ref([])
-
-// 时间排序方式
-const timeSort = ref('时间倒序')
 
 // 处理时间排序变化
 const handleTimeSortChange = async () => {
@@ -778,7 +775,7 @@ onMounted(() => {
                @mouseup="handleMouseUp('user')">
             <img :src="`/pic/dataManagement/用户-${buttonStates.user}.png`" alt="用户">
           </div>
-          <span class="username">用户：XXXX</span>
+          <span class="username">用户：admin</span>
         </div>
       </div>
       
@@ -1011,7 +1008,7 @@ onMounted(() => {
                   @click="handleStartTrain">
                 开始训练
               </div>
-              <el-button class=“test-button” type="primary" v-bLoading="(next) => handleSubmit(next)">点击按钮</el-button>
+              <!-- <el-button class=“test-button” type="primary" v-bLoading="(next) => handleSubmit(next)">点击按钮</el-button> -->
             </div>
           </div>
 
@@ -1230,18 +1227,22 @@ onMounted(() => {
 
 .algorithm-selection-area {
   display: flex;
+  align-items: center;
+  gap: 20%;
   margin-bottom: 20px;
 }
 
 .algorithm-name,
 .algorithm-scene {
   flex: 1;
-  margin-right: 11%;
+  display: flex;  
+  align-items: center;
+  gap: 8px;
 }
 
 .algorithm-name select,
 .algorithm-scene input {
-  width: 100%;
+  flex: 1;
   padding: 8px;
   border: 1px solid #ddd;
   border-radius: 4px;

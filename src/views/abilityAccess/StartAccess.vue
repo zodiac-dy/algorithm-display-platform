@@ -1,5 +1,21 @@
 <script setup>
 import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
+
+const accessResult = ref(null) // 初始化ref为null
+
+// 确保sessionStorage读取失败时保持null
+onMounted(() => {
+  const storedResult = sessionStorage.getItem('accessResult')
+  if (storedResult) {
+    try {
+      const parsed = JSON.parse(storedResult)
+      accessResult.value = parsed ? parsed : null
+    } catch (e) {
+      // console.error('解析评估结果失败:', e)
+      accessResult.value = null
+    }
+  }
+})
 import { useRouter } from 'vue-router'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -10,7 +26,7 @@ const goToHome = () => {
   router.push('/')
 }
 
-let currentAccessStatus = 'notask' //notask无任务 accessing评估中 finished已完成
+let currentAccessStatus = sessionStorage.getItem('currentAccessStatus ') //notask无任务 accessing评估中 finished已完成
 
 let noTaskNum = 0;
 // 进度条数据
@@ -46,18 +62,18 @@ const reAccess = async () => {
     
     currentAccessStatus = 'notask'
     sessionStorage.setItem('currentAccessStatus', currentAccessStatus)
-    sessionStorage.removeItem('thumbnails')
+    sessionStorage.removeItem('accessResult')
     
     ElMessage.success('已重置评估状态')
 
-    router.push('/inference-demo')
+    router.push('/ability-access')
   } catch (error) {
-    console.log('用户取消评估推理')
+    console.log('评估操作错误', error)
   }
 }
 
 // 监听推理心跳更新进度
-const handleInferenceHeartbeat = (data) => {
+const handleAccessHeartbeat = (data) => {
   console.log('收到评估心跳', data)
   if (data.params.percent === -1) {
     loading.value = true
@@ -66,52 +82,48 @@ const handleInferenceHeartbeat = (data) => {
   loading.value = false
   progress.value = data.params.percent * 100
   
+  currentAccessStatus = data.params.status
+  
   if (data.params.status === 'notask') {
     currentAccessStatus = 'finished'
     progress.value = 100
+    accessResult.value = data.params.result // 保存评估结果数据
+    sessionStorage.setItem('accessResult', JSON.stringify(accessResult.value)) // 存入sessionStorage
     
     if (wsManager.ws) {
-      wsManager.ws.removeEventListener('message', handleInferenceHeartbeat)
+      wsManager.ws.removeEventListener('message', handleAccessHeartbeat)
     }
   } 
+  sessionStorage.setItem('currentAccessStatus', currentAccessStatus)
+  console.log("currentAccessStatus: ", currentAccessStatus)
 }
 
-const handleEvaluationResult = (data) => {
-  console.log('收到评估结果', data)
-  if (data.operation === 'val_finish') {
-    const { score, rankList } = data.params
+// const handleEvaluationResult = (data) => {
+//   console.log('收到评估结果', data)
+//   if (data.operation === 'val_finish') {
+//     const { score, rankList } = data.params
     
-    // 处理排行榜数据
-    const tableData = rankList.map(item => ({
-      weightName: item.weightName,
-      accountName: item.accountName,
-      score: item.score
-    }))
+//     // 处理排行榜数据
+//     const tableData = rankList.map(item => ({
+//       weightName: item.weightName,
+//       accountName: item.accountName,
+//       score: item.score
+//     }))
     
-    // 更新UI显示评估结果
-    evaluationScore.value = score
-    rankingList.value = tableData
-    showResultTable.value = true
-  }
-}
+//     // 更新UI显示评估结果
+//     evaluationScore.value = score
+//     rankingList.value = tableData
+//     showResultTable.value = true
+//   }
+// }
 
-// 在template中添加表格模板
-const template = `
-<el-card v-if="showResultTable" class="result-card">
-  <div class="score-display">
-    <span>您的评估得分: </span>
-    <el-tag type="success">{{ evaluationScore }}</el-tag>
-  </div>
-  
-  <el-table :data="rankingList" border style="width: 100%">
-    <el-table-column prop="weightName" label="权重名称" width="180" />
-    <el-table-column prop="accountName" label="账户名称" width="180" />
-    <el-table-column prop="score" label="得分" sortable />
-  </el-table>
-</el-card>
-`
+
 
 onMounted(async () => {
+  const storedResult = sessionStorage.getItem('accessResult')
+  if (storedResult && currentAccessStatus !== 'notask') {
+    accessResult.value = JSON.parse(storedResult)
+  }
   // 从sessionStorage恢复thumbnails数据
   currentAccessStatus = sessionStorage.getItem('currentAccessStatus')
   console.log("onMounted currentAccessStatus: ", currentAccessStatus)
@@ -134,10 +146,8 @@ onMounted(async () => {
   wsManager.ws.addEventListener('message', (event) => {
     const data = JSON.parse(event.data)
     if (data.operation === 'valheartbeat') {
-      handleInferenceHeartbeat(data)
-    } else if (data.operation === 'val_finish') {
-      handleEvaluationResult(data)
-    }
+      handleAccessHeartbeat(data)
+    } 
   })
   updateTime()
   setInterval(updateTime, 1000)
@@ -232,7 +242,7 @@ onMounted(() => {
                @mouseup="handleMouseUp('user')">
             <img :src="`/pic/dataManagement/用户-${buttonStates.user}.png`" alt="用户">
           </div>
-          <span class="username">用户：XXXX</span>
+          <span class="username">用户：admin</span>
         </div>
       </div>
       
@@ -246,20 +256,25 @@ onMounted(() => {
           <div class="progress-text">{{ Math.round(progress) }}%</div>
         </div>
         
-        <!-- 缩略图区域 -->
-        <div class="thumbnail-area" v-if="showPictureArea">
-          <div class="select-all">
-            <input type="checkbox" id="selectAll" v-model="selectAll">
-            <label for="selectAll">全选</label>
-          </div>
-          <div class="thumbnails">
-            <div class="thumbnail-item" v-for="(item, index) in thumbnails" :key="index" @dblclick="showOriginalImage(item.original)">
-              <input type="checkbox" :id="'thumb' + index" v-model="item.selected">
-              <label :for="'thumb' + index">
-                <img :src="item.src" :alt="'缩略图' + index">
-              </label>
-            </div>
-          </div>
+        <!--评估结果-->
+        <div class="access-result" v-if="accessResult" style="background: #f8f9fa; border-radius: 8px; padding: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin: 15px auto 0; max-width: 1000px;">
+          <div class="total-score" v-if="accessResult?.score !== undefined" style="font-size: 18px; font-weight: bold; color: #2c3e50; margin-bottom: 12px;">本次综合评分为: {{ accessResult?.score || '未获取到评分' }} 分</div>
+          <table class="rank-table" v-if="(accessResult?.rankList?.length || 0) > 0" style="width: 100%; border-collapse: collapse; background: white; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); table-layout: fixed;">
+            <thead>
+              <tr style="font-weight: bold; color: #4a4a4a;">
+                <th style="text-align: left; padding: 12px;">权重名称</th>
+                <th style="text-align: left; padding: 12px;">创建用户</th>
+                <th style="text-align: left; padding: 12px;">分数</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(item, index) in (accessResult?.rankList || [])" :key="index + item.weightName + item.accountName" style="border-top: 1px solid #f0f0f0;">
+                <td style="padding: 12px;">{{ item.weightName }}</td>
+                <td style="padding: 12px;">{{ item.accountName }}</td>
+                <td style="padding: 12px;"><span v-if="item?.score !== undefined">{{ item.score }} 分</span></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
         <!-- 导出按钮 -->
         <!--暂时隐藏导出按钮-->
@@ -269,12 +284,7 @@ onMounted(() => {
         <div class="reAccess-button">
           <el-button @click="reAccess" :disabled="currentAccessStatus !== 'finished'">重新开始评估</el-button>
         </div>
-        <!-- 大图弹窗 -->
-        <div class="image-dialog" v-if="dialogVisible" @click="dialogVisible = false">
-          <div class="dialog-content" @click.stop>
-            <img :src="currentImageUrl" alt="大图预览">
-          </div>
-        </div>
+        
       </div>
     </div>
   </div>
@@ -551,5 +561,14 @@ onMounted(() => {
 
 .username {
   color: #333;
+}
+
+.access-result {
+  background: #f8f9fa;
+  border-radius: 8px; 
+  padding: 16px; 
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+  margin-top: 15px;
+  width: 60%;
 }
 </style>

@@ -13,7 +13,7 @@ const goToModelTraining = () => {
 const goToInferenceDemo = () => {
   router.push('/inference-demo')
 }
-
+const loading = ref(false)
 // 获取当前时间
 const currentTime = ref('')
 
@@ -64,7 +64,7 @@ const trainingInfo = ref({
   dataset: '航行器数据集',
   weights: '预训练权重文件',
 })
-const MAX_HISTORY_LENGTH = 100 // 最大历史数据长度
+const MAX_HISTORY_LENGTH = 100000000 // 最大历史数据长度
 const lossData = ref([]) // 损失数据
 const historyData = ref([]) // 历史数据队列
 let heartbeatInterval = null // 心跳定时器
@@ -196,30 +196,39 @@ const handleTrainHeartbeat = (response) => {
       trainingStatus = 'finished'
       return
     } else if (response.params.status !== 'notask') {
-      trainingProgress.value = response.params.percent
+      
+      trainingProgress.value = response.params.percent * 100
       noTaskCount = 0 // 重置计数器
     }
 
-    
-    
-    // 更新损失数据
-    const newData = {
-      iteration: lossData.value.length,
-      loss: response.params.loss
-    }
-    lossData.value.push(newData)
+    if (response.params.loss !== -1) {
+      initCharts()
+      //页面取消loading状态
+      loading.value = false
+      // 更新损失数据
+      const newData = {
+        iteration: lossData.value.length,
+        loss: response.params.loss
+      }
+      lossData.value.push(newData)
 
-    // 保存到历史数据队列
-    historyData.value.push(newData)
-    if (historyData.value.length > MAX_HISTORY_LENGTH) {
-      historyData.value.shift()
+      // 保存到历史数据队列
+      historyData.value.push(newData)
+      if (historyData.value.length > MAX_HISTORY_LENGTH) {
+        historyData.value.shift()
+      }
+    } else {
+      // 如果没有新的损失数据，不更新图表
+      loading.value = true
     }
+    
+    
 
     // 保存到sessionStorage
     sessionStorage.setItem('trainingHistory', JSON.stringify(historyData.value))
     // 保存当前训练状态到sessionStorage
     sessionStorage.setItem('trainingStatus', trainingStatus)
-    initCharts()
+    
   }
 }
 
@@ -301,7 +310,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="model-training-container">
+  <div class="model-training-container" v-loading="loading">
     <!--  -->
     
     <!-- 主内容区域 -->
@@ -326,7 +335,7 @@ onBeforeUnmount(() => {
                @mouseup="handleMouseUp('user')">
             <img :src="`/pic/dataManagement/用户-${buttonStates.user}.png`" alt="用户">
           </div>
-          <span class="username">用户：XXXX</span>
+          <span class="username">用户：admin</span>
         </div>
       </div>
       
@@ -338,12 +347,12 @@ onBeforeUnmount(() => {
         <div class="progress-section">
             <div class="progress-bar">
                 <div class="progress" :style="{ width: trainingProgress + '%' }">
-                {{ trainingProgress.toFixed(4) }}%
+                {{ trainingProgress.toFixed(2) }}%
                 </div>
             </div>
         </div>
-        <!-- 基本信息 -->
-        <div class="info-section">
+        <!-- 基本信息 （暂时不显示）-->
+        <!-- <div class="info-section">
             <div class="info-item">
                 <span class="label">算法：</span>
                 <span class="value">{{ trainingInfo.algorithm }}</span>
@@ -356,7 +365,7 @@ onBeforeUnmount(() => {
                 <span class="label">权重集：</span>
                 <span class="value">{{ trainingInfo.weights }}</span>
             </div>
-        </div>
+        </div> -->
 
         <!-- 损失函数图表 -->
         <div class="charts-section">

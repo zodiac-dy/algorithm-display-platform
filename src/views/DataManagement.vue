@@ -1234,7 +1234,7 @@ const handleMouseUp = (button, rowId) => {
                @mouseup="handleMouseUp('user')">
             <img :src="`/pic/dataManagement/用户-${buttonStates.user}.png`" alt="用户">
           </div>
-          <span class="username">用户：XXXX</span>
+          <span class="username">用户：admin</span>
         </div>
       </div>
       <div class="content-area">
@@ -1260,7 +1260,7 @@ const handleMouseUp = (button, rowId) => {
               <img :src="`/pic/dataManagement/生成标注任务-${buttonStates.dataAnnotation}.png`" alt="标注任务列表">
 
             </div> -->
-            <button class="confirm-button" @click="confirmFilter">生成标注任务</button>
+            <button class="confirm-button" @click="getAnnotationList">生成标注任务</button>
             <!-- 状态图标说明 -->
             <div class="status-legend">
               <div class="legend-item">

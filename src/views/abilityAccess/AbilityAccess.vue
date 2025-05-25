@@ -15,11 +15,13 @@ let algorithmID = ref('')
 const selectedWeight = ref('')
 // 选中的算法
 const selectedAlgorithm = ref('')
+
+const showSchemeSelection = ref(false)
 // 用户列表
 const userList = ref([])
 // 权重相关数据
 const weightCreator = ref('')
-const timeSort = ref('时间倒序')
+const timeSort = ref('latest')
 const weightList = ref([])
 let weightID = ref('')
 // 算法适用场景
@@ -171,12 +173,13 @@ const handleAlgorithmChange = async () => {
         //   wsManager.sendMessage(weightRequestData)
         // ])
         // console.log(paramRequestData)
-        console.log(userRequestData)
-        console.log(weightRequestData)
+        console.log("userRequestData", userRequestData)
+        console.log("weightRequestData", weightRequestData)
         // const paramResponse = await wsManager.sendMessage(paramRequestData)
         const userResponse = await wsManager.sendMessage(userRequestData)
         const weightResponse = await wsManager.sendMessage(weightRequestData)
-        
+        console.log("userResponse", userResponse)
+        console.log("weightResponse", weightResponse)
         // alert(1)
         // if (paramResponse.status === 1) {
         //   paramSchemeList.value = [
@@ -336,47 +339,12 @@ const initWebSocket = async () => {
 onMounted(() => {
   // document.addEventListener('click', handleDocumentClick)
   initWebSocket()
+  getAlgorithmList()
   // getWeightList() // 添加这行调用获取权重列表
   
-  // 添加WebSocket消息监听
-//   const messageHandler = (event) => {
-//     const response = JSON.parse(event.data)
-//     if (response.operation === 'dataheartbeat') {
-//       // 转换数据格式
-//       datasets.value = response.params.map(item => ({
-//         datasetId: item.id,
-//         name: item.id,
-//         status: item.status,
-//         progress: item.progress,
-//         lastModified: item.last_modified,
-//         size: item.size,
-//         attribute: item.attribute
-//       }))
-      
-//       // 检查当前数据集ID是否匹配
-//       if (currentDataset.value && filterDialogVisible.value) {
-//         const matchedDataset = response.params.find(item => item.id === currentDataset.value.datasetId)
-//         if (matchedDataset && matchedDataset.status === 'autofiltering') {
-//           autoFilterProgress.value = matchedDataset.progress
-//         }
-//       }
-//     }
-//   }
   
-//   wsManager.ws.addEventListener('message', messageHandler)
-  
-//   // 保存handler引用以便卸载时移除
-//   window._currentMessageHandler = messageHandler
 })
 
-onBeforeUnmount(() => {
-  // document.removeEventListener('click', handleDocumentClick)
-//   // 移除WebSocket消息监听
-//   if (wsManager.ws && window._currentMessageHandler) {
-//     wsManager.ws.removeEventListener('message', window._currentMessageHandler)
-//     delete window._currentMessageHandler
-//   }
-})
 onMounted(() => {
   // 更新时间
   updateTime()
@@ -390,13 +358,6 @@ onMounted(() => {
 //   }
 // }
 
-onMounted(() => {
-  // document.addEventListener('click', handleDocumentClick)
-})
-
-onBeforeUnmount(() => {
-  // document.removeEventListener('click', handleDocumentClick)
-})
 
 // 获取状态图标路径
 const getStatusIcon = (status) => {
@@ -464,8 +425,9 @@ const handleStartEvaluate = async () => {
       uid: localStorage.getItem('username') || '',
       authToken: localStorage.getItem('authToken') || ''
     }
-    
+    console.log("requestData", requestData)
     const response = await wsManager.sendMessage(requestData)
+    console.log("response", response)
     if (response.status === 1) {
       router.push('/start-access')
     } else {
@@ -544,13 +506,13 @@ const filteredWeightList = computed(() => {
                @mouseup="handleMouseUp('user')">
             <img :src="`/pic/dataManagement/用户-${buttonStates.user}.png`" alt="用户">
           </div>
-          <span class="username">用户：XXXX</span>
+          <span class="username">用户：admin</span>
         </div>
       </div>
       <div class="content-area">
         <!-- 在此处添加 -->
-        <!-- 权重选择 -->
-        <div class="weight-selection">
+        <!-- 能力评估 -->
+        <div class="ability-ccess">
           <div class="title-area">
             <div class="title">
               <img src="/pic/trainingManagement/模型训练-正常.png" alt="模型训练">
@@ -621,19 +583,21 @@ const filteredWeightList = computed(() => {
                     </div>
                   </div>
                 </div>  
+                <!-- 开始评估按钮 -->
+                <div class="start-evaluate-button"
+                    @mouseenter="handleMouseEnter('startEvaluate')"
+                    @mouseleave="handleMouseLeave('startEvaluate')"
+                    @mousedown="handleMouseDown('startEvaluate')"
+                    @mouseup="handleMouseUp('startEvaluate'); handleStartEvaluate()"
+                    >
+                  开始评估
+                </div>
               </div>
           </div>
         </div>
+        
       </div>
-      <!-- 开始评估按钮 -->
-      <div class="start-evaluate-button"
-           @mouseenter="handleMouseEnter('startEvaluate')"
-           @mouseleave="handleMouseLeave('startEvaluate')"
-           @mousedown="handleMouseDown('startEvaluate')"
-           @mouseup="handleMouseUp('startEvaluate'); handleStartEvaluate()"
-           >
-        开始评估
-      </div>
+      
     </div>
   </div>
    
@@ -1165,13 +1129,19 @@ const filteredWeightList = computed(() => {
   font-size: 18px;
   font-weight: bold;
 }
-
-.weight-selection {
+.ability-ccess {
   background-color: white;
   border-radius: 5px;
   padding: 20px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  height: 95%;
+  height: auto;
+}
+.weight-selection {
+  background-color: white;
+  border-radius: 5px;
+  padding: 20px;
+  /* box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); */
+  height: auto;
 }
 
 /* 算法设置步骤样式 */
@@ -1182,23 +1152,28 @@ const filteredWeightList = computed(() => {
   margin-bottom: 20px;
   flex: 4;
   margin-right: 5%;
-  margin-left: 5%;
+  margin-left: 10%;
+  width: 80%;
 }
 
 .algorithm-selection-area {
   display: flex;
+  align-items: center;
+  gap: 20%;
   margin-bottom: 20px;
 }
 
 .algorithm-name,
 .algorithm-scene {
   flex: 1;
-  margin-right: 11%;
+  display: flex;  
+  align-items: center;
+  gap: 8px;
 }
 
 .algorithm-name select,
 .algorithm-scene input {
-  width: 100%;
+  flex: 1;
   padding: 8px;
   border: 1px solid #ddd;
   border-radius: 4px;
@@ -1219,5 +1194,15 @@ const filteredWeightList = computed(() => {
 
 .start-evaluate-button:hover {
   background-color: #3a5a9f;
+}
+
+
+.weight-title{
+  margin-left: 35%;
+}
+
+.el-switch {
+  margin-left: 40%;
+  height: 25px;
 }
 </style>

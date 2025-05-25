@@ -72,9 +72,18 @@ const handleMouseUp = async (button) => {
       } else if (videoOrPhotos && videoOrPhotos == 'photos') {
         router.push('/start-pictures-inference')
         return
-      }
+      } 
       
     }
+  }
+
+  if (button === 'abilityAssess') {
+    const accessStatus = sessionStorage.getItem('currentAccessStatus')
+    if (accessStatus === 'accessing' || accessStatus === 'finished') {
+      router.push('/start-access')
+      return
+    }
+    
   }
   
   // 获取功能域对应的编号

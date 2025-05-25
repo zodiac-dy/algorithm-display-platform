@@ -17,7 +17,7 @@ const showSchemeSelection = ref(false)
 
 // 权重相关数据
 const weightCreator = ref('')
-const timeSort = ref('时间倒序')
+const timeSort = ref('latest')
 const weightList = ref([])
 let weightID = ref('')
 // 算法适用场景
@@ -877,6 +877,7 @@ const startInference = async () => {
     console.log("response", response)
     const liveVideoGateway = response.params?.gateway; // 获取响应中的gateway字段
     sessionStorage.setItem('liveVideoGateway', liveVideoGateway);
+    sessionStorage.setItem('weightID', selectedWeight.value);
     if (response.status === 1) {
       // 信号源为本地文件
       if (selectedSource.value === 'localFile' && localFileList.value.length > 0) {
@@ -981,7 +982,7 @@ onBeforeUnmount(() => {
                @mouseup="handleMouseUp('user')">
             <img :src="`/pic/dataManagement/用户-${buttonStates.user}.png`" alt="用户">
           </div>
-          <span class="username">用户：XXXX</span>
+          <span class="username">用户：admin</span>
         </div>
       </div>
       
@@ -1159,11 +1160,14 @@ onBeforeUnmount(() => {
                           </el-tag>
                         </div>
                       </el-scrollbar>
-                      <div class="drop-text">拖拽文件到此处，或选择文件</div>
+                      <div class="drop-text">拖拽文件到此处，或手动上传文件</div>
                       <input type="file" ref="fileInputRef" style="display: none" @change="handleFileChange" multiple accept="image/*">
                       <el-button type="primary" @click="fileInputRef.click()">选择图片</el-button>
+                      
+                      <!-- <div style="border-top: 1px dashed #ddd; margin: 10px 10px;"></div> -->
+                      <div class="drop-text">或</div>
                       <input ref="videoInputRef" type="file" accept="video/*" hidden @change="handleVideoChange" />
-                      <el-button type="primary" @click="videoInputRef.click()" style="margin-top: 10px;">选择视频</el-button>
+                      <el-button type="primary" @click="videoInputRef.click()" style="margin-top: 0px;">选择视频</el-button>
                       <div class="drop-hint">支持上传多张图片或单个视频</div>
                     </div>
                   </div>
@@ -1210,7 +1214,7 @@ onBeforeUnmount(() => {
               <!-- 算法选择区域 -->
               <div class="algorithm-selection-area">
                 <!-- 算法名称 -->
-                <div class="algorithm-name">
+                <div class="algorithm-name" style="display: flex; align-items: center; gap: 8px;">
                   <span>算法名称：</span>
                   <select v-model="selectedAlgorithm" @change="handleAlgorithmChange">
                     <option value="" disabled>选择算法</option>
@@ -1803,13 +1807,13 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 15px;
 }
-
-.weight-item {
-  border: 1px solid #ddd;
-  border-radius: 5px;
-  padding: 10px;
+.weight-title{
+  margin-left: 35%;
 }
-
+.el-switch {
+  margin-left: 40%;
+  height: 25px;
+}
 .weight-header {
   display: flex;
   align-items: center;
@@ -2011,18 +2015,22 @@ onBeforeUnmount(() => {
 
 .algorithm-selection-area {
   display: flex;
+  align-items: center;
+  gap: 20%;
   margin-bottom: 20px;
 }
 
 .algorithm-name,
 .algorithm-scene {
   flex: 1;
-  margin-right: 11%;
+  display: flex;  
+  align-items: center;
+  gap: 8px;
 }
 
 .algorithm-name select,
 .algorithm-scene input {
-  width: 100%;
+  flex: 1;
   padding: 8px;
   border: 1px solid #ddd;
   border-radius: 4px;

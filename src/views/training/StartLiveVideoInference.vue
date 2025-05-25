@@ -13,10 +13,10 @@ const goToHome = () => {
 const progress = ref(0)
 const loading = ref(false)
 // 视频流
-const liveVideoGateway = sessionStorage.getItem('liveVideoGateway');
+const liveVideoGateway = ref('noTask');
 const ip = ref('');
 const liveVideoPort = ref('');
-
+const weightID = ref('')
 const loadConfig = async () => {
   try {
     const response = await fetch('/config.xml');
@@ -25,6 +25,8 @@ const loadConfig = async () => {
     const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
     ip.value = xmlDoc.querySelector('ip').textContent;
     liveVideoPort.value = xmlDoc.querySelector('liveVideoPort').textContent;
+    liveVideoGateway.value = sessionStorage.getItem('liveVideoGateway');
+    weightID.value = sessionStorage.getItem('weightID')
   } catch (error) {
     console.error('加载配置文件失败:', error);
     ip.value = 'localhost'; // 默认值防止崩溃
@@ -32,7 +34,7 @@ const loadConfig = async () => {
   }
 };
 
-loadConfig();
+
 let currentInferenceStatus = 'notask' //notask无任务 inferencing推理中 finished已完成
 
 let noTaskNum = 0;
@@ -133,6 +135,11 @@ onMounted(async () => {
   })
   updateTime()
   setInterval(updateTime, 1000)
+
+  // // 打印视频请求的src
+  // const videoSrc = `http://${this.ip}:${this.liveVideoPort}/${this.liveVideoGateway}/${this.weightID}`
+  // console.log('视频请求的src:', videoSrc)
+
 })
 
 onBeforeUnmount(() => {
@@ -192,12 +199,21 @@ const handleMouseUp = (button) => {
 }
 
 onMounted(() => {
+  loadConfig();
 //   initCharts()
   // 模拟数据更新
 //   setInterval(updateData, 1000)
   updateTime()
   // 每秒更新一次时间
   setInterval(updateTime, 1000)
+
+  // 打印视频请求的src after loadConfig completes
+  loadConfig().then(() => {
+    const videoSrc = `http://${ip.value}:${liveVideoPort.value}${liveVideoGateway.value}/${weightID.value}`
+    console.log('视频请求的src:', videoSrc)
+  }).catch(err => {
+    console.error('Failed to load config:', err)
+  })
 })
 </script>
 
@@ -225,7 +241,7 @@ onMounted(() => {
                @mouseup="handleMouseUp('user')">
             <img :src="`/pic/dataManagement/用户-${buttonStates.user}.png`" alt="用户">
           </div>
-          <span class="username">用户：XXXX</span>
+          <span class="username">用户：admin</span>
         </div>
       </div>
       
@@ -259,7 +275,7 @@ onMounted(() => {
           <!-- <div class="video-area" v-if="!showPictureArea">
             <video id="videoPlayer" controls width="100%" style="max-width: 800px; margin: 0 auto; display: block;">
           </video> -->
-          <img id="liveVideo" :src="`http://${ip}:${liveVideoPort}/${liveVideoGateway}`" />
+          <img id="liveVideo" :src="`http://${ip.value}:${liveVideoPort.value}/${liveVideoGateway.value}/${weightID.value}`" />
         </div>
         <!-- 导出按钮 -->
         <!-- <div class="export-button">
