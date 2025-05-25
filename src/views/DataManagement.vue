@@ -19,10 +19,36 @@ const selectedFiles = ref([])
 let session_id = null;
 let totalSize = 0;
 let uploadedSize = 0;
+
 // 标注任务弹窗状态
 const taskDetailDialogVisible = ref(false)
 const reviewDialogVisible = ref(false)
 const currentProcess = ref(null)
+
+// 审核操作配置
+const AUDIT_OP = {
+  'APPROVE': { action: 1, status: 'approved' },
+  'REJECT': { action: 2, status: 'rejected' },
+  'EMPTY': { action: 3, status: 'empty'  },
+  'DISCARD': { action: 4, status: 'discarded' }   
+}
+
+// 审核数据
+const reviewData = ref({
+  images: [
+    { name: 1, url: '/pic/dataManagement/数据集.png', status: 'pending' },
+    { name: 2, url: '/pic/dataManagement/数据集.png', status: 'pending' },
+    { name: 3, url: '/pic/dataManagement/数据集.png', status: 'pending' },
+    { name: 4, url: '/pic/dataManagement/数据集.png', status: 'pending' },
+    { name: 5, url: '/pic/dataManagement/数据集.png', status: 'pending' }
+  ],
+  taskId: 1,
+  processId: 1,
+  currentImageIndex: 0,
+  imageTotal: 0, // 图片总数
+  progress: 0
+})
+
 // 右键菜单显示状态
 const contextMenuVisible = ref(false)
 const contextMenuPosition = ref({ x: 0, y: 0 })
@@ -709,29 +735,44 @@ const selectImage = (index) => {
 }
 
 // 处理图片审核操作
-const handleImageReview = (action) => {
-  const currentImage = reviewData.value.images[reviewData.value.currentImageIndex]
-  
-  // 根据操作类型更新图片状态
-  switch(action) {
-    case 'approve':
-      currentImage.status = 'approved'
-      break
-    case 'reject':
-      currentImage.status = 'rejected'
-      break
-    case 'empty':
-      currentImage.status = 'empty'
-      break
-    case 'discard':
-      currentImage.status = 'discarded'
-      break
-  }
-  
-  // 自动前进到下一张图片
-  if (reviewData.value.currentImageIndex < reviewData.value.images.length - 1) {
-    reviewData.value.currentImageIndex++
-  }
+const handleImageReview = async (op) => {
+  try {
+    const currentImage = reviewData.value.images[reviewData.value.currentImageIndex]
+    const auditData = AUDIT_OP[op];
+    if (!auditData) {
+      console.error('无效的审核操作类型:', op);
+      return;
+    }
+
+    const requestData = {
+      operation: 'labeltask_audit_confirm',
+      authToken: localStorage.getItem('authToken') || '',
+      params: {
+        task_id: reviewData.value.taskId, 
+        process_id: reviewData.value.processId,
+        image_id: currentImage.name,
+        audit_strategy: auditData.action 
+      }
+    } 
+    
+    // 根据操作类型更新图片状态
+    console.log("开始请求【处理图片审核操作】, requestData=", requestData);
+    const response = await wsManager.sendMessage(requestData);
+    console.log("收到回复【处理图片审核操作】, response=", response);
+    if (response.status !== 1) {
+      ElMessage.error('请求后端回复异常')
+      return
+    }
+    
+    // 更新数据，当前图片索引+1
+    currentImage.status = auditData.status;
+    if (reviewData.value.currentImageIndex < reviewData.value.images.length - 1) {
+      reviewData.value.currentImageIndex++
+    }
+  } catch (error) {
+    console.error('xxx失败:', error)
+    ElMessage.error('xxx失败')
+  } 
 }
 
 // 更新进度条位置
@@ -740,23 +781,124 @@ const updateProgressPosition = (position) => {
   reviewData.value.currentImageIndex = Math.floor(position / 100 * (reviewData.value.images.length - 1))
 }
 
+// 显示审核弹窗，请求任务中图片信息
+const showReviewDialog = async (task, process) => {
+  try {
+    const requestData = {
+      operation: 'labeltask_audit',
+      authToken: localStorage.getItem('authToken') || '',
+      params: { 
+        task_id: task.id, 
+        process_id: process.name
+      }
+    }
+
+    console.log('开始请求【审核图片信息】, reqData=', requestData) 
+    let response = await wsManager.sendMessage(requestData)
+    console.log('收到回复【审核图片信息】, response=', response) 
+    if (response.status !== 1) {
+      ElMessage.error('请求后端回复异常')
+      return;
+    }
+
+    const { port, gateway, task_id, process_id, process_total, process_image_list } = response.params;
+    const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
+    const baseUrl = `http://${serverIp}:${port}${gateway}`;
+    // 清空当前审核文件列表 
+    reviewData.value = {
+      taskId: task_id,
+      processId: process_id,
+      imageTotal: process_total, // 意思为图片总数
+      currentImageIndex: 0,
+      progress: 0,
+      images : process_image_list.map(file => ({
+        name: file.name,
+        thumbUrl: `${baseUrl}/${file.thumb}`,
+        originalUrl: `${baseUrl}/${file.original}`,
+      }))
+    }
+    
+    // 显示审核弹窗逻辑
+    currentProcess.value = process
+    reviewDialogVisible.value = true
+  } catch (error) {
+    console.error('请求审核出错:', error);
+    ElMessage.error('请求审核失败');
+  }
+}
+
 // 处理审核任务操作
-const handleReviewAction = (action) => {
-  switch(action) {
-    case 'temporaryLeave':
-      // 处理暂离逻辑
-      reviewDialogVisible.value = false
-      break
-    case 'redistribute':
-      // 处理重新派发逻辑
-      ElMessage.success('任务已重新派发')
-      reviewDialogVisible.value = false
-      break
-    case 'complete':
-      // 处理结束并封包逻辑
-      ElMessage.success('任务已完成并封包')
-      reviewDialogVisible.value = false
-      break
+const handleReviewAction = async (action) => {
+  try {
+    let requestData = { authToken: localStorage.getItem('authToken') || ''}
+    let response = {} 
+    
+    switch(action) {
+      case 'temporaryLeave':
+        requestData.operation = 'labeltask_audit_leave'
+        console.log("reviewData=", reviewData) 
+        requestData.params = { 
+          task_id: reviewData.value.taskId,
+          process_id: reviewData.value.processId
+        }
+        console.log('开始请求【审核暂离】, reqData=', requestData) 
+        response = await wsManager.sendMessage(requestData);
+        console.log('收到回复【审核暂离】, response=', response) 
+        if (response.status !== 1) {
+          ElMessage.error('请求审核暂离详情失败')
+        }
+        
+        updateTaskDetails(null, response)
+        reviewDialogVisible.value = false
+        break
+
+      case 'redistribute':
+        requestData.operation = 'labeltask_audit_recreate'
+        requestData.params = { 
+          task_id: reviewData.value.taskId,
+          process_id: reviewData.value.processId
+        }
+      
+        isPageDMDisabled.value = true 
+        console.log('开始请求【重新派发】, reqData=', requestData) 
+        response = await wsManager.sendMessage(requestData);
+        console.log('收到回复【重新派发】, response=', response) 
+        isPageDMDisabled.value = false 
+        if (response.status !== 1) {
+          ElMessage.error('请求标注任务详情失败')
+        }
+        
+        await ElMessageBox.alert(`重新派发完成，请及时取走文件，文件路径为：${response.params.process_url}`, '提示', {
+          confirmButtonText: '确定'
+        });
+        
+        updateTaskDetails(null, response)
+        break
+
+      case 'complete':
+        requestData.operation = 'labeltask_audit_done'
+        requestData.params = { 
+          task_id: reviewData.value.taskId,
+          process_id: reviewData.value.processId
+        }
+        
+        console.log('开始请求【子进程完成并封包】, reqData=', requestData) 
+        response = await wsManager.sendMessage(requestData);
+        console.log('收到回复【子进程完成并封包】, response=', response) 
+        if (response.status !== 1) {
+          ElMessage.error('请求子进程完成并封包失败')
+        }
+        
+        ElMessage.success('请求子进程完成并封包成功')
+        updateTaskDetails(null, response)
+        reviewDialogVisible.value = false
+        break
+    }
+  } catch (error) {
+    console.error('审核页面操作出错:', error);
+    ElMessage.error('审核页面操作失败');
+  } finally {
+    isPageDMDisabled.value = false
   }
 }
 
@@ -869,9 +1011,9 @@ onMounted(() => {
       
       // 检查当前数据集ID是否匹配
       if (currentDataset.value && filterDialogVisible.value) {
-        const matchedDataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId)
-        if (matchedDataset && (matchedDataset.status === 'autofiltering' || matchedDataset.status === 'autofiltered') ) {
-          autoFilterProgress.value = matchedDataset.progress
+        const dataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId)
+        if (dataset && (dataset.status === 'formated' || dataset.status === 'autofiltering' || dataset.status === 'autofiltered') ) {
+          autoFilterProgress.value = dataset.progress
         }
       }
     }
@@ -952,11 +1094,10 @@ const formatDataset = async () => {
   contextMenuVisible.value = false
   try {
     const response = await wsManager.sendMessage({
-      requestID: Date.now().toString(),
       operation: 'format',
+      authToken: localStorage.getItem('authToken') || '',
       uid: localStorage.getItem('username') || '',
       params: { id: currentDataset.value.datasetId },
-      authToken: localStorage.getItem('authToken') || ''
     }); 
     
     if (response.status === 1) {
@@ -979,15 +1120,17 @@ const startFilter = async () => {
   allFiles.value = [];
   filteredFiles.value = [];
   try {
-    const response = await wsManager.sendMessage({
-      requestID: Date.now().toString(),
+    const requestData = {
       operation: 'filter',
+      authToken: localStorage.getItem('authToken') || '',
       uid: localStorage.getItem('username') || '',
-      params: { id: currentDataset.value.datasetId },
-      authToken: localStorage.getItem('authToken') || ''
-    });
+      params: { id: currentDataset.value.datasetId }
+    }  
+    
+    console.log("开始请求【开始筛选】, requestData=", requestData)
+    const response = await wsManager.sendMessage(requestData);
     currentDataset.value.status = 'autofiltering';
-    console.log("response", response)
+    console.log("收到回复【开始筛选】, response=", response)
 
     if (response.status === 1) {
       const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
@@ -1058,9 +1201,7 @@ const startAutoFilter = async () => {
       params: { id: currentDataset.value.datasetId },
       authToken: localStorage.getItem('authToken') || ''
     }
-    console.log("requestData", requestData);
     const response = await wsManager.sendMessage(requestData);
-    console.log("response", response)
     const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
     baseUrl.value = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
     // alert(response.status)
@@ -1265,10 +1406,15 @@ const handleMouseUp = (button, rowId) => {
                 @mousedown="handleMouseDown('dataImport')"
                 @mouseup="handleMouseUp('dataImport')"
                 @click="openFileSelector">
-              <img :src="`/pic/dataManagement/数据导入-${buttonStates.dataImport}.png`" alt="数据导入">
+                <div>
+                  <div style="white-space: nowrap; display: flex; align-items: center; gap: 8px;">
+                    <el-icon :style="{ fontSize: '24px'}"><ElIcons.FolderAdd/></el-icon>
+                    <span>数据导入</span>
+                  </div>
+                </div>
             </div>
             <!-- 标注任务列表按钮 -->
-            <!-- <div class="data-import-button"
+            <div class="data-import-button"
                 @mouseenter="handleMouseEnter('dataAnnotation')"
                 @mouseleave="handleMouseLeave('dataAnnotation')"
                 @mousedown="handleMouseDown('dataAnnotation')"
@@ -1276,7 +1422,7 @@ const handleMouseUp = (button, rowId) => {
                 @click="getAnnotationList">
               <img :src="`/pic/dataManagement/生成标注任务-${buttonStates.dataAnnotation}.png`" alt="标注任务列表">
 
-            </div> -->
+            </div> 
             <button class="confirm-button" @click="getAnnotationList">生成标注任务</button>
             <!-- 状态图标说明 -->
             <div class="status-legend">
@@ -1360,13 +1506,14 @@ const handleMouseUp = (button, rowId) => {
       <div class="transfer-container">
         <div class="transfer-panel">
           <div class="panel-header">未筛选文件</div>
-          <div class="file-list">
-            <div v-for="file in allFiles" :key="file.name" class="file-item" :class="{ 'selected': file.selected }" @click="toggleFileSelection(file, allFiles)">
-              <!-- <img :src="file.thumb || file.url" alt="缩略图"> -->
-              <img :src="file.url" alt="缩略图">
-              <div class="file-name">{{ file.name }}</div>
+          <el-scrollbar class="file-list-scroll" max-height="500px">
+            <div class="file-list">
+              <div v-for="file in allFiles" :key="file.name" class="file-item" :class="{ 'selected': file.selected }" @click="toggleFileSelection(file, allFiles)">
+                <img :src="file.url" alt="缩略图">
+                <div class="file-name">{{ file.name }}</div>
+              </div>
             </div>
-          </div>
+          </el-scrollbar>
         </div>
         <div class="transfer-buttons">
           <button @click="moveAllSelectedToFiltered">》</button>
@@ -1374,13 +1521,14 @@ const handleMouseUp = (button, rowId) => {
         </div>
         <div class="transfer-panel">
           <div class="panel-header">已筛选文件</div>
-          <div class="file-list">
-            <div v-for="file in filteredFiles" :key="file.name" class="file-item" :class="{ 'selected': file.selected }" @click="toggleFileSelection(file, filteredFiles)">
-              <!-- <img :src="file.thumb || file.url" alt="缩略图"> -->
-              <img :src="file.url" alt="缩略图">
-              <div class="file-name">{{ file.name }}</div>
+          <el-scrollbar class="file-list-scroll" max-height="500px">
+            <div class="file-list">
+              <div v-for="file in filteredFiles" :key="file.name" class="file-item" :class="{ 'selected': file.selected }" @click="toggleFileSelection(file, filteredFiles)">
+                <img :src="file.url" alt="缩略图">
+                <div class="file-name">{{ file.name }}</div>
+              </div>
             </div>
-          </div>
+          </el-scrollbar>
         </div>
       </div>
       
@@ -1442,7 +1590,7 @@ const handleMouseUp = (button, rowId) => {
                 @mouseleave="handleMouseLeave('annotate', row.id)"
                 @mousedown="handleMouseDown('annotate', row.id)"
                 @mouseup="handleMouseUp('annotate', row.id)">
-                <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.id]['annotate'] === '正常' ? '正常' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" />
+                <el-icon :style="{ fontSize: '24px', color: rowButtonStates[row.id]['annotate'] === '正常' ? 'initial' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '#409EFF' : '#F56C6C' }"><ElIcons.Edit /></el-icon>
               </div>
               <div class="operation-copy-button"
                 @click="handleExportTask(row)"
@@ -1450,7 +1598,7 @@ const handleMouseUp = (button, rowId) => {
                 @mouseleave="handleMouseLeave('delete', row.id)"
                 @mousedown="handleMouseDown('delete', row.id)"
                 @mouseup="handleMouseUp('delete', row.id)">
-                <img :src="`/pic/dataAnnotation/小删除-${rowButtonStates[row.id]['delete'] === '正常' ? '正常' : rowButtonStates[row.id]['delete'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="删除" />
+                <el-icon :style="{ fontSize: '24px', color: rowButtonStates[row.id]['delete'] === '正常' ? 'initial' : rowButtonStates[row.id]['delete'] === '悬浮' ? '#409EFF' : '#F56C6C' }"><ElIcons.Delete /></el-icon>
               </div>
               <div class="operation-delete-button"
                 @click="handleDeleteTask(row)"
@@ -1458,7 +1606,7 @@ const handleMouseUp = (button, rowId) => {
                 @mouseleave="handleMouseLeave('share', row.id)"
                 @mousedown="handleMouseDown('share', row.id)"
                 @mouseup="handleMouseUp('share', row.id)">
-                <img :src="`/pic/dataAnnotation/分享-${rowButtonStates[row.id]['share'] === '正常' ? '正常' : rowButtonStates[row.id]['share'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="分享" />
+                <el-icon :style="{ fontSize: '24px', color: rowButtonStates[row.id]['share'] === '正常' ? 'initial' : rowButtonStates[row.id]['share'] === '悬浮' ? '#409EFF' : '#F56C6C' }"><ElIcons.Share /></el-icon>
               </div>
             </template>
           </el-table-column>
@@ -1594,8 +1742,10 @@ const handleMouseUp = (button, rowId) => {
               <div class="process-name">{{ process.name }}</div>
               <div class="process-status">
                 <div class="annotation-progress-bar" style="display: flex; flex-direction: row">
-                  <div class="annotation-progress" :style="{ width: process.passed / process.total * 100 + '%', 'background-color': '#67C23A' }" :title="'已通过：' + process.passed"></div>
-                  <div class="failed-progress" :style="{ width: process.failed / process.total * 100 + '%', 'background-color': '#F56C6C' }" :title="'未通过：' + process.failed"></div>
+                  <div class="approve-progress" :style="{ width: process.approved / process.total * 100 + '%', 'background-color': '#67C23A' }" :title="'已确认：' + process.approved"></div>
+                  <div class="empty-progress" :style="{ width: process.empty / process.total * 100 + '%', 'background-color': '#FFD700' }" :title="'零值：' + process.empty"></div>
+                  <div class="discard-progress" :style="{ width: process.discarded / process.total * 100 + '%', 'background-color': '#696969' }" :title="'丢弃：' + process.discarded"></div>
+                  <div class="others-progress" :style="{ width: process.others / process.total * 100 + '%', 'background-color': '#FF6347' }" :title="'未审核：' + process.others"></div>
                 </div>
                 <button class="review-button" @click="reviewProcess(task, process)">审核</button>
               </div>
@@ -1615,15 +1765,15 @@ const handleMouseUp = (button, rowId) => {
       <div class="review-dialog-content">
         <!-- 图片显示区域 (红框1) -->
         <div class="image-display-area">
-          <img :src="reviewData.images[reviewData.currentImageIndex].url" alt="当前图片" class="current-image">
+          <img :src="reviewData.images[reviewData.currentImageIndex].originalUrl" alt="当前图片" class="current-image">
         </div>
         
         <!-- 操作按钮栏 (红框2) -->
         <div class="action-buttons-bar">
-          <button class="action-button approve" @click="handleImageReview('approve')">通过</button>
-          <button class="action-button reject" @click="handleImageReview('reject')">打回</button>
-          <button class="action-button empty" @click="handleImageReview('empty')">置空</button>
-          <button class="action-button discard" @click="handleImageReview('discard')">抛弃</button>
+          <button class="action-button approve" @click="handleImageReview('APPROVE')">通过</button>
+          <button class="action-button reject" @click="handleImageReview('REJECT')">打回</button>
+          <button class="action-button empty" @click="handleImageReview('EMPTY')">置空</button>
+          <button class="action-button discard" @click="handleImageReview('DISCARD')">抛弃</button>
         </div>
         
         <!-- 图片缩略图区域 (红框3) -->
@@ -1633,7 +1783,7 @@ const handleMouseUp = (button, rowId) => {
                  class="thumbnail" 
                  :class="{ 'active': index === reviewData.currentImageIndex, 'processed': image.status !== 'pending' }"
                  @click="selectImage(index)">
-              <img :src="image.url" alt="缩略图">
+              <img :src="image.thumbUrl" alt="缩略图">
               <div class="thumbnail-status">{{ image.status !== 'pending' ? '已经处理的' : '未处理的' }}</div>
             </div>
           </div>
@@ -2041,8 +2191,6 @@ const handleMouseUp = (button, rowId) => {
   padding: 8px 16px;
   border-radius: 4px;
   cursor: pointer;
-  margin-bottom: 20px;
-    height: 40px;
 }
 
 .cancel-button {
