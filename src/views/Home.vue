@@ -353,11 +353,14 @@ const submitRegister = async () => {
 }
 
 // 更新时间
-onMounted(() => {
-  loadXML()
+onMounted(async () => {
+  await loadXML()
   updateTime()
+  
   // 每秒更新一次时间
   setInterval(updateTime, 1000)
+  systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
+  console.log("systemName", systemName)
 })
 </script>
 
