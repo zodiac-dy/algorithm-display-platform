@@ -1024,6 +1024,7 @@ onMounted(() => {
   const messageHandler = (event) => {
     const response = JSON.parse(event.data)
     if (response.operation === 'dataheartbeat') {
+      // console.log('收到心跳包:', response)
       // 转换数据格式
       datasets.value = response.params.map(item => ({
         datasetId: item.id,
@@ -1038,7 +1039,7 @@ onMounted(() => {
       // 检查当前数据集ID是否匹配
       if (currentDataset.value && filterDialogVisible.value) {
         const dataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId)
-        if (dataset && (dataset.status === 'formated' || dataset.status === 'autofiltering' || dataset.status === 'autofiltered') ) {
+        if (dataset && (dataset.status === 'autofiltering' || dataset.status === 'autofiltered') ) {
           autoFilterProgress.value = dataset.progress
         }
       }
@@ -1403,25 +1404,16 @@ const handleMouseUp = (button, rowId) => {
       <div class="top-bar">
         <div class="system-name" style="margin-left: 20px;">{{ systemName }}</div>
         <div class="home-button"
-            @mouseenter="handleMouseEnter('home')"
-            @mouseleave="handleMouseLeave('home')"
-            @mousedown="handleMouseDown('home')"
-            @mouseup="handleMouseUp('home')"
-            @click="goToHome">
-            <el-icon :style="{ fontSize: '24px'}"><ElIcons.House /></el-icon>
-            <span>home</span>
+             @mouseenter="handleMouseEnter('home')"
+             @mouseleave="handleMouseLeave('home')"
+             @mousedown="handleMouseDown('home')"
+             @mouseup="handleMouseUp('home')"
+             @click="goToHome">
+          <img :src="`/pic/dataManagement/首页-${buttonStates.home}.png`" alt="首页">
         </div>
-
-        <div class="current-time">{{ currentTime }}</div>
-        <div class="user-info">
-          <div class="user-button"
-              @mouseenter="handleMouseEnter('user')"
-              @mouseleave="handleMouseLeave('user')"
-              @mousedown="handleMouseDown('user')"
-              @mouseup="handleMouseUp('user')">
-            <img :src="`/pic/dataManagement/用户-${buttonStates.user}.png`" alt="用户">
-          </div>
-          <span class="username">用户：admin</span>
+        <div class="current-time" style="margin-right: 20px;">{{ currentTime }}</div>
+        <div class="avatar">
+          <el-avatar> admin</el-avatar>
         </div>
       </div>
       <div class="content-area">
@@ -1522,7 +1514,7 @@ const handleMouseUp = (button, rowId) => {
     <!-- 数据筛选弹窗 -->
     <div v-if="filterDialogVisible" class="filter-dialog">
       <div class="filter-dialog-header">
-        <span>数据筛选</span>
+        <span style="margin-left: 5px;">数据筛选</span>
         <button class="close-button" @click="filterDialogVisible = false">×</button>
       </div>
       
@@ -1539,7 +1531,7 @@ const handleMouseUp = (button, rowId) => {
       
       <div class="transfer-container">
         <div class="transfer-panel">
-          <div class="panel-header">未筛选文件</div>
+          <div class="panel-header">未筛选文件（{{ allFiles.length }} 个）</div>
           <el-scrollbar class="file-list-scroll" max-height="500px">
             <div class="file-list">
               <div v-for="file in allFiles" :key="file.name" class="file-item" :class="{ 'selected': file.selected }" @click="toggleFileSelection(file, allFiles)">
@@ -1550,11 +1542,13 @@ const handleMouseUp = (button, rowId) => {
           </el-scrollbar>
         </div>
         <div class="transfer-buttons">
-          <button @click="moveAllSelectedToFiltered">》</button>
-          <button @click="moveAllSelectedToUnfiltered">《</button>
+          <div style="margin-bottom: 60px;"></div>
+          <el-icon @click="moveAllSelectedToFiltered"><ElIcons.DArrowRight /></el-icon>
+          <div style="margin-bottom: 20px;"></div>
+          <el-icon @click="moveAllSelectedToUnfiltered"><ElIcons.DArrowLeft /></el-icon>
         </div>
         <div class="transfer-panel">
-          <div class="panel-header">已筛选文件</div>
+          <div class="panel-header">已筛选文件（{{ filteredFiles.length }} 个）</div>
           <el-scrollbar class="file-list-scroll" max-height="500px">
             <div class="file-list">
               <div v-for="file in filteredFiles" :key="file.name" class="file-item" :class="{ 'selected': file.selected }" @click="toggleFileSelection(file, filteredFiles)">
@@ -2729,6 +2723,19 @@ const handleMouseUp = (button, rowId) => {
 .operation-copy-button {
   width: 70px;
   display: inline-block;
+}
+
+.avatar {
+  display: flex;
+  margin-right: 20px;
+}
+.avatar > div {
+  flex: 1;
+  text-align: center;
+}
+
+.avatar > div:not(:last-child) {
+  border-right: 1px solid var(--el-border-color);
 }
 
 </style>
