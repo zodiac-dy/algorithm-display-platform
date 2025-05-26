@@ -645,7 +645,7 @@ const emptyFunc = async () => {
     <div class="main-content" :disabled="isPageDisabled" :style="{ pointerEvents: isPageDisabled ? 'none' : 'auto', opacity: isPageDisabled ? 0.5 : 1 }">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">{{ systemName }}</div>
+        <div class="system-name" style="margin-left: 20px;">{{ systemName }}</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"
@@ -689,11 +689,13 @@ const emptyFunc = async () => {
         </div>
         <!-- 任务表格区 -->
         <el-table :data="annotationTasks" style="width: 100%" height="calc(100vh - 180px)" border>
-          <el-table-column type="id" label="序号" width="80"/>
-          <el-table-column prop="source" label="标注进程来源" width="180" />
-          <el-table-column prop="name" label="标注进程名称" width="180" />
-          <el-table-column prop="description" label="描述" min-width="300" />
-          <el-table-column prop="status" label="状态" width="150">
+          <el-table-column label="序号" width="60" align="center">
+            <template #default="{ $index }"> {{ $index + 1 }}</template>
+          </el-table-column>
+          <el-table-column prop="id" label="标注进程来源" width="180" align="left" header-align="center" />
+          <el-table-column prop="name" label="标注进程名称" width="180" align="left" header-align="center" />
+          <el-table-column prop="description" label="描述" min-width="300" align="left" header-align="center" />
+          <el-table-column prop="status" label="状态" width="150" align="center">
             <template #default="{ row }">
               <div>
                 <img :src="`/pic/dataAnnotation/${row.status === 2 ? '已执行' : row.status === 1 ? '执行中' : '未执行'}.png`"/>
