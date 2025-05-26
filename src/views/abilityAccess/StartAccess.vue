@@ -3,6 +3,8 @@ import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
 
 const accessResult = ref(null) // 初始化ref为null
 
+let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
+
 // 确保sessionStorage读取失败时保持null
 onMounted(() => {
   const storedResult = sessionStorage.getItem('accessResult')
@@ -224,7 +226,7 @@ onMounted(() => {
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">青鸟</div>
+        <div class="system-name">{{ systemName }}</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"

@@ -1,7 +1,6 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 
-const isEditing = ref(false) // Track editing state
 import { useRouter } from 'vue-router'
 import { ElMessageBox, ElMessage, ElDialog, ElInput, ElTable, ElTableColumn } from 'element-plus'
 import { Edit, View, CopyDocument, Delete, Share, Plus, Download, Upload } from '@element-plus/icons-vue'
@@ -10,6 +9,9 @@ import { wsManager } from '../utils/websocket'
 
 // 获取当前时间
 const currentTime = ref('')
+
+let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
+const isEditing = ref(false) // Track editing state
 
 let uploadedSize = 0;
 
@@ -363,6 +365,7 @@ const getAnnotationTasks = async () => {
 
 // 组件挂载时获取任务列表
 onMounted(() => {
+  systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
   updateTime()
   setInterval(updateTime, 1000)
   getAnnotationTasks()
@@ -671,7 +674,7 @@ const emptyFunc = async () => {
     <div class="main-content" :disabled="isPageDisabled" :style="{ pointerEvents: isPageDisabled ? 'none' : 'auto', opacity: isPageDisabled ? 0.5 : 1 }">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">青鸟</div>
+        <div class="system-name">{{ systemName }}</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"

@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { logger } from '../utils/logger'
 import { wsManager } from '../utils/websocket'
 
+let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
+
 // 获取当前时间
 const currentTime = ref('')
 
@@ -217,6 +219,19 @@ const openRegisterDialog = () => {
   registerForm.isProfessional = false
 }
 
+const loadXML = async () => {
+  // 从配置文件读取IP地址
+  const response = await fetch('/config.xml');
+  const xmlText = await response.text();
+  const parser = new DOMParser();
+  const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+  // const ip = xmlDoc.querySelector('server ip').textContent || '192.168.1.18'; // 默认值防止配置缺失
+  // const port = xmlDoc.querySelector('server port').textContent || '8000'; // 默认值防止配置缺失
+  // const gateway = xmlDoc.querySelector('server gateway').textContent || 'projectimmi';
+  const name = xmlDoc.querySelector('name').textContent || '瑶光';
+  sessionStorage.setItem('systemName', name);
+}
+
 // 关闭注册弹窗
 const closeRegisterDialog = () => {
   showRegisterDialog.value = false
@@ -338,6 +353,7 @@ const submitRegister = async () => {
 
 // 更新时间
 onMounted(() => {
+  loadXML()
   updateTime()
   // 每秒更新一次时间
   setInterval(updateTime, 1000)
@@ -358,7 +374,7 @@ onMounted(() => {
             <!-- Logo和系统名称 -->
             <div class="logo-container">
               <img src="/pic/LOGO.png" alt="Logo" class="logo-img">
-              <span class="system-name">青鸟</span>
+              <span class="system-name">{{ systemName }}</span>
             </div>
             
             <!-- 右侧按钮 -->

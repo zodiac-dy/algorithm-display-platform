@@ -12,6 +12,8 @@ const router = useRouter()
 
 let IS_TEST = false;
 
+let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
+
 // DataManagement.vue 文件下页面禁用状态 
 const isPageDMDisabled = ref(false);
 
@@ -1013,6 +1015,8 @@ const initWebSocket = async () => {
 }
 
 onMounted(() => {
+
+  systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
   document.addEventListener('click', handleDocumentClick)
   initWebSocket()
   
@@ -1397,7 +1401,7 @@ const handleMouseUp = (button, rowId) => {
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">青鸟</div>
+        <div class="system-name">{{ systemName }}</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"

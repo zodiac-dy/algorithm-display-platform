@@ -7,6 +7,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 // 路由
 const router = useRouter()
 
+let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
+
 let count = 0
 
 // 获取当前时间
@@ -757,7 +759,7 @@ onMounted(() => {
     <div class="main-content">
             <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">青鸟</div>
+        <div class="system-name">{{ systemName }}</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"

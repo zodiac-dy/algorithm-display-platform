@@ -20,7 +20,7 @@ let noTaskNum = 0;
 const selectAll = ref(false)
 
 
-
+let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 // 视频路径数据
 const thumbnails = ref([])
 
@@ -208,7 +208,7 @@ onMounted(() => {
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">青鸟</div>
+        <div class="system-name">{{ systemName }}</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"

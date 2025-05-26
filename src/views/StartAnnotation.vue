@@ -5,6 +5,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import axios from 'axios'
 import { wsManager } from '../utils/websocket'
 
+let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
+
 // 获取当前时间
 const currentTime = ref('')
 
@@ -86,7 +88,7 @@ const goToHome = () => {
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">青鸟</div>
+        <div class="system-name">{{ systemName }}</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"
