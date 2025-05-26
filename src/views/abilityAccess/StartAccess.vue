@@ -264,7 +264,7 @@ onMounted(() => {
           <table class="rank-table" v-if="(accessResult?.rankList?.length || 0) > 0" style="width: 100%; border-collapse: collapse; background: white; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); table-layout: fixed;">
             <thead>
               <tr style="font-weight: bold; color: #4a4a4a;">
-                <th style="text-align: left; padding: 12px;">权重名称</th>
+                <th style="text-align: left; padding: 12px;">智能体名称</th>
                 <th style="text-align: left; padding: 12px;">创建用户</th>
                 <th style="text-align: left; padding: 12px;">分数</th>
               </tr>

@@ -133,7 +133,7 @@ onMounted(() => {
             <span class="value">{{ trainingInfo.dataset }}</span>
         </div>
             <div class="info-item">
-                <span class="label">权重集：</span>
+                <span class="label">智能体集：</span>
                 <span class="value">{{ trainingInfo.weights }}</span>
             </div>
         </div>

@@ -76,7 +76,7 @@
 <tr>
 <td>v0.8</td>
 <td>20250517</td>
-<td>增加参数方案保存协议、更新权重列表请求的部分字段、增加权重公开私有切换协议、增加训练第二步数据集列表协议、增加推理第一步相关多个协议、增加评估心跳、评估排行榜展示协议</td>
+<td>增加参数方案保存协议、更新智能体列表请求的部分字段、增加智能体公开私有切换协议、增加训练第二步数据集列表协议、增加推理第一步相关多个协议、增加评估心跳、评估排行榜展示协议</td>
 </tr>
 <tr>
 <td>v1.0</td>
@@ -286,16 +286,16 @@
             <p>保存自定义参数（可能是点击新建后保存的，也可能是在原有自定义参数方案基础上编辑后保存的）</p>
 
           </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
-          <a href="#某算法下创建过权重的用户列表在下拉菜单点击某一算法后请求" class="md-toc-link">
-            <p>某算法下创建过权重的用户列表（在下拉菜单点击某一算法后请求）</p>
+          <a href="#某算法下创建过智能体的用户列表在下拉菜单点击某一算法后请求" class="md-toc-link">
+            <p>某算法下创建过智能体的用户列表（在下拉菜单点击某一算法后请求）</p>
 
           </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
-          <a href="#某算法权重列表展示在下拉菜单点击某一算法后请求" class="md-toc-link">
-            <p>某算法权重列表展示（在下拉菜单点击某一算法后请求）</p>
+          <a href="#某算法智能体列表展示在下拉菜单点击某一算法后请求" class="md-toc-link">
+            <p>某算法智能体列表展示（在下拉菜单点击某一算法后请求）</p>
 
           </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
-          <a href="#权重公开私有切换" class="md-toc-link">
-            <p>权重公开私有切换</p>
+          <a href="#智能体公开私有切换" class="md-toc-link">
+            <p>智能体公开私有切换</p>
 
           </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
           <a href="#训练用数据集列表展示在算法设置这一步时点击下一步时请求" class="md-toc-link">
@@ -339,8 +339,8 @@
             <p>算法选择</p>
 
           </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
-          <a href="#权重选择" class="md-toc-link">
-            <p>权重选择</p>
+          <a href="#智能体选择" class="md-toc-link">
+            <p>智能体选择</p>
 
           </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
           <a href="#启动推理点击开始推理时请求" class="md-toc-link">
@@ -368,8 +368,8 @@
             <p>算法选择</p>
 
           </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
-          <a href="#权重选择-1" class="md-toc-link">
-            <p>权重选择</p>
+          <a href="#智能体选择-1" class="md-toc-link">
+            <p>智能体选择</p>
 
           </a></div><div class="md-toc-link-wrapper" style="padding:0;;display:list-item;list-style:square;margin-left:42px">
           <a href="#启动评估点击开始评估时请求" class="md-toc-link">
@@ -2556,7 +2556,7 @@
         <span class="token property">"paramID"</span><span class="token operator">:</span>int<span class="token punctuation">,</span><span class="token comment">//如果是通过新建保存的，后端会返回新建的param的id，供后面开启训练时前端发送给后端</span>
     <span class="token punctuation">}</span>
 <span class="token punctuation">}</span>
-</code></pre><h3 id="某算法下创建过权重的用户列表在下拉菜单点击某一算法后请求">某算法下创建过权重的用户列表（在下拉菜单点击某一算法后请求） </h3>
+</code></pre><h3 id="某算法下创建过智能体的用户列表在下拉菜单点击某一算法后请求">某算法下创建过智能体的用户列表（在下拉菜单点击某一算法后请求） </h3>
 <p>request：</p>
 <pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
     <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_weight_user_list"</span><span class="token punctuation">,</span>
@@ -2576,7 +2576,7 @@
             <span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
         <span class="token property">"isNull"</span><span class="token operator">:</span>bool<span class="token punctuation">}</span>
 <span class="token punctuation">}</span>
-</code></pre><h3 id="某算法权重列表展示在下拉菜单点击某一算法后请求">某算法权重列表展示（在下拉菜单点击某一算法后请求） </h3>
+</code></pre><h3 id="某算法智能体列表展示在下拉菜单点击某一算法后请求">某算法智能体列表展示（在下拉菜单点击某一算法后请求） </h3>
 <p>request：</p>
 <pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
     <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"get_algo_weightlist"</span><span class="token punctuation">,</span>
@@ -2603,7 +2603,7 @@
             <span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
         <span class="token property">"isNull"</span><span class="token operator">:</span>bool<span class="token punctuation">}</span>
 <span class="token punctuation">}</span>
-</code></pre><h3 id="权重公开私有切换">权重公开私有切换 </h3>
+</code></pre><h3 id="智能体公开私有切换">智能体公开私有切换 </h3>
 <p>request：</p>
 <pre data-role="codeBlock" data-info="json" class="language-json json"><code><span class="token punctuation">{</span>   
     <span class="token property">"operation"</span><span class="token operator">:</span><span class="token string">"switch_weight_visible"</span><span class="token punctuation">,</span>
@@ -2740,7 +2740,7 @@ reponse：</p>
 <p>Todo</p>
 <h3 id="算法选择">算法选择 </h3>
 <p>（同训练）</p>
-<h3 id="权重选择">权重选择 </h3>
+<h3 id="智能体选择">智能体选择 </h3>
 <p>（同训练）</p>
 <h3 id="启动推理点击开始推理时请求">启动推理（点击“开始推理”时请求） </h3>
 <p>request：</p>
@@ -2784,7 +2784,7 @@ reponse：</p>
 </code></pre><h2 id="能力评估功能域">能力评估功能域 </h2>
 <h3 id="算法选择-1">算法选择 </h3>
 <p>（同训练）</p>
-<h3 id="权重选择-1">权重选择 </h3>
+<h3 id="智能体选择-1">智能体选择 </h3>
 <p>（同训练）</p>
 <h3 id="启动评估点击开始评估时请求">启动评估（点击“开始评估”时请求） </h3>
 <p>request：</p>

@@ -21,12 +21,12 @@ const selectedAlgorithm = ref('')
 const showSchemeSelection = ref(false)
 // 用户列表
 const userList = ref([])
-// 权重相关数据
+// 智能体相关数据
 const weightCreator = ref('')
 const timeSort = ref('latest')
 const weightList = ref([])
 let weightID = ref('')
-// 算法适用场景
+// 智能体说明
 const algorithmScene = ref('')
 
 // 处理时间排序变化
@@ -64,8 +64,8 @@ const handleTimeSortChange = async () => {
           }))
         }
       } catch (error) {
-        console.error('获取权重列表失败:', error)
-        ElMessage.error('获取权重列表失败')
+        console.error('获取智能体列表失败:', error)
+        ElMessage.error('获取智能体列表失败')
       }
     }
   }
@@ -155,7 +155,7 @@ const handleAlgorithmChange = async () => {
           authToken: localStorage.getItem('authToken') || ''
         }
         
-        // 获取权重列表
+        // 获取智能体列表
         const weightRequestData = {
           requestID: Date.now().toString(),
           operation: 'get_algo_weightlist',
@@ -224,7 +224,7 @@ const formatFileSize = (bytes) => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
-// 处理权重创建用户选择变化
+// 处理智能体创建用户选择变化
 const handleWeightCreatorChange = async () => {
   if (selectedAlgorithm.value) {
     const algorithmId = algorithmList.value.find(item => item.name === selectedAlgorithm.value)?.id
@@ -260,8 +260,8 @@ const handleWeightCreatorChange = async () => {
         }
         console.log("weightList", weightList.value)
       } catch (error) {
-        console.error('获取权重列表失败:', error)
-        ElMessage.error('获取权重列表失败')
+        console.error('获取智能体列表失败:', error)
+        ElMessage.error('获取智能体列表失败')
       }
     }
   }
@@ -284,10 +284,10 @@ const handleWeightVisibilityChange = async (weight) => {
     console.log("response", response)
     // console.log("weight.isPrivate before change", weight.isPrivate)
     if (response.status === 1) {
-      ElMessage.success('权重可见性切换成功');
+      ElMessage.success('智能体可见性切换成功');
       // weight.isPrivate = !weight.isPrivate;
     } else {
-      ElMessage.error('权重可见性切换失败');
+      ElMessage.error('智能体可见性切换失败');
       // 恢复原状态
       weight.isPrivate = !weight.isPrivate;
     }
@@ -342,7 +342,7 @@ onMounted(() => {
   // document.addEventListener('click', handleDocumentClick)
   initWebSocket()
   getAlgorithmList()
-  // getWeightList() // 添加这行调用获取权重列表
+  // getWeightList() // 添加这行调用获取智能体列表
   
   
 })
@@ -408,7 +408,7 @@ const handleMouseUp = (button) => {
 // 处理开始评估
 const handleStartEvaluate = async () => {
   if (!selectedAlgorithm.value || !selectedWeight.value) {
-    ElMessage.warning('请先选择算法和权重')
+    ElMessage.warning('请先选择算法和智能体')
     return
   }
   
@@ -529,29 +529,29 @@ const filteredWeightList = computed(() => {
           <div class="algorithm-setup" v-if="currentStep === 1">
               <!-- 算法选择区域 -->
               <div class="algorithm-selection-area">
-                <!-- 算法名称 -->
+                <!-- 智能体模板 -->
                 <div class="algorithm-name">
-                  <span>算法名称：</span>
+                  <span>智能体模板：</span>
                   <select v-model="selectedAlgorithm" @change="handleAlgorithmChange">
                     <option value="" disabled>选择算法</option>
                     <option v-for="algo in algorithmList" :key="algo.id" :value="algo.name">{{ algo.name }}</option>
                   </select>
                 </div>
 
-                <!-- 算法适用场景 -->
+                <!-- 智能体说明 -->
                 <div class="algorithm-scene">
-                  <span>算法适用场景：</span>
-                  <input type="text" v-model="algorithmScene" placeholder="请输入算法适用场景" readonly>
+                  <span>智能体说明：</span>
+                  <input type="text" v-model="algorithmScene" placeholder="请输入智能体说明" readonly>
                 </div>
               </div>
               
-              <!-- 权重选择 -->
+              <!-- 智能体选择 -->
               <div class="weight-selection">
-                <!-- 权重筛选区域 -->
+                <!-- 智能体筛选区域 -->
                 <div class="weight-filter-area">
-                  <!-- 权重创建用户 -->
+                  <!-- 智能体创建用户 -->
                   <div class="weight-creator">
-                    <span>权重创建用户：</span>
+                    <span>智能体创建用户：</span>
                     <select v-model="weightCreator" @change="handleWeightCreatorChange">
                       <option value="">全部用户</option>
                       <option v-for="user in userList" :value="user.name" :key="user.uid">{{ user.name }}</option>
@@ -568,18 +568,18 @@ const filteredWeightList = computed(() => {
                   </div>
                 </div>
                 
-                <!-- 权重列表 -->
+                <!-- 智能体列表 -->
                 <div class="weight-list">
                   <div class="weight-item" v-for="weight in weightList" :key="weight.id">
                     <el-row class="weight-title">
                       <div class="weight-header">
                         <input type="radio" v-model="selectedWeight" :id="`weight-${weight.id}`" name="weight" :value="weight.id" @change="weightID = weight.id">
-                        <label :for="`weight-${weight.id}`">权重{{ weight.name.slice(-1) }}</label>
+                        <label :for="`weight-${weight.id}`">智能体{{ weight.name.slice(-1) }}</label>
                       </div>
                       <el-switch v-model="weight.isPrivate" inline-prompt active-text="私有" inactive-text="公共" @change="handleWeightVisibilityChange(weight)" />
                     </el-row>
                     <div class="weight-info">
-                      <div>权重创建用户：{{ weight.creator }}</div>
+                      <div>智能体创建用户：{{ weight.creator }}</div>
                       <div>创建创建日期：{{ weight.date }}</div>
                       <div>得分：{{ weight.score }}</div>
                     </div>

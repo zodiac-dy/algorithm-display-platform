@@ -65,7 +65,7 @@ const trainingProgress = ref(0)
 const trainingInfo = ref({
   algorithm: '目标识别检测算法',
   dataset: '航行器数据集',
-  weights: '预训练权重文件',
+  weights: '预训练智能体文件',
 })
 const MAX_HISTORY_LENGTH = 100000000 // 最大历史数据长度
 const lossData = ref([]) // 损失数据
@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
             <span class="value">{{ trainingInfo.dataset }}</span>
         </div>
             <div class="info-item">
-                <span class="label">权重集：</span>
+                <span class="label">智能体集：</span>
                 <span class="value">{{ trainingInfo.weights }}</span>
             </div>
         </div> -->
