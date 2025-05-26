@@ -382,41 +382,11 @@ onMounted(() => {
 
 // 模拟数据 
 const annotationTasks = ref([
-  {
-    id: 1,
-    source: '标注来源1',
-    name: '进程1',
-    description: '描述描述描述描述描述描述描述描述描述描述描述描述',
-    status: 2 
-  },
-  {
-    id: 2,
-    source: '标注来源2',
-    name: '进程2',
-    description: '描述描述描述描述描述描述描述描述描述描述描述',
-    status: 1 
-  },
-  {
-    id: 3,
-    source: '标注来源3',
-    name: '进程3',
-    description: '描述描述描述描述描述描述描述描述描述描述描述',
-    status: 1 
-  },
-  {
-    id: 4,
-    source: '标注来源4',
-    name: '进程4',
-    description: '描述描述描述描述描述描述描述描述描述描述描述',
-    status: 0 
-  },
-  {
-    id: 5,
-    source: '标注来源5',
-    name: '进程5',
-    description: '描述描述描述描述描述描述描述描述描述描述描述',
-    status: 0 
-  }
+  // { id: 1, source: '标注来源1', name: '进程1', description: '描述描述描述描述描述描述描述描述描述描述描述描述', status: 2 },
+  // { id: 2, source: '标注来源2', name: '进程2', description: '描述描述描述描述描述描述描述描述描述描述描述', status: 1 },
+  // { id: 3, source: '标注来源3', name: '进程3', description: '描述描述描述描述描述描述描述描述描述描述描述', status: 1 },
+  // { id: 4, source: '标注来源4', name: '进程4', description: '描述描述描述描述描述描述描述描述描述描述描述', status: 0 },
+  // { id: 5, source: '标注来源5', name: '进程5', description: '描述描述描述描述描述描述描述描述描述描述描述', status: 0 }
 ])
 
 
@@ -548,9 +518,10 @@ const handleStartLabelProcess = async (row) => {
         id: row.id
       }
     }
+    
+    isPageDisabled.value = true 
     console.log("开始请求【获取标注任务列表】, requestData=", comfirmRequestData);
     response = await wsManager.sendMessage(comfirmRequestData);
-    isPageDisabled.value = true 
     console.log("收到回复【获取标注任务列表】, response=", response);
     isPageDisabled.value = false 
     if (response.status === 1) {
