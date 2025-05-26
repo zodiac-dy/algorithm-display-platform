@@ -1401,22 +1401,24 @@ const handleMouseUp = (button, rowId) => {
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">{{ systemName }}</div>
+        <div class="system-name" style="margin-left: 20px;">{{ systemName }}</div>
         <div class="home-button"
-             @mouseenter="handleMouseEnter('home')"
-             @mouseleave="handleMouseLeave('home')"
-             @mousedown="handleMouseDown('home')"
-             @mouseup="handleMouseUp('home')"
-             @click="goToHome">
-          <img :src="`/pic/dataManagement/首页-${buttonStates.home}.png`" alt="首页">
+            @mouseenter="handleMouseEnter('home')"
+            @mouseleave="handleMouseLeave('home')"
+            @mousedown="handleMouseDown('home')"
+            @mouseup="handleMouseUp('home')"
+            @click="goToHome">
+            <el-icon :style="{ fontSize: '24px'}"><ElIcons.House /></el-icon>
+            <span>home</span>
         </div>
+
         <div class="current-time">{{ currentTime }}</div>
         <div class="user-info">
           <div class="user-button"
-               @mouseenter="handleMouseEnter('user')"
-               @mouseleave="handleMouseLeave('user')"
-               @mousedown="handleMouseDown('user')"
-               @mouseup="handleMouseUp('user')">
+              @mouseenter="handleMouseEnter('user')"
+              @mouseleave="handleMouseLeave('user')"
+              @mousedown="handleMouseDown('user')"
+              @mouseup="handleMouseUp('user')">
             <img :src="`/pic/dataManagement/用户-${buttonStates.user}.png`" alt="用户">
           </div>
           <span class="username">用户：admin</span>
@@ -1432,7 +1434,8 @@ const handleMouseUp = (button, rowId) => {
                 @mouseleave="handleMouseLeave('dataImport')"
                 @mousedown="handleMouseDown('dataImport')"
                 @mouseup="handleMouseUp('dataImport')"
-                @click="openFileSelector">
+                @click="openFileSelector"
+                style="margin-top: 20px; margin-left: 10px;">
                 <div>
                   <div style="white-space: nowrap; display: flex; align-items: center; gap: 8px;">
                     <el-icon :style="{ fontSize: '24px'}"><ElIcons.FolderAdd/></el-icon>
@@ -1446,7 +1449,8 @@ const handleMouseUp = (button, rowId) => {
                 @mouseleave="handleMouseLeave('dataAnnotation')"
                 @mousedown="handleMouseDown('dataAnnotation')"
                 @mouseup="handleMouseUp('dataAnnotation')"
-                @click="getAnnotationList">
+                @click="getAnnotationList"
+                style="margin-top: 20px; margin-left: 0px;">
                 <div>
                   <!-- 统一图标和文字间距 -->
                   <div style="white-space: nowrap; display: flex; align-items: center; gap: 8px;">
@@ -1456,26 +1460,25 @@ const handleMouseUp = (button, rowId) => {
                 </div>
             </div>
             <!-- 状态图标说明 -->
-            <div class="status-legend">
-              <div class="legend-item">
+            <div class="status-legend" style="white-space: nowrap; overflow-x: hidden;">
+              <div class="legend-item" style="display: inline-flex;">
                 <img src="/pic/dataManagement/未处理.png" alt="未处理">
                 <span>未处理</span>
               </div>
-              <div class="legend-item">
+              <div class="legend-item" style="display: inline-flex;">
                 <img src="/pic/dataManagement/已格式化.png" alt="已格式化">
                 <span>已格式化</span>
               </div>
-              <div class="legend-item">
+              <div class="legend-item" style="display: inline-flex;">
                 <img src="/pic/dataManagement/已完成筛选.png" alt="已完成筛选">
                 <span>已完成筛选</span>
               </div>
             </div>
           </div>
           
-          <!-- 虚线分隔线 -->
-          <div class="divider-line">
-            <img src="/pic/trainingManagement/虚线横向.png" alt="分隔线">
-          </div>
+          <!-- 分隔线，通过设置 margin-top 减少与上面元素的间距 -->
+          <el-divider style="margin-top: -5px;" />
+          
           <!-- 数据集列表 -->
           <div class="dataset-list">
             <div v-for="dataset in datasets" :key="dataset.datasetId" class="dataset-card"
@@ -1778,7 +1781,7 @@ const handleMouseUp = (button, rowId) => {
                   <div class="discard-progress" :style="{ width: process.discarded / process.total * 100 + '%', 'background-color': '#696969' }" :title="'丢弃：' + process.discarded"></div>
                   <div class="others-progress" :style="{ width: process.others / process.total * 100 + '%', 'background-color': '#FF6347' }" :title="'未审核：' + process.others"></div>
                 </div>
-                <button class="review-button" @click="showReviewDialog(taskData, process)">审核</button>
+                <button class="review-button" @click="showReviewDialog(taskData, process)" :disabled="process.task_status === 2 || taskData.status === 2" :style="{ backgroundColor: (process.task_status === 2 || taskData.status === 2) ? '#cccccc' : '#4a6baf' }">审核</button>
               </div>
             </div>
           </div>
@@ -1788,11 +1791,6 @@ const handleMouseUp = (button, rowId) => {
 
     <!-- 审核弹窗 -->
     <el-dialog v-model="reviewDialogVisible" class="review-dialog" :width="'50%'" title="标注任务">
-      <!-- <div class="review-dialog-header">
-        <span>XXXX标注任务</span>
-        <button class="close-button" @click="reviewDialogVisible = false">×</button>
-      </div> -->
-      
       <div class="review-dialog-content">
         <!-- 图片显示区域 (红框1) -->
         <div class="image-display-area">

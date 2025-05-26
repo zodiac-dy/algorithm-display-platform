@@ -490,7 +490,7 @@ const filteredWeightList = computed(() => {
     <div class="main-content">
       <!-- 顶部栏 -->
       <div class="top-bar">
-        <div class="system-name">{{ systemName }}</div>
+        <div class="system-name" style="margin-left: 20px;">{{ systemName }}</div>
         <div class="home-button"
              @mouseenter="handleMouseEnter('home')"
              @mouseleave="handleMouseLeave('home')"
