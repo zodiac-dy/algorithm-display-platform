@@ -722,7 +722,9 @@ onMounted(() => {
     }
   }
   
-  wsManager.ws.addEventListener('message', messageHandler)
+  if (wsManager.ws) {
+    wsManager.ws.addEventListener('message', messageHandler)
+  }
   
   // 保存handler引用以便卸载时移除
   window._currentMessageHandler = messageHandler

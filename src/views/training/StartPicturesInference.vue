@@ -14,7 +14,7 @@ const goToHome = () => {
 }
 
 let currentInferenceStatus = sessionStorage.getItem('currentInferenceStatus') //notask无任务 inferencing推理中 finished已完成
-
+let ip = sessionStorage.getItem('ip')
 let noTaskNum = 0;
 // 进度条数据
 const progress = ref(0)
@@ -129,7 +129,7 @@ const handleInferenceHeartbeat = (data) => {
     noTaskNum++;
     progress.value = 100
     const result = data.params.result
-    const baseUrl = `http://${result.thumbnail.host}:${result.thumbnail.port}${result.thumbnail.gateway}`
+    const baseUrl = `http://${ip}:${result.thumbnail.port}${result.thumbnail.gateway}`
     
     // 更新缩略图数据
     thumbnails.value = result.thumbnail.filelist.map(file => ({
@@ -156,6 +156,7 @@ const handleInferenceHeartbeat = (data) => {
 }
 
 onMounted(async () => {
+  
   // 从sessionStorage恢复thumbnails数据
   currentInferenceStatus = sessionStorage.getItem('currentInferenceStatus')
   console.log("onMounted currentInferenceStatus: ", currentInferenceStatus)
@@ -241,6 +242,7 @@ const handleMouseUp = (button) => {
 }
 
 onMounted(() => {
+  ip = sessionStorage.getItem('ip')
 //   initCharts()
   // 模拟数据更新
 //   setInterval(updateData, 1000)

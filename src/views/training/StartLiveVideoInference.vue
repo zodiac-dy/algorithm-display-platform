@@ -5,7 +5,7 @@ import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
-
+let ip = sessionStorage.getItem('ip')
 // 路由
 const router = useRouter()
 // 返回主页
@@ -71,7 +71,7 @@ const handleInferenceHeartbeat = (data) => {
     noTaskNum++;
     progress.value = 100
     const result = data.params.result
-    const baseUrl = `http://${result.thumbnail.host}:${result.thumbnail.port}${result.thumbnail.gateway_video}`
+    const baseUrl = `http://${ip}:${result.thumbnail.port}${result.thumbnail.gateway_video}`
     
     // 更新视频数据
     thumbnails.value = result.thumbnail.filelist.map(file => ({
@@ -210,6 +210,8 @@ const handleMouseUp = (button) => {
 }
 
 onMounted(() => {
+
+  ip = sessionStorage.getItem('ip')
   loadConfig();
 //   initCharts()
   // 模拟数据更新

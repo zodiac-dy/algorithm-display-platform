@@ -225,11 +225,12 @@ const loadXML = async () => {
   const xmlText = await response.text();
   const parser = new DOMParser();
   const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
-  // const ip = xmlDoc.querySelector('server ip').textContent || '192.168.1.18'; // 默认值防止配置缺失
+  const ip = xmlDoc.querySelector('server ip').textContent || '192.168.1.18'; // 默认值防止配置缺失
   // const port = xmlDoc.querySelector('server port').textContent || '8000'; // 默认值防止配置缺失
   // const gateway = xmlDoc.querySelector('server gateway').textContent || 'projectimmi';
   const name = xmlDoc.querySelector('name').textContent || '瑶光';
   sessionStorage.setItem('systemName', name);
+  sessionStorage.setItem('ip', ip)
 }
 
 // 关闭注册弹窗

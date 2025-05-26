@@ -5,6 +5,9 @@ import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
 // 路由
 const router = useRouter()
+
+
+
 // 返回主页
 const goToHome = () => {
   router.push('/')
@@ -14,6 +17,7 @@ const progress = ref(0)
 const loading = ref(false)
 
 let currentInferenceStatus = sessionStorage.getItem('currentInferenceStatus') //notask无任务 inferencing推理中 finished已完成
+let ip = sessionStorage.getItem('ip')
 
 let noTaskNum = 0;
 // 全选状态
@@ -45,7 +49,7 @@ const handleInferenceHeartbeat = (data) => {
     noTaskNum++;
     progress.value = 100
     const result = data.params.result
-    const baseUrl = `http://${result.thumbnail.host}:${result.thumbnail.port}${result.thumbnail.gateway_video}`
+    const baseUrl = `http://${ip}:${result.thumbnail.port}${result.thumbnail.gateway_video}`
     
     // 更新视频数据
     thumbnails.value = result.thumbnail.filelist.map(file => ({
@@ -176,6 +180,7 @@ onMounted(() => {
 //   initCharts()
   // 模拟数据更新
 //   setInterval(updateData, 1000)
+  ip = sessionStorage.getItem('ip')
   updateTime()
   // 每秒更新一次时间
   setInterval(updateTime, 1000)
