@@ -20,15 +20,15 @@ function handleSubmit(next) {
 
 <template>
   <router-view></router-view>  <!-- 添加这行 -->
-  <div class="mb-4">
+  <!-- <div class="mb-4">
     <el-button>Default</el-button>
     <el-button type="primary">Primary</el-button>
     <el-button type="success">Success</el-button>
     <el-button type="info">Info</el-button>
     <el-button type="warning">Warning</el-button>
-    <el-button type="danger">Danger</el-button>
-    <el-button class=“test-button” type="primary" v-bLoading="(next) => handleSubmit(next)">点击按钮</el-button>
-  </div>
+    <el-button type="danger">Danger</el-button> -->
+    <!-- <el-button class=“test-button” type="primary" v-bLoading="(next) => handleSubmit(next)">点击按钮</el-button> -->
+  <!-- </div> -->
 </template>
 
 <style scoped>
