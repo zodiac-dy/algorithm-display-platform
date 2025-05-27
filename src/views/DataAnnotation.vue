@@ -6,8 +6,8 @@ import { ElMessageBox, ElMessage, ElDialog, ElInput, ElTable, ElTableColumn } fr
 import { Upload } from '@element-plus/icons-vue'
 import { wsManager } from '../utils/websocket'
 import * as ElIcons from '@element-plus/icons-vue'
-import { TASK_STATUS, TASK_STATUS_IMAGE_MAP } from '../utils/constants';
 import * as MouseEvent from '../utils/mouseEvent.js'
+import * as Constant from '../utils/constants.js'
 
 // 获取当前时间
 const currentTime = ref('')
@@ -512,7 +512,7 @@ const taskList = ref([
 // 开始标注
 const handleStartLabelProcess = async (row) => {
   try {
-    if (row.status === TASK_STATUS.DONE ) {
+    if (row.status === Constant.TASK_STATUS.DONE ) {
       ElMessage.error('当前任务已经完成，无法开始标注')
       return
     }
@@ -556,7 +556,7 @@ const handleStartLabelProcess = async (row) => {
 // 任务封包
 const handleCompleteLabelProcess = async (row) => {
   try {
-    if (row.status === TASK_STATUS.DONE ) {
+    if (row.status === Constant.TASK_STATUS.DONE ) {
       ElMessage.error('当前任务已经完成封包，无法再次封包')
       return
     }
@@ -713,8 +713,8 @@ const emptyFunc = async () => {
           <el-table-column prop="status" label="状态" width="150" align="center">
             <template #default="{ row }">
               <div>
-                <el-button :type="TASK_STATUS_IMAGE_MAP[row.status].button_type" round>{{ TASK_STATUS_IMAGE_MAP[row.status].text }}</el-button>
-                <!-- <img :src="TASK_STATUS_IMAGE_MAP[row.status].img" style="width: 24px; height: 24px" /> -->
+                <el-button :type="Constant.TASK_STATUS_IMAGE_MAP[row.status].button_type" round>{{ Constant.TASK_STATUS_IMAGE_MAP[row.status].text }}</el-button>
+                <!-- <img :src="Constant.TASK_STATUS_IMAGE_MAP[row.status].img" style="width: 24px; height: 24px" /> -->
               </div>
             </template>
           </el-table-column>

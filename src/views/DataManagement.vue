@@ -6,11 +6,10 @@ import { logger } from '../utils/logger'
 import { wsManager } from '../utils/websocket'
 import { pa } from 'element-plus/es/locales.mjs'
 import * as ElIcons from '@element-plus/icons-vue'
+import * as Constant from '../utils/constants.js'
 
 // 路由
 const router = useRouter()
-
-let IS_TEST = false;
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 
@@ -393,6 +392,11 @@ const removeFile = (index) => {
 // 显示标注任务详情
 const getTaskDetail = async (row) => {
   try {
+    if (row.status === Constant.TASK_STATUS.DONE) {
+      ElMessage.warning('标注任务已经封包，无法查看详情')
+      return
+    }
+
     let response = {
       operation: 'labeltask_info',
       authToken: localStorage.getItem('authToken') || '',
@@ -422,7 +426,7 @@ const getTaskDetail = async (row) => {
       }
     }
     
-    if (!IS_TEST) {
+    if (!Constant.ENV_TEST_MODE) {
       const requestData = {
         operation: 'labeltask_info',
         authToken: localStorage.getItem('authToken') || '',
@@ -480,7 +484,7 @@ const distributeTask = async () => {
       return;
     }
 
-    if (!IS_TEST) {
+    if (!Constant.ENV_TEST_MODE) {
       const requestData = {
         operation: 'labeltask_create_process',
         authToken: localStorage.getItem('authToken') || '',
@@ -537,7 +541,7 @@ const completeSubpackage = async () => {
       ]
     }
     
-    if (!IS_TEST) {
+    if (!Constant.ENV_TEST_MODE) {
       const requestData = {
         operation: 'labeltask_over',
         authToken: localStorage.getItem('authToken') || '',
@@ -620,7 +624,7 @@ const handleCreate = async () => {
         { id: 2, size: 114514, attribute: 'videoonly', last_modified: '2024-08-02T12:00:00Z' }
       ]
     }
-    if (!IS_TEST) {
+    if (!Constant.ENV_TEST_MODE) {
       const requestData = {
         operation: 'get_labeldata',
         authToken: localStorage.getItem('authToken') || ''
@@ -710,7 +714,7 @@ const handleConfirmSelection = async () => {
         { id: 6, name: 'fff', desc: 'rsp-desc-fff', lablestatus: 'labeling' }
       ]
     }
-    if (!IS_TEST) {
+    if (!Constant.ENV_TEST_MODE) {
       const requestData = {
         operation: 'newlabel_confirm',
         authToken: localStorage.getItem('authToken') || '',
@@ -929,7 +933,7 @@ const buttonStates = ref({
 })
 
 // 标注任务列表弹窗显示状态
-const listDialogVisible = ref(false)
+const taskListDialogVisible = ref(false)
 // 标注任务列表
 const taskList = ref([])
 
@@ -948,7 +952,7 @@ const getAnnotationList = async () => {
         { id: 4, name: 'ddd', desc: 'rsp-desc-dd4', labelstatus: 2 }
       ]
     }
-    if (!IS_TEST) {
+    if (!Constant.ENV_TEST_MODE) {
       const requestData = {
         operation: 'get_labellist',
         authToken: localStorage.getItem('authToken') || ''
@@ -958,7 +962,7 @@ const getAnnotationList = async () => {
     
     if (response.status === 1) {
       updateTaskList(response)
-      listDialogVisible.value = true
+      taskListDialogVisible.value = true
       // console.log('任务列表数据', taskList.value) 
     } else {
       ElMessage.error('请求标注任务列表失败')
@@ -1567,21 +1571,21 @@ const handleMouseUp = (button, rowId) => {
        </div> 
      </el-dialog>
 
-    <el-dialog v-model="listDialogVisible" title="标注任务列表" width="70%">
+    <el-dialog v-model="taskListDialogVisible" title="标注任务列表" width="70%">
       <div class="task-list-container">
         <div class="task-list-header" style="display: flex; justify-content: flex-start;">
           <el-button type="primary" @click="handleCreate">新建</el-button>
         </div>
         <el-table :data="taskList" style="width: 100%" border>
-          <el-table-column prop="id" label="序号" width="80" />
-          <el-table-column prop="name" label="标注任务" width="180" />
-          <el-table-column prop="description" label="描述" />
-          <el-table-column prop="status" label="状态" width="80">
+          <el-table-column prop="id" label="序号" width="80" align="left" header-align="center" />
+          <el-table-column prop="name" label="标注任务" width="180" align="left" header-align="center" />
+          <el-table-column prop="description" label="描述" align="left" header-align="center" />
+          <el-table-column prop="status" label="状态" width="100" align="left" header-align="center" >
             <template #default="{ row }">
               <img :src="row.status === 2 ? '/pic/dataAnnotation/已执行.png' : row.status === 1 ? '/pic/dataAnnotation/执行中.png' : '/pic/dataAnnotation/未执行.png'" style="width: 24px; height: 24px" />
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="240">
+          <el-table-column label="操作" width="240" align="left" header-align="center">
             <template #default="{ row }">
               <div class="operation-annotation-button" 
                 @click="getTaskDetail(row)"
@@ -1746,7 +1750,7 @@ const handleMouseUp = (button, rowId) => {
                   <div class="discard-progress" :style="{ width: process.discarded / process.total * 100 + '%', 'background-color': '#696969' }" :title="'丢弃：' + process.discarded"></div>
                   <div class="others-progress" :style="{ width: process.others / process.total * 100 + '%', 'background-color': '#FF6347' }" :title="'未审核：' + process.others"></div>
                 </div>
-                <button class="review-button" @click="showReviewDialog(taskData, process)" :disabled="process.task_status === 2 || taskData.status === 2" :style="{ backgroundColor: (process.task_status === 2 || taskData.status === 2) ? '#cccccc' : '#4a6baf' }">审核</button>
+                <button class="review-button" @click="showReviewDialog(taskData, process)" :disabled="process.task_status === Constant.TASK_STATUS.DOING || taskData.status === Constant.TASK_STATUS.DOING" :style="{ backgroundColor: (process.task_status === Constant.TASK_STATUS.DOING || taskData.status === Constant.TASK_STATUS.DOING) ? '#cccccc' : '#4a6baf' }">审核</button>
               </div>
             </div>
           </div>

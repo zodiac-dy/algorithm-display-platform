@@ -12,4 +12,4 @@ export const TASK_STATUS_IMAGE_MAP = {
 };
 
 // 是否是测试环境
-export const ENV_TEST_MODE = true  
+export const ENV_TEST_MODE = false
