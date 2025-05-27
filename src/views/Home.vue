@@ -3,6 +3,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { logger } from '../utils/logger'
 import { wsManager } from '../utils/websocket'
+import * as Constant from '../utils/constants.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 
@@ -108,32 +109,29 @@ const handleMouseUp = async (button) => {
   }
 
   try { 
-    // 构建跳转请求
-    const requestData = {
-      requestID: Date.now().toString(), 
-      operation: 'user_jump',
-      uid: localStorage.getItem('username') || '',
-      params: { destination },
-      authToken: localStorage.getItem('authToken') || ''
-    }
-    // console.log("authtoken", localStorage.getItem('authToken'))
-    // console.log("token", requestData.authToken)
-    console.log("requestData", requestData)
-    // 发送跳转请求
-    // const response = await wsManager.sendMessage(requestData)
-    const response = {
-      requestID:Date.now().toString(),
+    // 模拟回包，发送跳转请求
+    let response = {
       operation:"user_jump",
       uid:localStorage.getItem('username') || '',
       params:{ destination },
       status: 1
     }
-    // console.log("response", response)
-    // console.log("1", 2)
-    // 根据返回状态处理跳转
+    
+    // 构建跳转请求
+    const requestData = {
+      operation: 'user_jump',
+      authToken: localStorage.getItem('authToken') || '',
+      uid: localStorage.getItem('username') || '',
+      params: { destination }
+    }
+    
+    console.log("开始请求【用户跳转】, reqData=", requestData)
+    if (!Constant.ENV_TEST_MODE) {
+      response = await wsManager.sendMessage(requestData)
+    } 
+    console.log("收到回复【用户跳转】, response=", response)
+    // 根据返回状态处理跳转, 1=允许跳转, 0=需要登录, 2=权限不足
     if (response.status === 1) {
-
-      // 允许跳转
       if (button === 'dataAnnotation') {
         router.push('/data-annotation')
       } else if (button === 'trainManage') {
@@ -146,22 +144,18 @@ const handleMouseUp = async (button) => {
         router.push('/data-management')
       }
     } else if (response.status === 0) {
-      // 需要登录
       alert('身份认证过期，请重新登录')
       router.push('/')
       openLoginDialog()
     } else if (response.status === 2) {
-      // 权限不足
       alert('权限不足，无法访问该功能')
     } else {
-      // 错误码
       alert(`发生错误，错误码：${response.status}`)
     }
   } catch (error) {
     console.error('跳转请求失败:', error)
     // alert('跳转请求失败，请稍后重试')
   }
-  
 }
 
 // 路由

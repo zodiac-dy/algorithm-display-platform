@@ -78,7 +78,7 @@ class WebSocketManager {
     // console.log('WebSocket connection state:', this.ws?.readyState)
     // console.log('Current message queue:', this.messageQueue.length)
     return new Promise((resolve, reject) => {
-      const requestID = Date.now().toString()
+      let requestID = message.requestID || Date.now().toString()
       message.requestID = requestID
       
       if (this.token) {
