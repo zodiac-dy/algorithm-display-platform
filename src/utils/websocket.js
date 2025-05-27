@@ -74,7 +74,7 @@ class WebSocketManager {
     this.connect()
   }
 
-  sendMessage(message) {
+  sendMessage(message, msgName = '') {
     // console.log('WebSocket connection state:', this.ws?.readyState)
     // console.log('Current message queue:', this.messageQueue.length)
     return new Promise((resolve, reject) => {
@@ -84,6 +84,10 @@ class WebSocketManager {
       if (this.token) {
         message.authToken = this.token
       }
+      
+      if (msgName !== '') {
+        console.log('发送请求协议【%s】, requestData=%o', msgName, message)
+      }
 
       logger.logRequest({
         url: 'WebSocket',
@@ -92,11 +96,27 @@ class WebSocketManager {
       })
 
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-        this.messageCallbacks.set(requestID, resolve)
+        // 定义一个包装后的 resolve 函数，用于打印返回值数据结构
+        const wrappedResolve = (response) => {
+          if (msgName !== '') {
+            console.log('收到回复协议【%s】, response=%o', msgName, response)
+          }
+          resolve(response)
+        };
+        
+        this.messageCallbacks.set(requestID, wrappedResolve)
         this.ws.send(JSON.stringify(message))
         // alert("send")
       } else {
-        this.messageQueue.push({ message, resolve, reject })
+        // 定义一个包装后的 resolve 函数，用于打印返回值数据结构
+        const wrappedResolve = (response) => {
+          if (msgName !== '') {
+            console.log('收到回复协议【%s】, response=%o', msgName, response)
+          }
+          resolve(response)
+        };
+        
+        this.messageQueue.push({ message, resolve: wrappedResolve, reject })
         if (!this.ws || this.ws.readyState === WebSocket.CLOSED) {
           this.connect()
         }

@@ -6,7 +6,7 @@ import { ElMessageBox, ElMessage, ElDialog, ElInput, ElTable, ElTableColumn } fr
 import { Upload } from '@element-plus/icons-vue'
 import { wsManager } from '../utils/websocket'
 import * as ElIcons from '@element-plus/icons-vue'
-import { TASK_STATUS_IMAGE_MAP } from '../utils/constants';
+import { TASK_STATUS, TASK_STATUS_IMAGE_MAP } from '../utils/constants';
 import * as MouseEvent from '../utils/mouseEvent.js'
 
 // 获取当前时间
@@ -217,9 +217,7 @@ const selectImportFile = async () => {
         }
       };
       
-      console.log("开始请求【文件导入】, requestData=", requestData)
-      let response = await wsManager.sendMessage(requestData)
-      console.log("收到回复【文件导入】, response=", response)
+      let response = await wsManager.sendMessage(requestData, '文件导入')
       if (response.status !== 1) {
         ElMessage.error('请求后端回复异常')
         return
@@ -237,9 +235,7 @@ const selectImportFile = async () => {
           session_id: session_id,
         }
       }
-      console.log("开始请求【导入文件确认】, requestData=", comfirmRequestData)
-      response = await wsManager.sendMessage(comfirmRequestData)
-      console.log("收到回复【导入文件确认】, response=", response)
+      response = await wsManager.sendMessage(comfirmRequestData, '导入文件确认')
       if (response.status !== 1) {
         ElMessage.error('请求后端回复异常')
         return
@@ -358,9 +354,7 @@ const getAnnotationTasks = async () => {
       authToken: localStorage.getItem('authToken') || '',
       params: []
     } 
-    console.log("开始请求【获取标注任务列表】, requestData=", requestData);
-    response = await wsManager.sendMessage(requestData);
-    console.log("收到回复【获取标注任务列表】, response=", response);
+    response = await wsManager.sendMessage(requestData, '获取标注任务列表');
     if (response.status !== 1) {
       ElMessage.error('请求后端回复异常')
       return
@@ -515,8 +509,14 @@ const taskList = ref([
   }
 ])
 
+// 开始标注
 const handleStartLabelProcess = async (row) => {
   try {
+    if (row.status === TASK_STATUS.DONE ) {
+      ElMessage.error('当前任务已经完成，无法开始标注')
+      return
+    }
+    
     const requestData = {
       operation: 'start_labelprocess',
       authToken: localStorage.getItem('authToken') || '',
@@ -524,9 +524,7 @@ const handleStartLabelProcess = async (row) => {
         id: row.id
       }
     } 
-    console.log("开始请求【开始标注任务列表】, requestData=", requestData);
-    let response = await wsManager.sendMessage(requestData);
-    console.log("收到回复【开始标注任务列表】, response=", response);
+    let response = await wsManager.sendMessage(requestData, '开始标注任务列表');
     if (response.status !== 1) {
       ElMessage.error('请求后端回复异常')
       return
@@ -541,9 +539,7 @@ const handleStartLabelProcess = async (row) => {
     }
     
     isPageDisabled.value = true 
-    console.log("开始请求【获取标注任务列表】, requestData=", comfirmRequestData);
-    response = await wsManager.sendMessage(comfirmRequestData);
-    console.log("收到回复【获取标注任务列表】, response=", response);
+    response = await wsManager.sendMessage(comfirmRequestData, '获取标注任务列表');
     isPageDisabled.value = false 
     if (response.status === 1) {
       // 更新本地标注任务列表数据
@@ -557,8 +553,14 @@ const handleStartLabelProcess = async (row) => {
   }
 }
 
+// 任务封包
 const handleCompleteLabelProcess = async (row) => {
   try {
+    if (row.status === TASK_STATUS.DONE ) {
+      ElMessage.error('当前任务已经完成封包，无法再次封包')
+      return
+    }
+    
     const requestData = {
       operation: 'process_over',
       authToken: localStorage.getItem('authToken') || '',
@@ -566,9 +568,7 @@ const handleCompleteLabelProcess = async (row) => {
         id : row.id
       }
     } 
-    console.log("开始请求【封包】, requestData=", requestData);
-    let response = await wsManager.sendMessage(requestData);
-    console.log("收到回复【封包】, response=", response);
+    let response = await wsManager.sendMessage(requestData, '封包');
     if (response.status === 1) {
       // 更新本地标注任务列表数据
       updateAnnotationTaskData(response)
@@ -579,6 +579,7 @@ const handleCompleteLabelProcess = async (row) => {
   } 
 }
 
+// 回传子进程
 const handleResendLabelProcess = async (row) => {
   try {
     const requestData = {
@@ -588,9 +589,7 @@ const handleResendLabelProcess = async (row) => {
         id : row.id
       }
     } 
-    console.log("开始请求【回传子进程】, requestData=", requestData);
-    let response = await wsManager.sendMessage(requestData);
-    console.log("收到回复【回传子进程】, response=", response);
+    let response = await wsManager.sendMessage(requestData, '回传子进程');
     if (response.status === 1) {
       await ElMessageBox.alert(`已生成进程文件，请及时取走：${response.params.url}`, '提示', {
         confirmButtonText: '确定'
@@ -619,9 +618,7 @@ const emptyFunc = async () => {
       params: {
       }
     } 
-    console.log("开始请求【】, requestData=", requestData);
     let response = await wsManager.sendMessage(requestData);
-    console.log("收到回复【】, response=", response);
     if (response.status !== 1) {
       ElMessage.error('请求后端回复异常')
       return

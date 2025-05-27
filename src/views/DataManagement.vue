@@ -258,9 +258,7 @@ const labelTaskImportProcess = async () => {
         }
       };
       
-      console.log("开始请求【任务进程导入】, requestData=", requestData);
-      let response = await wsManager.sendMessage(requestData);
-      console.log("收到回复【任务进程导入】, response=", response);
+      let response = await wsManager.sendMessage(requestData, '任务进程导入');
       if (response.status !== 1) {
         ElMessage.error('请求后端回复异常')
         return; 
@@ -280,9 +278,7 @@ const labelTaskImportProcess = async () => {
         }
       };
       
-      console.log("开始请求【导入子进程完成】, requestData=", uploadRequestData);
-      response = await wsManager.sendMessage(uploadRequestData);
-      console.log("收到回复【导入子进程完成】, response=", response);
+      response = await wsManager.sendMessage(uploadRequestData, '导入子进程完成');
       if (response.status !== 1) {
         ElMessage.error('请求后端回复异常')
         return; 
@@ -432,11 +428,9 @@ const getTaskDetail = async (row) => {
         authToken: localStorage.getItem('authToken') || '',
         params: { task_id: row.id }
       } 
-      console.log('开始请求【标注任务详情】, reqData=', requestData) 
-      response = await wsManager.sendMessage(requestData)
+      response = await wsManager.sendMessage(requestData, '获取标注任务详情')
     } 
 
-    console.log('收到回复【标注任务详情】, response=', response) 
     if (response.status === 1) {
       updateTaskDetails(row, response)
       taskDetailDialogVisible.value = true
@@ -495,11 +489,9 @@ const distributeTask = async () => {
           process_count: distributedValue
         }
       };
-      console.log('开始请求【派发任务】, reqData=', requestData) 
-      response = await wsManager.sendMessage(requestData)
+      response = await wsManager.sendMessage(requestData, '派发任务')
     }
 
-    console.log('收到回复【派发任务】, response=', response) 
     if (response.status === 1) {
       await ElMessageBox.alert(`进程已成功派发，请及时取走文件，文件路径为：${response.params.process_url}`, '提示', {
         confirmButtonText: '确定'
@@ -511,9 +503,7 @@ const distributeTask = async () => {
         params: { task_id: taskData.value.id }
       };
       
-      console.log('开始请求【任务详情】, reqData=', requestData) 
-      response = await wsManager.sendMessage(requestData);
-      console.log('收到回复【任务详情】, response=', response) 
+      response = await wsManager.sendMessage(requestData, '获取标注任务详情');
       if (response.status === 1) {
         updateTaskDetails(null, response)
         // console.log('请求任务列表详情数据', taskList.value) 
@@ -555,11 +545,9 @@ const completeSubpackage = async () => {
           task_id: taskData.value.id,
         }
       };
-      console.log('开始请求【任务完成封包】, reqData=', requestData) 
-      response = await wsManager.sendMessage(requestData)
+      response = await wsManager.sendMessage(requestData, '任务完成封包')
     }
 
-    console.log('收到回复【任务完成封包】, response=', response) 
     if (response.status !== 1) {
       ElMessage.error(response.message || '任务封包失败');
       return
@@ -637,8 +625,7 @@ const handleCreate = async () => {
         operation: 'get_labeldata',
         authToken: localStorage.getItem('authToken') || ''
       } 
-      console.log('开始请求【获取数据包】, reqData=', requestData) 
-      response = await wsManager.sendMessage(requestData)
+      response = await wsManager.sendMessage(requestData, '获取数据包')
     }
     
     if (response.status === 1) {
@@ -733,11 +720,9 @@ const handleConfirmSelection = async () => {
           datalist: selectedDataPackages.value.map(id => ({ id }))
         }
       }
-      console.log('开始请求【创建标注任务】, requestData=', requestData) 
-      response = await wsManager.sendMessage(requestData)
+      response = await wsManager.sendMessage(requestData, '创建标注任务')
     }
 
-    console.log('收到回复【创建标注任务】, response=', response) 
     if (response.status === 1) {
       updateTaskList(response)
       dataPackageDialogVisible.value = false
@@ -780,9 +765,7 @@ const handleImageReview = async (op) => {
     } 
     
     // 根据操作类型更新图片状态
-    console.log("开始请求【处理图片审核操作】, requestData=", requestData);
-    const response = await wsManager.sendMessage(requestData);
-    console.log("收到回复【处理图片审核操作】, response=", response);
+    const response = await wsManager.sendMessage(requestData, '处理图片审核操作');
     if (response.status !== 1) {
       ElMessage.error('请求后端回复异常')
       return
@@ -817,9 +800,7 @@ const showReviewDialog = async (task, process) => {
       }
     }
 
-    console.log('开始请求【审核图片信息】, reqData=', requestData) 
-    let response = await wsManager.sendMessage(requestData)
-    console.log('收到回复【审核图片信息】, response=', response) 
+    let response = await wsManager.sendMessage(requestData, '审核图片信息')
     if (response.status !== 1) {
       ElMessage.error('请求后端回复异常')
       return;
@@ -865,9 +846,7 @@ const handleReviewAction = async (action) => {
           task_id: reviewData.value.taskId,
           process_id: reviewData.value.processId
         }
-        console.log('开始请求【审核暂离】, reqData=', requestData) 
-        response = await wsManager.sendMessage(requestData);
-        console.log('收到回复【审核暂离】, response=', response) 
+        response = await wsManager.sendMessage(requestData, '审核暂离');
         if (response.status !== 1) {
           ElMessage.error('请求审核暂离详情失败')
         }
@@ -884,9 +863,7 @@ const handleReviewAction = async (action) => {
         }
       
         isPageDMDisabled.value = true 
-        console.log('开始请求【重新派发】, reqData=', requestData) 
-        response = await wsManager.sendMessage(requestData);
-        console.log('收到回复【重新派发】, response=', response) 
+        response = await wsManager.sendMessage(requestData, '重新派发');
         isPageDMDisabled.value = false 
         if (response.status !== 1) {
           ElMessage.error('请求标注任务详情失败')
@@ -906,9 +883,7 @@ const handleReviewAction = async (action) => {
           process_id: reviewData.value.processId
         }
         
-        console.log('开始请求【子进程完成并封包】, reqData=', requestData) 
-        response = await wsManager.sendMessage(requestData);
-        console.log('收到回复【子进程完成并封包】, response=', response) 
+        response = await wsManager.sendMessage(requestData, '子进程完成并封包');
         if (response.status !== 1) {
           ElMessage.error('请求子进程完成并封包失败')
         }
@@ -978,11 +953,9 @@ const getAnnotationList = async () => {
         operation: 'get_labellist',
         authToken: localStorage.getItem('authToken') || ''
       }
-      console.log('开始请求【标注任务列表】, reqData=', requestData) 
-      response = await wsManager.sendMessage(requestData)
+      response = await wsManager.sendMessage(requestData, '获取标注任务列表')
     }
     
-    console.log('收到回复【标注任务列表】, response=', response) 
     if (response.status === 1) {
       updateTaskList(response)
       listDialogVisible.value = true
@@ -1156,10 +1129,8 @@ const startFilter = async () => {
       params: { id: currentDataset.value.datasetId }
     }  
     
-    console.log("开始请求【开始筛选】, requestData=", requestData)
-    const response = await wsManager.sendMessage(requestData);
+    const response = await wsManager.sendMessage(requestData, '开始筛选');
     currentDataset.value.status = 'autofiltering';
-    console.log("收到回复【开始筛选】, response=", response)
 
     if (response.status === 1) {
       const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
