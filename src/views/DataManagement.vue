@@ -284,7 +284,7 @@ const labelTaskImportProcess = async () => {
       }
       
       // 刷新任务详情
-      updateTaskList(response);
+      updateTaskDetails(null, response);
     };
   } catch (error) {
     console.error('进程导入出错:', error);
@@ -404,7 +404,7 @@ const getTaskDetail = async (row) => {
       params: { 
         task_id: '1',
         task_brief: row.name,
-        task_status: '未开始',
+        status: 1,
         task_total: 200,
         process_count: 2,
         process_list: [
@@ -596,6 +596,7 @@ const updateTaskDetails = (row, response) => {
       uniqueProcesses.push({
         name: process.process_id,
         total: statusCountTotal,
+        status: process.process_status,
         process_status_count: statusCounts, 
         approved: statusCounts[0],
         empty: statusCounts[1],
@@ -1750,7 +1751,7 @@ const handleMouseUp = (button, rowId) => {
                   <div class="discard-progress" :style="{ width: process.discarded / process.total * 100 + '%', 'background-color': '#696969' }" :title="'丢弃：' + process.discarded"></div>
                   <div class="others-progress" :style="{ width: process.others / process.total * 100 + '%', 'background-color': '#FF6347' }" :title="'未审核：' + process.others"></div>
                 </div>
-                <button class="review-button" @click="showReviewDialog(taskData, process)" :disabled="process.task_status === Constant.TASK_STATUS.DOING || taskData.status === Constant.TASK_STATUS.DOING" :style="{ backgroundColor: (process.task_status === Constant.TASK_STATUS.DOING || taskData.status === Constant.TASK_STATUS.DOING) ? '#cccccc' : '#4a6baf' }">审核</button>
+                <button class="review-button" @click="showReviewDialog(taskData, process)" :disabled="process.status !== Constant.TASK_STATUS.DOING" :style="{ backgroundColor: (process.status != Constant.TASK_STATUS.DOING) ? '#cccccc' : '#4a6baf' }">审核</button>
               </div>
             </div>
           </div>
