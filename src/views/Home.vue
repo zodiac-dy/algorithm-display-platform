@@ -125,11 +125,10 @@ const handleMouseUp = async (button) => {
       params: { destination }
     }
     
-    console.log("开始请求【用户跳转】, reqData=", requestData)
     if (!Constant.ENV_TEST_MODE) {
-      response = await wsManager.sendMessage(requestData)
+      response = await wsManager.sendMessage(requestData, '用户跳转')
     } 
-    console.log("收到回复【用户跳转】, response=", response)
+
     // 根据返回状态处理跳转, 1=允许跳转, 0=需要登录, 2=权限不足
     if (response.status === 1) {
       if (button === 'dataAnnotation') {
@@ -219,7 +218,7 @@ const loadXML = async () => {
   const xmlText = await response.text();
   const parser = new DOMParser();
   const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
-  const ip = xmlDoc.querySelector('server ip').textContent || '192.168.1.18'; // 默认值防止配置缺失
+  const ip = xmlDoc.querySelector('server ip').textContent || '192.168.1.16'; // 默认值防止配置缺失
   // const port = xmlDoc.querySelector('server port').textContent || '8000'; // 默认值防止配置缺失
   // const gateway = xmlDoc.querySelector('server gateway').textContent || 'projectimmi';
   const name = xmlDoc.querySelector('name').textContent || '瑶光';
@@ -354,7 +353,7 @@ onMounted(async () => {
   // 每秒更新一次时间
   setInterval(updateTime, 1000)
   systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
-  console.log("systemName", systemName)
+  // console.log("systemName", systemName)
 })
 </script>
 
