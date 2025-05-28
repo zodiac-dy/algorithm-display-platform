@@ -42,8 +42,9 @@ const buttonStates = ref({
 const rowButtonStates = ref({})
 const rowButtonStatesNew = ref({})
 
-// 页面禁用状态
+// 页面禁用状态、页面提示框禁用状态
 const isPageDisabled = ref(false);
+const isLabelTipDialogDisabled = ref(false);
 
 // 鼠标事件处理
 const handleMouseEnter = (button, rowId) => {
@@ -539,8 +540,10 @@ const handleStartLabelProcess = async (row) => {
     }
     
     isPageDisabled.value = true 
+    isLabelTipDialogDisabled.value = true 
     response = await wsManager.sendMessage(comfirmRequestData, '获取标注任务列表');
     isPageDisabled.value = false 
+    isLabelTipDialogDisabled.value = false 
     if (response.status === 1) {
       // 更新本地标注任务列表数据
       updateAnnotationTaskData(response)
@@ -571,7 +574,11 @@ const handleCompleteLabelProcess = async (row) => {
     let response = await wsManager.sendMessage(requestData, '封包');
     if (response.status === 1) {
       // 更新本地标注任务列表数据
-      updateAnnotationTaskData(response)
+      updateAnnotationTaskData(response);
+      ElMessageBox.alert('封包完成', '提示', {
+        confirmButtonText: '确定',
+        callback: () => {}
+      });
     }
   } catch (error) {
     console.error('封包失败:', error)
@@ -811,7 +818,6 @@ const emptyFunc = async () => {
             <!-- 底部操作栏 -->
             <div class="dialog-footer">
               <div class="footer-actions">
-                
                 <div class="action-buttons">
                   <el-button text @click="showCreateDialog = false">返回</el-button>
                   <el-button @click="handleRefresh">刷新</el-button>
@@ -855,8 +861,9 @@ const emptyFunc = async () => {
           </div>
         </el-dialog>
         
-        
-
+        <el-dialog v-model="isLabelTipDialogDisabled" :width="'50%'" class="tip-dialog">
+          <p>标注任务进行中，当前页面无法操作</p>
+        </el-dialog>
       </div>
     </div>
   </div>

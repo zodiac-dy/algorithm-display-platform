@@ -76,7 +76,6 @@ const handleMouseUp = async (button) => {
         router.push('/start-pictures-inference')
         return
       } 
-      
     }
   }
 
@@ -86,7 +85,6 @@ const handleMouseUp = async (button) => {
       router.push('/start-access')
       return
     }
-    
   }
   
   // 获取功能域对应的编号
@@ -181,6 +179,12 @@ const registerForm = reactive({
   isProfessional: false
 })
 
+// 登录按钮显示状态
+const loginData = ref({
+  status: false, 
+  username: ''
+})
+
 // 错误信息
 const errorMessage = ref('')
 // 注册错误信息
@@ -272,6 +276,8 @@ const handleLogin = async () => {
       // 保存用户名和token到localStorage
       localStorage.setItem("username", loginForm.username)
       localStorage.setItem("authToken", response.authToken)
+      loginData.value.status = true
+      loginData.value.username = loginForm.username
     } else {
       // 登录失败
       errorMessage.value = '密码错误，请重新输入！'
@@ -383,21 +389,22 @@ onMounted(async () => {
                    @mousedown="handleMouseDown('settings')"
                    @mouseup="handleMouseUp('settings')">
                 <img :src="buttonStates.login === 'hover' ? '/pic/设置-悬浮.png' : buttonStates.login === 'click' ? '/pic/设置-点击.png' : '/pic/设置-正常.png'" alt="设置">
-
               </div>-->
               
               <!-- 登录按钮 -->
-              <div class="login-button button"
+              <div v-if="loginData.status" class="user-avatar-logout button" style="display: flex; align-items: center; transform: translateX(-50px);">
+                <span style="margin-left: 20px;">您好：{{ loginData.username || '未知用户' }} </span>
+                <!-- <span style="margin-left: 20px;">登出</span> -->
+              </div>
+              <div v-else class="login-button button"
                    @mouseenter="handleMouseEnter('login')"
                    @mouseleave="handleMouseLeave('login')"
                    @mousedown="handleMouseDown('login')"
                    @mouseup="handleMouseUp('login')">
                 <img :src="buttonStates.login === 'hover' ? '/pic/立即登录-悬浮.png' : buttonStates.login === 'click' ? '/pic/立即登录-点击.png' : '/pic/立即登录-正常.png'" alt="立即登录">
-                <!-- <img src="/pic/立即登录-正常.png" alt="立即登录"> -->
               </div>
             </div>
           </div>
-      
 
           <!-- 5个主要按钮 -->
           <div class="main-buttons">
@@ -410,6 +417,7 @@ onMounted(async () => {
               <img :src="buttonStates.dataManage === 'hover' ? '/pic/数据管理-悬浮.png' : buttonStates.dataManage === 'click' ? '/pic/数据管理-点击.png' : '/pic/数据管理-正常.png'" alt="数据管理">
               <span>数据管理</span>
             </div>
+            
             <!-- 数据标注按钮 -->
             <div class="data-annotation-button main-button"
                  @mouseenter="handleMouseEnter('dataAnnotation')"
@@ -430,8 +438,8 @@ onMounted(async () => {
                  <span>模型训练</span>
             </div>
 
-              <!-- 模型推理按钮 -->
-              <div class="model-inference-button main-button"
+            <!-- 模型推理按钮 -->
+            <div class="model-inference-button main-button"
                  @mouseenter="handleMouseEnter('modelInference')"
                  @mouseleave="handleMouseLeave('modelInference')"
                  @mousedown="handleMouseDown('modelInference')"
@@ -439,8 +447,6 @@ onMounted(async () => {
               <img :src="buttonStates.modelInference === 'hover' ? '/pic/模型推理-悬浮.png' : buttonStates.modelInference === 'click' ? '/pic/模型推理-点击.png' : '/pic/模型推理-正常.png'" alt="模型推理">
               <span>模型推理</span>
             </div>
-            
-            
             
             <!-- 能力评估按钮 -->
             <div class="ability-assess-button main-button"
@@ -452,8 +458,6 @@ onMounted(async () => {
                  <span>能力评估</span>
             </div>
           </div>
-          
-
         </div>
       </div>
     </div>
@@ -490,17 +494,18 @@ onMounted(async () => {
         </div>
         
         <!-- 记住密码 -->
-        <div class="remember-password">
-          <input type="checkbox" id="remember" v-model="loginForm.rememberPassword">
-          <label for="remember">记住密码</label>
-          
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div class="remember-password" style="display: flex; align-items: center; margin-top: 15px;">
+            <input type="checkbox" id="remember" v-model="loginForm.rememberPassword" style="margin-left: 5px; margin-right: 5px;">
+            <label for="remember">记住密码</label>
+          </div>
           <div class="register-button">
             <button @click="handleRegister">注册</button>
           </div>
         </div>
         
         <!-- 登录按钮 -->
-        <div class="login-button-container">
+        <div class="login-button-container" style="margin-top: 5px;">
           <button @click="handleLogin">登录</button>
         </div>
       </div>

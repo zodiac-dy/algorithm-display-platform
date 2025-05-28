@@ -394,7 +394,7 @@ const removeFile = (index) => {
 const getTaskDetail = async (row) => {
   try {
     if (row.status === Constant.TASK_STATUS.DONE) {
-      ElMessage.warning('标注任务已经封包，无法查看详情')
+      ElMessage.error('标注任务已经封包，无法查看详情')
       return
     }
 
@@ -602,7 +602,8 @@ const updateTaskDetails = (row, response) => {
         approved: statusCounts[0],
         empty: statusCounts[1],
         discarded: statusCounts[2],
-        others: statusCountTotal - statusCounts[0] - statusCounts[1] - statusCounts[2]
+        distributing: statusCounts[3],
+        others: statusCountTotal - statusCounts[0] - statusCounts[1] - statusCounts[2] - statusCounts[3]
       });
     }
   });
@@ -1755,7 +1756,6 @@ const handleMouseUp = (button, rowId) => {
         
         <div class="right-panel">
           <button class="import-process-button" @click="labelTaskImportProcess">进程导入</button>
-          
           <div class="process-list" style="max-height: 400px; overflow-y: auto;">
             <div v-for="(process, index) in processes" :key="index" class="process-item">
               <div class="process-name">{{ process.name }}</div>
@@ -1764,6 +1764,7 @@ const handleMouseUp = (button, rowId) => {
                   <div class="approve-progress" :style="{ width: process.approved / process.total * 100 + '%', 'background-color': '#67C23A' }" :title="'已确认：' + process.approved"></div>
                   <div class="empty-progress" :style="{ width: process.empty / process.total * 100 + '%', 'background-color': '#FFD700' }" :title="'零值：' + process.empty"></div>
                   <div class="discard-progress" :style="{ width: process.discarded / process.total * 100 + '%', 'background-color': '#696969' }" :title="'丢弃：' + process.discarded"></div>
+                  <div class="distributing-progress" :style="{ width: process.distributing / process.total * 100 + '%', 'background-color': '#409EFF' }" :title="'派发中：' + process.distributing"></div>
                   <div class="others-progress" :style="{ width: process.others / process.total * 100 + '%', 'background-color': '#FF6347' }" :title="'未审核：' + process.others"></div>
                 </div>
                 <button class="review-button" @click="showReviewDialog(taskData, process)" :disabled="process.status !== Constant.TASK_STATUS.DOING" :style="{ backgroundColor: (process.status != Constant.TASK_STATUS.DOING) ? '#cccccc' : '#4a6baf' }">审核</button>
