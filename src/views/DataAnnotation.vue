@@ -296,8 +296,6 @@ const statusLabels = {
 
 // 更新本地标注任务列表数据
 const updateAnnotationTaskData = (response, clear) => { 
-  // 过滤掉已存在的任务ID
-  // console.log('updateAnnotationTaskData, response=', response) 
   if (clear) {
     annotationTasks.value = []; // 清空任务列表
   } 
@@ -309,14 +307,6 @@ const updateAnnotationTaskData = (response, clear) => {
     description: task.desc,
     status: task.labelstatus
   }));
-  
-  // annotationTasks.value = response.params.map(task => ({
-  //   id: task.id,
-  //   source: '标注来源',
-  //   name: task.name,
-  //   description: task.desc,
-  //   status: task.labelstatus
-  // }))
   
   annotationTasks.value = annotationTasks.value.concat(newTasks);
  
@@ -575,7 +565,7 @@ const handleCompleteLabelProcess = async (row) => {
     if (response.status === 1) {
       // 更新本地标注任务列表数据
       updateAnnotationTaskData(response);
-      ElMessageBox.alert('封包完成', '提示', {
+      ElMessageBox.alert('封包成功', '提示', {
         confirmButtonText: '确定',
         callback: () => {}
       });
