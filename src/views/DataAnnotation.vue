@@ -721,36 +721,32 @@ const emptyFunc = async () => {
 
           <el-table-column class="operation_column" label="操作" width="320" align="left" header-align="center" >
             <template #default="{ row }">
-              <div style="display: flex; gap: 40px; margin-top: 10px; margin-left: 15px; ">
+              <div style="display: flex; gap: 40px; margin-top: 8px; margin-left: 15px; ">
                 <div class="operation-normal-button"
                   @click="handleStartLabelProcess(row)"
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'annotate', row.id)"
-                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'annotate', row.id)"
-                  >
+                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'annotate', row.id)">
                   <!-- <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.id]['annotate'] === '正常' ? '正常' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" /> -->
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['annotate'].color }"><ElIcons.Edit /></el-icon>
                 </div>
                 <div class="operation-delete-button"
                   @click="handleDelete(row)"
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'delete', row.id)"
-                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'delete', row.id)"
-                  >
+                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'delete', row.id)">
                   <!-- <img :src="`/pic/dataAnnotation/小删除-${rowButtonStates[row.id]['delete'] === '正常' ? '正常' : rowButtonStates[row.id]['delete'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="删除" /> -->
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['delete'].color }"><ElIcons.Delete /></el-icon>
                 </div>
                 <div class="operation-normal-button"
                   @click="handleCompleteLabelProcess(row)"
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'pack', row.id)"
-                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'pack', row.id)"
-                  >
+                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'pack', row.id)">
                   <!-- <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.id]['annotate'] === '正常' ? '正常' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" /> -->
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['pack'].color }"><ElIcons.Box /></el-icon>
                 </div>
                 <div class="operation-share-button"
                   @click="handleResendLabelProcess(row)"
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'share', row.id)"
-                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'share', row.id)"
-                  >
+                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'share', row.id)">
                   <!-- <img :src="`/pic/dataAnnotation/分享-${rowButtonStates[row.id]['share'] === '正常' ? '正常' : rowButtonStates[row.id]['share'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="分享" /> -->
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['share'].color }"><ElIcons.Share /></el-icon>
                 </div>

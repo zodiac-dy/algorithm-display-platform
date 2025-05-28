@@ -7,6 +7,7 @@ import { wsManager } from '../utils/websocket'
 import { pa } from 'element-plus/es/locales.mjs'
 import * as ElIcons from '@element-plus/icons-vue'
 import * as Constant from '../utils/constants.js'
+import * as MouseEvent from '../utils/mouseEvent.js'
 
 // 路由
 const router = useRouter()
@@ -678,6 +679,15 @@ const updateTaskList = (response, clear) => {
         share: '正常' 
       } 
     } 
+    
+    if (!rowButtonStatesNew.value[task.id]) { 
+      rowButtonStatesNew.value[task.id] = { 
+        annotate: {type: '正常', color: 'initial'}, 
+        delete: {type: '正常', color: 'initial'}, 
+        pack: {type: '正常', color: 'initial'}, 
+        share: {type: '正常', color: 'initial'}, 
+      } 
+    } 
   }) 
  }
 
@@ -935,7 +945,7 @@ const buttonStates = ref({
 
 // 标注任务列表弹窗显示状态
 const taskListDialogVisible = ref(false)
-// 标注任务列表
+// 标注任务列表数据
 const taskList = ref([])
 
 // 鼠标点击获取标注任务列表
@@ -1055,6 +1065,14 @@ onMounted(() => {
           share: '正常'
         }
       }
+      if (!rowButtonStatesNew.value[task.id]) { 
+        rowButtonStatesNew.value[task.id] = { 
+          annotate: {type: '正常', color: 'initial'}, 
+          delete: {type: '正常', color: 'initial'}, 
+          pack: {type: '正常', color: 'initial'}, 
+          share: {type: '正常', color: 'initial'}, 
+        } 
+      } 
     })
 })
 
@@ -1294,6 +1312,7 @@ const goToDataAnnotation = () => {
 
 // 每行操作按钮状态
 const rowButtonStates = ref({})
+const rowButtonStatesNew = ref({})
 
 // 鼠标事件处理
 const handleMouseEnter = (button, rowId) => {
@@ -1583,34 +1602,30 @@ const handleMouseUp = (button, rowId) => {
           <el-table-column prop="description" label="描述" align="left" header-align="center" />
           <el-table-column prop="status" label="状态" width="100" align="left" header-align="center" >
             <template #default="{ row }">
-              <img :src="row.status === 2 ? '/pic/dataAnnotation/已执行.png' : row.status === 1 ? '/pic/dataAnnotation/执行中.png' : '/pic/dataAnnotation/未执行.png'" style="width: 24px; height: 24px" />
+              <el-button :type="Constant.TASK_STATUS_IMAGE_MAP[row.status].button_type" round>{{ Constant.TASK_STATUS_IMAGE_MAP[row.status].text }}</el-button>
             </template>
           </el-table-column>
           <el-table-column label="操作" width="240" align="left" header-align="center">
             <template #default="{ row }">
-              <div class="operation-annotation-button" 
-                @click="getTaskDetail(row)"
-                @mouseenter="handleMouseEnter('annotate', row.id)"
-                @mouseleave="handleMouseLeave('annotate', row.id)"
-                @mousedown="handleMouseDown('annotate', row.id)"
-                @mouseup="handleMouseUp('annotate', row.id)">
-                <el-icon :style="{ fontSize: '24px', color: rowButtonStates[row.id]['annotate'] === '正常' ? 'initial' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '#409EFF' : '#F56C6C' }"><ElIcons.Edit /></el-icon>
-              </div>
-              <div class="operation-copy-button"
-                @click="handleExportTask(row)"
-                @mouseenter="handleMouseEnter('delete', row.id)"
-                @mouseleave="handleMouseLeave('delete', row.id)"
-                @mousedown="handleMouseDown('delete', row.id)"
-                @mouseup="handleMouseUp('delete', row.id)">
-                <el-icon :style="{ fontSize: '24px', color: rowButtonStates[row.id]['delete'] === '正常' ? 'initial' : rowButtonStates[row.id]['delete'] === '悬浮' ? '#409EFF' : '#F56C6C' }"><ElIcons.Delete /></el-icon>
-              </div>
-              <div class="operation-delete-button"
-                @click="handleDeleteTask(row)"
-                @mouseenter="handleMouseEnter('share', row.id)"
-                @mouseleave="handleMouseLeave('share', row.id)"
-                @mousedown="handleMouseDown('share', row.id)"
-                @mouseup="handleMouseUp('share', row.id)">
-                <el-icon :style="{ fontSize: '24px', color: rowButtonStates[row.id]['share'] === '正常' ? 'initial' : rowButtonStates[row.id]['share'] === '悬浮' ? '#409EFF' : '#F56C6C' }"><ElIcons.Share /></el-icon>
+              <div style="display: flex; gap: 40px; margin-top: 8px; margin-left: 15px;">
+                <div class="operation-annotation-button" 
+                  @click="getTaskDetail(row)"
+                  @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'annotate', row.id)"
+                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'annotate', row.id)">
+                  <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['annotate'].color }"><ElIcons.Edit /></el-icon>
+                </div>
+                <div class="operation-copy-button"
+                  @click="handleExportTask(row)"
+                  @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'delete', row.id)"
+                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'delete', row.id)">
+                  <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['delete'].color }"><ElIcons.Delete /></el-icon>
+                </div>
+                <div class="operation-delete-button"
+                  @click="handleDeleteTask(row)"
+                  @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'share', row.id)"
+                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'share', row.id)">
+                  <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['share'].color }"><ElIcons.Share /></el-icon>
+                </div>
               </div>
             </template>
           </el-table-column>
