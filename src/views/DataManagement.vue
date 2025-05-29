@@ -1030,6 +1030,8 @@ onMounted(() => {
         const dataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId)
         if (dataset && (dataset.status === 'autofiltering' || dataset.status === 'autofiltered') ) {
           autoFilterProgress.value = dataset.progress
+        } else {
+          autoFilterProgress.value = 0
         }
       }
     }
@@ -1095,17 +1097,25 @@ onBeforeUnmount(() => {
 // 获取状态图标路径
 const getStatusIcon = (status) => {
   switch(status) {
+    case 'new':
+    case 'importing':
     case 'imported':
+    case 'formating':
       return '/pic/dataManagement/未处理.png'
     case 'formated':
-      return '/pic/dataManagement/已格式化.png'
+    case 'autofiltering':
     case 'autofiltered':
-      return '/pic/dataManagement/已完成筛选.png'
+      return '/pic/dataManagement/已格式化.png'
     case 'filtered':
       return '/pic/dataManagement/已完成筛选.png'
     default:
       return '/pic/dataManagement/未处理.png'
   }
+}
+
+// 获取状态图标路径
+const getStartFilterDisAbled = (status) => {
+  return status !== 'formated' && status !== 'autofiltering' &&  status !== 'autofiltered'
 }
 
 // 显示右键菜单
@@ -1485,7 +1495,6 @@ const handleMouseUp = (button, rowId) => {
             </div>
           </div>
         </div>
-      
       </div>
     </div>
   </div>
@@ -1493,7 +1502,7 @@ const handleMouseUp = (button, rowId) => {
     <!-- 右键菜单 -->
     <div v-if="contextMenuVisible" class="context-menu" :style="{ top: contextMenuPosition.y + 'px', left: contextMenuPosition.x + 'px' }">
       <div class="context-menu-item" @click="formatDataset" :class="{ 'disabled': currentDataset?.status !== 'imported' }">格式化</div>
-      <div class="context-menu-item" @click="startFilter" :class="{ 'disabled': currentDataset?.status !== 'formated' }">开始筛选</div>
+      <div class="context-menu-item" @click="startFilter" :class="{ 'disabled': getStartFilterDisAbled(currentDataset?.status) }">开始筛选</div>
       <!-- <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div> -->
     </div>
     
@@ -1577,7 +1586,7 @@ const handleMouseUp = (button, rowId) => {
          <el-table-column prop="size" label="大小" width="120"/> 
          <el-table-column prop="attribute" label="数据类型" width="150"> 
            <template #default="{ row }"> 
-             {{ { imageonly: '图片', videoonly: '视频' }[row.attribute] || row.attribute }} 
+             {{ { imageonly: '图片', videoonly: '视频', imageandvideo: '图片、视频'}[row.attribute] || row.attribute }} 
            </template> 
          </el-table-column> 
          <el-table-column prop="last_modified" label="最后修改时间" width="200"> 
