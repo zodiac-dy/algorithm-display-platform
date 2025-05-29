@@ -179,6 +179,12 @@ const registerForm = reactive({
   isProfessional: false
 })
 
+// 登录按钮显示状态
+const loginData = ref({
+  status: false, 
+  username: ''
+})
+
 // 错误信息
 const errorMessage = ref('')
 // 注册错误信息
@@ -270,6 +276,8 @@ const handleLogin = async () => {
       // 保存用户名和token到localStorage
       localStorage.setItem("username", loginForm.username)
       localStorage.setItem("authToken", response.authToken)
+      loginData.value.status = true
+      loginData.value.username = loginForm.username
     } else {
       // 登录失败
       errorMessage.value = '密码错误，请重新输入！'
@@ -284,14 +292,6 @@ const handleLogin = async () => {
 // 打开注册页面
 const handleRegister = () => {
   openRegisterDialog()
-}
-
-const getLoginStatus = () => {
-  return localStorage.getItem("authToken") !== ''
-}
-
-const getLoginUserName = () => {
-  return localStorage.getItem("username") || ''
 }
 
 // 提交注册
@@ -392,8 +392,8 @@ onMounted(async () => {
               </div>-->
               
               <!-- 登录按钮 -->
-              <div v-if="getLoginStatus()" class="user-avatar-logout button" style="display: flex; align-items: center; transform: translateX(-50px);">
-                <span style="margin-left: 20px;">您好：{{ getLoginUserName() }} </span>
+              <div v-if="loginData.status" class="user-avatar-logout button" style="display: flex; align-items: center; transform: translateX(-50px);">
+                <span style="margin-left: 20px;">您好：{{ loginData.username || '未知用户' }} </span>
                 <!-- <span style="margin-left: 20px;">登出</span> -->
               </div>
               <div v-else class="login-button button"
