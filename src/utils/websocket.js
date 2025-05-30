@@ -101,6 +101,12 @@ class WebSocketManager {
           if (msgName !== '') {
             console.log('收到回复协议【%s】, response=%o', msgName, response)
           }
+          
+          if (response?.status === -114514) {
+            if (confirm('请先登录系统，点击确定跳转到登录页')) {
+              window.location.href = '/'
+            }
+          }
           resolve(response)
         };
         
