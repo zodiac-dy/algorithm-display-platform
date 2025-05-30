@@ -17,7 +17,6 @@ const progress = ref(0)
 const loading = ref(true) // 初始化为加载状态
 // 视频流
 const liveVideoGateway = ref('noTask');
-const ip = ref('');
 const liveVideoPort = ref('');
 const weightID = ref('')
 const loadConfig = async () => {
@@ -26,13 +25,13 @@ const loadConfig = async () => {
     const xmlText = await response.text();
     const parser = new DOMParser();
     const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
-    ip.value = xmlDoc.querySelector('ip').textContent;
+    ip = xmlDoc.querySelector('ip').textContent;
     liveVideoPort.value = xmlDoc.querySelector('liveVideoPort').textContent;
     liveVideoGateway.value = sessionStorage.getItem('liveVideoGateway');
     weightID.value = sessionStorage.getItem('weightID')
   } catch (error) {
     console.error('加载配置文件失败:', error);
-    ip.value = 'localhost'; // 默认值防止崩溃
+    ip = 'localhost'; // 默认值防止崩溃
     liveVideoPort.value = '8000';
   }
 };
@@ -222,7 +221,7 @@ onMounted(() => {
 
   // 打印视频请求的src after loadConfig completes
   loadConfig().then(() => {
-    const videoSrc = `http://${ip.value}:${liveVideoPort.value}${liveVideoGateway.value}/${weightID.value}`
+    const videoSrc = `http://${ip}:${liveVideoPort.value}${liveVideoGateway.value}/${weightID.value}`
     console.log('视频请求的src:', videoSrc)
   }).catch(err => {
     console.error('Failed to load config:', err)
