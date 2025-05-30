@@ -104,7 +104,7 @@ class WebSocketManager {
           
           if (response?.status === -114514) {
             if (confirm('请先登录系统，点击确定跳转到登录页')) {
-              window.location.href = '/'
+              window.location.href = '/?relogin=true'
             }
           }
           resolve(response)

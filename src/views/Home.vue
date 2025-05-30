@@ -5,6 +5,13 @@ import { logger } from '../utils/logger'
 import { wsManager } from '../utils/websocket'
 import * as Constant from '../utils/constants.js'
 
+const props = defineProps({
+  isRelogin: {
+    type: Boolean,
+    default: false
+  }
+})
+
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 
 // 获取当前时间
@@ -288,6 +295,7 @@ const handleRegister = () => {
 
 const handleLogout = async () => {
   localStorage.setItem("authToken", '')
+  localStorage.setItem("username", '')
   window.location.reload()
 }
 
@@ -295,6 +303,7 @@ const getLoginStatus = () => {
   return localStorage.getItem("authToken") !== ''
 }
 
+// 处理重新登录逻辑
 const getLoginUserName = () => {
   return localStorage.getItem("username") || ''
 }
@@ -365,6 +374,15 @@ onMounted(async () => {
   setInterval(updateTime, 1000)
   systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
   // console.log("systemName", systemName)
+  
+  if (props.isRelogin) {
+    console.log('触发重新登录流程')
+    localStorage.setItem("authToken", '')
+    localStorage.setItem("username", '')
+    
+    // 处理完成后移除relogin参数
+    router.replace({ query: { ...router.currentRoute.value.query, relogin: undefined } })
+  }
 })
 </script>
 
