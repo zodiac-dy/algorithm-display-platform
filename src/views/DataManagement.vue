@@ -1127,6 +1127,7 @@ const showContextMenu = (event, dataset) => {
   let status = dataset.status
   contextMenuCtrl.value.formatDisable = status !== 'imported'
   contextMenuCtrl.value.startFilterDisable = status !== 'formated' && status !== 'autofiltering' && status !== 'autofiltered'
+  console.log("contextMenuCtrl=", contextMenuCtrl.value)
 }
 
 const formatDataset = async () => {
@@ -1505,7 +1506,7 @@ const handleMouseUp = (button, rowId) => {
     <!-- 右键菜单 -->
     <div v-if="contextMenuCtrl.visible" class="context-menu" :style="{ top: contextMenuPosition.y + 'px', left: contextMenuPosition.x + 'px' }">
       <div class="context-menu-item" @click="!contextMenuCtrl?.formatDisable && formatDataset" :class="{ 'disabled': contextMenuCtrl?.formatDisable }">格式化</div>
-      <div class="context-menu-item" @click="!contextMenuCtrl?.startFilterDisable && startFilter" :class="{ 'disabled': contextMenuCtrl?.formatDisable }">开始筛选</div>
+      <div class="context-menu-item" @click="!contextMenuCtrl?.startFilterDisable && startFilter" :class="{ 'disabled': contextMenuCtrl?.startFilterDisable }">开始筛选</div>
       <!-- <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div> -->
     </div>
     <!-- 隐藏的文件输入 -->
