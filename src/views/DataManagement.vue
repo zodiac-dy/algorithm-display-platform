@@ -56,7 +56,11 @@ const reviewData = ref({
 })
 
 // 右键菜单显示状态
-const contextMenuVisible = ref(false)
+const contextMenuCtrl = ref({
+  visible : false,
+  formatDisable: false,
+  startFilterDisable: false
+})
 const contextMenuPosition = ref({ x: 0, y: 0 })
 const currentDataset = ref(null)
 
@@ -1081,8 +1085,8 @@ onMounted(() => {
 
 // 在setup函数中添加
 const handleDocumentClick = (event) => {
-  if (contextMenuVisible.value && !event.target.closest('.context-menu')) {
-    contextMenuVisible.value = false
+  if (contextMenuCtrl.value.visible && !event.target.closest('.context-menu')) {
+    contextMenuCtrl.value.visible = false
   }
 }
 
@@ -1113,21 +1117,20 @@ const getStatusIcon = (status) => {
   }
 }
 
-// 获取状态图标路径
-const getStartFilterDisAbled = (status) => {
-  return status !== 'formated' && status !== 'autofiltering' &&  status !== 'autofiltered'
-}
-
 // 显示右键菜单
 const showContextMenu = (event, dataset) => {
   event.preventDefault()
   currentDataset.value = dataset
   contextMenuPosition.value = { x: event.clientX, y: event.clientY }
-  contextMenuVisible.value = true
+  contextMenuCtrl.value.visible = true
+
+  let status = dataset.status
+  contextMenuCtrl.value.formatDisable = status !== 'imported'
+  contextMenuCtrl.value.startFilterDisable = status !== 'formated' && status !== 'autofiltering' && status !== 'autofiltered'
 }
 
 const formatDataset = async () => {
-  contextMenuVisible.value = false
+  contextMenuCtrl.value.visible = false
   try {
     const response = await wsManager.sendMessage({
       operation: 'format',
@@ -1151,7 +1154,7 @@ const baseUrl = ref('');
 const tmpUrl = ref('');
 const startFilter = async () => {
   autoFilterProgress.value = 0;
-  contextMenuVisible.value = false
+  contextMenuCtrl.value.visible = false
   filterDialogVisible.value = true;
   allFiles.value = [];
   filteredFiles.value = [];
@@ -1186,7 +1189,7 @@ const startFilter = async () => {
 };
 
 const viewOriginalData = async () => {
-  contextMenuVisible.value = false
+  contextMenuCtrl.value.visible = false
   try {
     const response = await wsManager.send({
       requestID: Date.now().toString(),
@@ -1500,12 +1503,11 @@ const handleMouseUp = (button, rowId) => {
   </div>
 
     <!-- 右键菜单 -->
-    <div v-if="contextMenuVisible" class="context-menu" :style="{ top: contextMenuPosition.y + 'px', left: contextMenuPosition.x + 'px' }">
-      <div class="context-menu-item" @click="formatDataset" :class="{ 'disabled': currentDataset?.status !== 'imported' }">格式化</div>
-      <div class="context-menu-item" @click="startFilter" :class="{ 'disabled': getStartFilterDisAbled(currentDataset?.status) }">开始筛选</div>
+    <div v-if="contextMenuCtrl.visible" class="context-menu" :style="{ top: contextMenuPosition.y + 'px', left: contextMenuPosition.x + 'px' }">
+      <div class="context-menu-item" @click="!contextMenuCtrl?.formatDisable && formatDataset" :class="{ 'disabled': contextMenuCtrl?.formatDisable }">格式化</div>
+      <div class="context-menu-item" @click="!contextMenuCtrl?.startFilterDisable && startFilter" :class="{ 'disabled': contextMenuCtrl?.formatDisable }">开始筛选</div>
       <!-- <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div> -->
     </div>
-    
     <!-- 隐藏的文件输入 -->
     <input 
       ref="fileInputRef" 
