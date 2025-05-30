@@ -286,6 +286,11 @@ const handleRegister = () => {
   openRegisterDialog()
 }
 
+const handleLogout = async () => {
+  localStorage.setItem("authToken", '')
+  window.location.reload()
+}
+
 const getLoginStatus = () => {
   return localStorage.getItem("authToken") !== ''
 }
@@ -394,7 +399,7 @@ onMounted(async () => {
               <!-- 登录按钮 -->
               <div v-if="getLoginStatus()" class="user-avatar-logout button" style="display: flex; align-items: center; transform: translateX(-50px);">
                 <span style="margin-left: 20px;">您好：{{ getLoginUserName() }} </span>
-                <!-- <span style="margin-left: 20px;">登出</span> -->
+                <span style="margin-left: 20px; text-decoration: underline; cursor: pointer" @click="handleLogout"> 登出 </span> 
               </div>
               <div v-else class="login-button button"
                    @mouseenter="handleMouseEnter('login')"
