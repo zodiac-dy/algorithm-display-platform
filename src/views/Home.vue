@@ -3,6 +3,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { logger } from '../utils/logger'
 import { wsManager } from '../utils/websocket'
+import { ERR_CODE } from '../utils/constants.js'
 import * as Constant from '../utils/constants.js'
 
 const props = defineProps({
@@ -135,7 +136,7 @@ const handleMouseUp = async (button) => {
     } 
 
     // 根据返回状态处理跳转, 1=允许跳转, 0=需要登录, 2=权限不足
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       if (button === 'dataAnnotation') {
         router.push('/data-annotation')
       } else if (button === 'trainManage') {
@@ -147,14 +148,12 @@ const handleMouseUp = async (button) => {
       } else if (button === 'dataManage') {
         router.push('/data-management')
       }
-    } else if (response.status === 0) {
-      alert('身份认证过期，请重新登录')
-      router.push('/')
-      openLoginDialog()
-    } else if (response.status === 2) {
-      alert('权限不足，无法访问该功能')
-    } else {
-      alert(`发生错误，错误码：${response.status}`)
+    } else if (response.status === ERR_CODE.NOT_LOGIN){
+      if(confirm('您尚未登录，请登录后再操作')) {
+        this.$router.push('/relogin?relogin=true')
+      }
+    } else if (response.status === ERR_CODE.AUTO_LIMIT){
+      alert(`当前操作权限不足`)
     }
   } catch (error) {
     console.error('跳转请求失败:', error)
@@ -271,7 +270,7 @@ const handleLogin = async () => {
     console.log(logger.getStoredLogs(response.operation))
 
     // 处理响应
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       // 登录成功
       closeLoginDialog()
       // 保存用户名和token到localStorage

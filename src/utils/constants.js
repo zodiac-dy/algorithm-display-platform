@@ -13,3 +13,9 @@ export const TASK_STATUS_IMAGE_MAP = {
 
 // 是否是测试环境
 export const ENV_TEST_MODE = false
+
+export const ERR_CODE = {
+  SUCCESS: 1,
+  AUTO_LIMIT: -1, // 权限不足
+  NOT_LOGIN: -114514, // 未登录 
+} 

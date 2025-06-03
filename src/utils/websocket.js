@@ -1,4 +1,5 @@
 import { logger } from './logger'
+import { ERR_CODE } from '../utils/constants.js'
 
 class WebSocketManager {
   constructor() {
@@ -39,7 +40,7 @@ class WebSocketManager {
           })
           
           // 处理登录响应，保存token
-          if (response.operation === 'user_login' && response.status === 1) {
+          if (response.operation === 'user_login' && response.status === ERR_CODE.SUCCESS) {
             this.token = response.authToken
             localStorage.setItem('authToken', this.token)
           }
@@ -102,7 +103,7 @@ class WebSocketManager {
             console.log('收到回复协议【%s】, response=%o', msgName, response)
           }
           
-          if (response?.status === -114514) {
+          if (response?.status === ERR_CODE.NOT_LOGIN) {
             if (confirm('请先登录系统，点击确定跳转到登录页')) {
               window.location.href = '/?relogin=true'
             }

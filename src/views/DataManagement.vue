@@ -6,6 +6,7 @@ import { logger } from '../utils/logger'
 import { wsManager } from '../utils/websocket'
 import { pa } from 'element-plus/es/locales.mjs'
 import * as ElIcons from '@element-plus/icons-vue'
+import { ERR_CODE } from '../utils/constants.js'
 import * as Constant from '../utils/constants.js'
 import * as MouseEvent from '../utils/mouseEvent.js'
 
@@ -439,7 +440,7 @@ const getTaskDetail = async (row) => {
       response = await wsManager.sendMessage(requestData, '获取标注任务详情')
     } 
 
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       updateTaskDetails(row, response)
       taskDetailDialogVisible.value = true
       // console.log('请求任务列表详情数据', taskList.value) 
@@ -500,7 +501,7 @@ const distributeTask = async () => {
       response = await wsManager.sendMessage(requestData, '派发任务')
     }
 
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       await ElMessageBox.alert(`进程已成功派发，请及时取走文件，文件路径为：${response.params.process_url}`, '提示', {
         confirmButtonText: '确定'
       });
@@ -512,7 +513,7 @@ const distributeTask = async () => {
       };
       
       response = await wsManager.sendMessage(requestData, '获取标注任务详情');
-      if (response.status === 1) {
+      if (response.status === ERR_CODE.SUCCESS) {
         updateTaskDetails(null, response)
         // console.log('请求任务列表详情数据', taskList.value) 
       } else {
@@ -638,7 +639,7 @@ const handleCreate = async () => {
       response = await wsManager.sendMessage(requestData, '获取数据包')
     }
     
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       dataPackageList.value = response.params.map(pkg => ({
         id: pkg.id,
         size: pkg.size,
@@ -742,7 +743,7 @@ const handleConfirmSelection = async () => {
       response = await wsManager.sendMessage(requestData, '创建标注任务')
     }
 
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       updateTaskList(response)
       dataPackageDialogVisible.value = false
       ElMessage.success('创建标注任务成功')
@@ -975,7 +976,7 @@ const getAnnotationList = async () => {
       response = await wsManager.sendMessage(requestData, '获取标注任务列表')
     }
     
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       updateTaskList(response)
       taskListDialogVisible.value = true
       // console.log('任务列表数据', taskList.value) 
@@ -1139,7 +1140,7 @@ const formatDataset = async () => {
       params: { id: currentDataset.value.datasetId },
     }); 
     
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       ElMessage.success('格式化请求已发送');
     } else {
       ElMessage.error('格式化请求失败');
@@ -1169,7 +1170,7 @@ const startFilter = async () => {
     const response = await wsManager.sendMessage(requestData, '开始筛选');
     currentDataset.value.status = 'autofiltering';
 
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
       baseUrl.value = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
       allFiles.value = response.params.filelist.map(file => ({
@@ -1199,7 +1200,7 @@ const viewOriginalData = async () => {
       authToken: 'token'
     });
     
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       allFiles.value = response.params;
       filterDialogVisible.value = true;
       ElMessage.success('筛选请求已发送');
@@ -1242,7 +1243,7 @@ const startAutoFilter = async () => {
     const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
     baseUrl.value = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
     // alert(response.status)
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
 
       console.log("自动筛选完成")
       allFiles.value = response.params.filelist.unfiltered.map(file => ({
@@ -1297,7 +1298,7 @@ const confirmFilter = async () => {
     const response = await wsManager.sendMessage(requestData);
     console.log("requestData", requestData)
     console.log("response", response)
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       ElMessage.success('筛选结果已保存');
       filterDialogVisible.value = false;
     } else {

@@ -7,6 +7,7 @@ import { Upload } from '@element-plus/icons-vue'
 import { wsManager } from '../utils/websocket'
 import * as ElIcons from '@element-plus/icons-vue'
 import * as MouseEvent from '../utils/mouseEvent.js'
+import { ERR_CODE } from '../utils/constants.js'
 import * as Constant from '../utils/constants.js'
 
 // 获取当前时间
@@ -439,7 +440,7 @@ const handleDownload = async () => {
 //       params: [],
 //       authToken: 'string'
 //     })
-//     if (response.status === 1) {
+//     if (response.status === ERR_CODE.SUCCESS) {
 //       availableDatasets.value = response.params
 //     }
 //   } catch (error) {
@@ -464,7 +465,7 @@ const handleUpload = async () => {
       },
       authToken: 'string'
     })
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       annotationTasks.value = response.params
       ElMessage.success('创建任务成功')
     }
@@ -534,7 +535,7 @@ const handleStartLabelProcess = async (row) => {
     response = await wsManager.sendMessage(comfirmRequestData, '获取标注任务列表');
     isPageDisabled.value = false 
     isLabelTipDialogDisabled.value = false 
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       // 更新本地标注任务列表数据
       updateAnnotationTaskData(response)
     }
@@ -562,7 +563,7 @@ const handleCompleteLabelProcess = async (row) => {
       }
     } 
     let response = await wsManager.sendMessage(requestData, '封包');
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       // 更新本地标注任务列表数据
       updateAnnotationTaskData(response);
       ElMessageBox.alert('封包成功', '提示', {
@@ -587,7 +588,7 @@ const handleResendLabelProcess = async (row) => {
       }
     } 
     let response = await wsManager.sendMessage(requestData, '回传子进程');
-    if (response.status === 1) {
+    if (response.status === ERR_CODE.SUCCESS) {
       await ElMessageBox.alert(`已生成进程文件，请及时取走：${response.params.url}`, '提示', {
         confirmButtonText: '确定'
       });
