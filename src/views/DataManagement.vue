@@ -109,8 +109,7 @@ const uploadDataset = async () => {
 
   // 直接使用上传的文件对象
   const fileObjects = uploadFiles.value;
-
-// console.log(fileObjects)
+  // console.log(fileObjects)
 
   try {
     // 计算总大小
@@ -132,10 +131,10 @@ const uploadDataset = async () => {
       },
       authToken: localStorage.getItem('authToken') || ''
     }
-    console.log("requestData", requestData)
+
     // 发送rawdataimport请求获取端口和网关信息
+    console.log("requestData", requestData)
     const response = await wsManager.sendMessage(requestData);
-    
     console.log("response", response)
 
     // 保存端口和网关信息
@@ -1509,15 +1508,9 @@ const handleMouseUp = (button, rowId) => {
       <div class="context-menu-item" @click="startFilter" :class="{ 'disabled': contextMenuCtrl?.startFilterDisable }">开始筛选</div>
       <!-- <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div> -->
     </div>
+
     <!-- 隐藏的文件输入 -->
-    <input 
-      ref="fileInputRef" 
-      type="file" 
-      multiple 
-      accept="image/*,video/*,audio/*" 
-      style="display: none;" 
-      @change="handleFileSelect"
-    />
+    <input ref="fileInputRef" type="file" multiple accept="image/*,video/*,audio/*" style="display: none;" @change="handleFileSelect"/>
     
     <!-- 数据筛选弹窗 -->
     <div v-if="filterDialogVisible" class="filter-dialog">
@@ -1576,10 +1569,10 @@ const handleMouseUp = (button, rowId) => {
     
     <el-dialog v-model="dataPackageDialogVisible" title="选择数据包" width="40%"> 
        <el-form :model="taskForm" label-width="80px">
-         <el-form-item label="任务名称">
+         <el-form-item label="任务名称" required>
            <el-input v-model="taskForm.name" placeholder="请输入任务名称" maxlength="50" show-word-limit />
          </el-form-item>
-         <el-form-item label="任务描述">
+         <el-form-item label="任务描述" required>
            <el-input v-model="taskForm.desc" type="textarea" placeholder="请输入任务描述" maxlength="200" show-word-limit />
          </el-form-item>
        </el-form>
@@ -1690,7 +1683,7 @@ const handleMouseUp = (button, rowId) => {
           <div class="file-items" style="display: flex; flex-wrap: wrap; gap: 10px;">
             <div v-for="(file, index) in uploadFiles" :key="index" class="file-item" style="width: calc(30% - 10px); margin: 5px;">
               <div class="file-preview">
-                <img v-if="file.type.startsWith('image/')" :src="selectedFiles.length > 0 ? selectedFiles[0].url : file.url" alt="预览" />
+                <img v-if="file.type.startsWith('image/')" :src="selectedFiles.length > 0 ? selectedFiles[index].url : file.url" alt="预览" />
                 <div v-else-if="file.type.startsWith('video/')" class="video-preview">视频文件</div>
               </div>
               <div class="file-info">
