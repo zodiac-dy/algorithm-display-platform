@@ -316,7 +316,28 @@ const formatFileSize = (bytes) => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
-const handleFileSelect = (event) => {
+const generateVideoThumbnail = async (file) => {
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 160;
+    canvas.height = 90;
+    
+    video.src = URL.createObjectURL(file);
+    video.onloadedmetadata = () => {
+      video.currentTime = Math.min(1, video.duration * 0.1);
+    };
+    
+    video.onseeked = () => {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(video.src);
+      resolve(canvas.toDataURL());
+    };
+  });
+};
+
+const handleFileSelect = async (event) => {
   const files = Array.from(event.target.files)
   
   // 过滤不符合命名规范的文件
@@ -329,13 +350,18 @@ const handleFileSelect = (event) => {
     return isValid
   })
   
-  selectedFiles.value = validFiles.map(file => ({
-    file,
-    name: file.name,
-    size: file.size,
-    type: file.type,
-    url: URL.createObjectURL(file)
-  }))
+  selectedFiles.value = await Promise.all(validFiles.map(async (file) => {
+    if (file.type.startsWith('video/')) {
+      file.thumbnail = await generateVideoThumbnail(file);
+    }
+    return {
+      file,
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      url: URL.createObjectURL(file)
+    };
+  }));
   uploadFiles.value = validFiles
   // console.log(selectedFiles[0].url)
 }
@@ -1685,7 +1711,7 @@ const handleMouseUp = (button, rowId) => {
             <div v-for="(file, index) in uploadFiles" :key="index" class="file-item" style="width: calc(30% - 10px); margin: 5px;">
               <div class="file-preview">
                 <img v-if="file.type.startsWith('image/')" :src="selectedFiles.length > 0 ? selectedFiles[index].url : file.url" alt="预览" />
-                <div v-else-if="file.type.startsWith('video/')" class="video-preview">视频文件</div>
+                <canvas v-else-if="file.type.startsWith('video/')" class="video-thumbnail" width="160" height="90" :style="{ backgroundImage: 'url(' + file.thumbnail + ')' }"></canvas>
               </div>
               <div class="file-info">
                 <div class="file-name">{{ file.name }}</div>
