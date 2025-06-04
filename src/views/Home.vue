@@ -5,6 +5,7 @@ import { logger } from '../utils/logger'
 import { wsManager } from '../utils/websocket'
 import { ERR_CODE } from '../utils/constants.js'
 import * as Constant from '../utils/constants.js'
+import * as MouseEvent from '../utils/mouseEvent.js'
 
 const props = defineProps({
   isRelogin: {
@@ -31,47 +32,34 @@ const updateTime = () => {
 }
 
 // 按钮状态
-const buttonStates = ref({
-  home: 'normal',
-  user: 'normal',
-  dataImport: 'normal',
-  dataManage: 'normal',
-  dataAnnotation: 'normal',
-  trainManage: 'normal',
-  abilityAssess: 'normal',
-  modelInference: 'normal',
-  dataManage: 'normal',
-  settings: 'normal',
-  login: 'normal'
+const buttonList = ['home', 'user', 'dataImport', 'dataManage', 'dataAnnotation', 'trainManage', 
+                      'abilityAssess', 'modelInference', 'settings', 'login']
+const buttonStates = ref({})
+  buttonList.forEach(buttonName => {
+  MouseEvent.initButtonData(buttonStates.value, buttonName)
 })
 
-// 鼠标事件处理
-const handleMouseEnter = (button) => {
-  buttonStates.value[button] = 'hover'
+const BUTTON_OP_MAP = {
+  'dataAnnotation': { destination: 1, targetPath: '/data-annotation' },
+  'trainManage': { destination: 2, targetPath: '/model-training' },
+  'abilityAssess': { destination: 3, targetPath: '/ability-access' },
+  'modelInference': { destination: 4, targetPath: '/inference-demo' },
+  'dataManage': { destination: 5, targetPath: '/data-management' },
 }
 
-const handleMouseLeave = (button) => {
-  buttonStates.value[button] = 'normal'
-}
-
-const handleMouseDown = (button) => {
-  buttonStates.value[button] = 'click'
-}
-
+// 鼠标事件处理, 首页点击按钮特殊，单独处理
 const handleMouseUp = async (button) => {
-  buttonStates.value[button] = 'hover'
-  
-  // 如果是训练管理按钮，检查训练状态
+  MouseEvent.onUpButton(buttonStates.value, button)
+
   if (button === 'trainManage') {
+    // 如果是训练管理按钮，检查训练状态
     const trainingStatus = sessionStorage.getItem('trainingStatus')
     if (trainingStatus === 'training' || trainingStatus === 'finished') {
       router.push('/training')
       return
     }
-  }
-  
-  // 如果是模型推理按钮，检查推理状态
-  if (button === 'modelInference') {
+  } else if (button === 'modelInference') {
+    // 如果是模型推理按钮，检查推理状态
     const inferenceStatus = sessionStorage.getItem('currentInferenceStatus')
     const videoOrPhotos = sessionStorage.getItem('videoOrPhotos')
     console.log("inferenceStatus", inferenceStatus)
@@ -85,36 +73,27 @@ const handleMouseUp = async (button) => {
         return
       } 
     }
-  }
-
-  if (button === 'abilityAssess') {
+  } else if (button === 'abilityAssess') {
     const accessStatus = sessionStorage.getItem('currentAccessStatus')
     if (accessStatus === 'accessing' || accessStatus === 'finished') {
       router.push('/start-access')
       return
     }
-  }
-  
-  // 获取功能域对应的编号
-  let destination = 0
-  if (button === 'dataAnnotation') {
-    destination = 1
-  } else if (button === 'trainManage') {
-    destination = 2
-  } else if (button === 'abilityAssess') {
-    destination = 3
-  } else if (button === 'modelInference') {
-    destination = 4
-  } else if (button === 'dataManage') {
-    destination = 5
   } else if (button === 'login') {
     openLoginDialog()
     return
-  } else {
+  }
+  
+  // 获取功能域对应的编号
+  let button_op = BUTTON_OP_MAP[button] 
+  if (!button_op) {
+    console.error('按钮类型有误, button=', button)
     return
   }
 
   try { 
+    let destination = button_op.destination
+    
     // 模拟回包，发送跳转请求
     let response = {
       operation:"user_jump",
@@ -137,17 +116,7 @@ const handleMouseUp = async (button) => {
 
     // 根据返回状态处理跳转, 1=允许跳转, 0=需要登录, 2=权限不足
     if (response.status === ERR_CODE.SUCCESS) {
-      if (button === 'dataAnnotation') {
-        router.push('/data-annotation')
-      } else if (button === 'trainManage') {
-        router.push('/model-training')
-      } else if (button === 'abilityAssess') {
-        router.push('/ability-access')
-      } else if (button === 'modelInference') {
-        router.push('/inference-demo')
-      } else if (button === 'dataManage') {
-        router.push('/data-management')
-      }
+      router.push(button_op.targetPath)
     } else if (response.status === ERR_CODE.NOT_LOGIN){
       if(confirm('您尚未登录，请登录后再操作')) {
         this.$router.push('/relogin?relogin=true')
@@ -164,9 +133,8 @@ const handleMouseUp = async (button) => {
 // 路由
 const router = useRouter()
 
-// 登录弹窗显示状态
+// 登录、注册弹窗显示状态
 const showLoginDialog = ref(false)
-// 注册弹窗显示状态
 const showRegisterDialog = ref(false)
 
 // 用户登录信息
@@ -419,11 +387,11 @@ onMounted(async () => {
                 <span style="margin-left: 20px; text-decoration: underline; cursor: pointer" @click="handleLogout"> 登出 </span> 
               </div>
               <div v-else class="login-button button"
-                   @mouseenter="handleMouseEnter('login')"
-                   @mouseleave="handleMouseLeave('login')"
-                   @mousedown="handleMouseDown('login')"
+                   @mouseenter="MouseEvent.onEnterButton(buttonStates, 'login')"
+                   @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'login')"
+                   @mousedown="MouseEvent.onDownButton(buttonStates, 'login')"
                    @mouseup="handleMouseUp('login')">
-                <img :src="buttonStates.login === 'hover' ? '/pic/立即登录-悬浮.png' : buttonStates.login === 'click' ? '/pic/立即登录-点击.png' : '/pic/立即登录-正常.png'" alt="立即登录">
+                <img :src="`/pic/立即登录-${buttonStates.login.typeCN}.png`" alt="立即登录">
               </div>
             </div>
           </div>
@@ -432,52 +400,52 @@ onMounted(async () => {
           <div class="main-buttons">
             <!-- 数据管理按钮 -->
             <div class="data-manage-button main-button"
-                 @mouseenter="handleMouseEnter('dataManage')"
-                 @mouseleave="handleMouseLeave('dataManage')"
-                 @mousedown="handleMouseDown('dataManage')"
+                 @mouseenter="MouseEvent.onEnterButton(buttonStates, 'dataManage')"
+                 @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'dataManage')"
+                 @mousedown="MouseEvent.onDownButton(buttonStates, 'dataManage')"
                  @mouseup="handleMouseUp('dataManage')">
-              <img :src="buttonStates.dataManage === 'hover' ? '/pic/数据管理-悬浮.png' : buttonStates.dataManage === 'click' ? '/pic/数据管理-点击.png' : '/pic/数据管理-正常.png'" alt="数据管理">
+              <img :src="`/pic/数据管理-${buttonStates.dataManage.typeCN}.png`" alt="数据管理">
               <span>数据管理</span>
             </div>
             
             <!-- 数据标注按钮 -->
             <div class="data-annotation-button main-button"
-                 @mouseenter="handleMouseEnter('dataAnnotation')"
-                 @mouseleave="handleMouseLeave('dataAnnotation')"
-                 @mousedown="handleMouseDown('dataAnnotation')"
+                 @mouseenter="MouseEvent.onEnterButton(buttonStates, 'dataAnnotation')"
+                 @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'dataAnnotation')"
+                 @mousedown="MouseEvent.onDownButton(buttonStates, 'dataAnnotation')"
                  @mouseup="handleMouseUp('dataAnnotation')">
-              <img :src="buttonStates.dataAnnotation === 'hover' ? '/pic/数据标注-悬浮.png' : buttonStates.dataAnnotation === 'click' ? '/pic/数据标注-点击.png' : '/pic/数据标注-正常.png'" alt="数据标注">
+              <img :src="`/pic/数据标注-${buttonStates.dataAnnotation.typeCN}.png`" alt="数据标注">
               <span>数据标注</span>
             </div>
 
             <!-- 训练管理按钮 -->
             <div class="train-manage-button main-button"
-                 @mouseenter="handleMouseEnter('trainManage')"
-                 @mouseleave="handleMouseLeave('trainManage')"
-                 @mousedown="handleMouseDown('trainManage')"
+                 @mouseenter="MouseEvent.onEnterButton(buttonStates, 'trainManage')"
+                 @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'trainManage')"
+                 @mousedown="MouseEvent.onDownButton(buttonStates, 'trainManage')"
                  @mouseup="handleMouseUp('trainManage')">
-                 <img :src="buttonStates.trainManage === 'hover' ? '/pic/模型训练-悬浮.png' : buttonStates.trainManage === 'click' ? '/pic/模型训练-点击.png' : '/pic/模型训练-正常.png'" alt="模型训练">
-                 <span>模型训练</span>
+              <img :src="`/pic/模型训练-${buttonStates.trainManage.typeCN}.png`" alt="模型训练">
+              <span>模型训练</span>
             </div>
 
             <!-- 模型推理按钮 -->
             <div class="model-inference-button main-button"
-                 @mouseenter="handleMouseEnter('modelInference')"
-                 @mouseleave="handleMouseLeave('modelInference')"
-                 @mousedown="handleMouseDown('modelInference')"
+                 @mouseenter="MouseEvent.onEnterButton(buttonStates, 'modelInference')"
+                 @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'modelInference')"
+                 @mousedown="MouseEvent.onDownButton(buttonStates, 'modelInference')"
                  @mouseup="handleMouseUp('modelInference')">
-              <img :src="buttonStates.modelInference === 'hover' ? '/pic/模型推理-悬浮.png' : buttonStates.modelInference === 'click' ? '/pic/模型推理-点击.png' : '/pic/模型推理-正常.png'" alt="模型推理">
+              <img :src="`/pic/模型推理-${buttonStates.modelInference.typeCN}.png`" alt="模型推理">
               <span>模型推理</span>
             </div>
             
             <!-- 能力评估按钮 -->
             <div class="ability-assess-button main-button"
-                 @mouseenter="handleMouseEnter('abilityAssess')"
-                 @mouseleave="handleMouseLeave('abilityAssess')"
-                 @mousedown="handleMouseDown('abilityAssess')"
+                 @mouseenter="MouseEvent.onEnterButton(buttonStates, 'abilityAssess')"
+                 @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'abilityAssess')"
+                 @mousedown="MouseEvent.onDownButton(buttonStates, 'abilityAssess')"
                  @mouseup="handleMouseUp('abilityAssess')">
-                 <img :src="buttonStates.abilityAssess === 'hover' ? '/pic/能力评估-悬浮.png' : buttonStates.abilityAssess === 'click' ? '/pic/能力评估-点击.png' : '/pic/能力评估-正常.png'" alt="能力评估">
-                 <span>能力评估</span>
+              <img :src="`/pic/能力评估-${buttonStates.abilityAssess.typeCN}.png`" alt="能力评估">
+              <span>能力评估</span>
             </div>
           </div>
         </div>

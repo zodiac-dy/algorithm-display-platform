@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { computed } from 'vue'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import * as Common from '../utils/common.js'
+import * as Common from '../../utils/common.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 
