@@ -678,21 +678,12 @@ const updateTaskList = (response, clear) => {
  
   // 在获取任务列表后初始化 
   taskList.value.forEach(task => { 
-    if (!rowButtonStates.value[task.id]) { 
-      rowButtonStates.value[task.id] = { 
-        annotate: '正常', 
-        delete: '正常', 
-        share: '正常' 
-      } 
-    } 
-    
     if (!rowButtonStatesNew.value[task.id]) { 
-      rowButtonStatesNew.value[task.id] = { 
-        annotate: {type: '正常', color: 'initial'}, 
-        delete: {type: '正常', color: 'initial'}, 
-        pack: {type: '正常', color: 'initial'}, 
-        share: {type: '正常', color: 'initial'}, 
-      } 
+      rowButtonStatesNew.value[task.id] = {} 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'annotate') 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'delete') 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'pack') 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'share') 
     } 
   }) 
  }
@@ -937,17 +928,15 @@ const updateTime = () => {
   currentTime.value = `${year}年${month}月${day}日 ${hours}:${minutes}:${seconds}`
 }
 
-// 按钮状态
-const buttonStates = ref({
-  home: '正常',
-  user: '正常',
-  dataImport: '正常',
-  dataManage: 'normal',
-  dataAnnotation: '正常',
-  annotate: '正常',
-  delete: '正常',
-  share: '正常'
+// 按钮列表定义
+const buttonList = ['home', 'user', 'dataImport', 'dataManage', 'dataAnnotation', 'annotate', 'delete', 'share']
+const buttonStates = ref({})
+  buttonList.forEach(buttonName => {
+  MouseEvent.initButtonData(buttonStates.value, buttonName)
 })
+
+// 每行操作按钮状态
+const rowButtonStatesNew = ref({})
 
 // 标注任务列表弹窗显示状态
 const taskListDialogVisible = ref(false)
@@ -1066,20 +1055,12 @@ onMounted(() => {
     
     // Initialize button states for all tasks
     taskList.value.forEach(task => {
-      if (!rowButtonStates.value[task.id]) {
-        rowButtonStates.value[task.id] = {
-          annotate: '正常',
-          delete: '正常',
-          share: '正常'
-        }
-      }
       if (!rowButtonStatesNew.value[task.id]) { 
-        rowButtonStatesNew.value[task.id] = { 
-          annotate: {type: '正常', color: 'initial'}, 
-          delete: {type: '正常', color: 'initial'}, 
-          pack: {type: '正常', color: 'initial'}, 
-          share: {type: '正常', color: 'initial'}, 
-        } 
+        rowButtonStatesNew.value[task.id] = {} 
+        MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'annotate') 
+        MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'delete') 
+        MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'pack') 
+        MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'share') 
       } 
     })
 })
@@ -1321,61 +1302,6 @@ const goToDataAnnotation = () => {
   router.push('/data-annotation')
 }
 
-// 每行操作按钮状态
-const rowButtonStates = ref({})
-const rowButtonStatesNew = ref({})
-
-// 鼠标事件处理
-const handleMouseEnter = (button, rowId) => {
-  // console.log(button, rowId)
-  if (rowId) {
-    if (!rowButtonStates.value[rowId]) {
-      rowButtonStates.value[rowId] = {}
-    }
-    rowButtonStates.value[rowId][button] = '悬浮'
-  } else {
-    buttonStates.value[button] = '悬浮'
-  }
-  // console.log(button, rowId)
-  // console.log(rowButtonStates.value[rowId][button])
-  // alert(rowButtonStates.value[rowId][button])
-}
-
-const handleMouseLeave = (button, rowId) => {
-  if (rowId) {
-    if (!rowButtonStates.value[rowId]) {
-      rowButtonStates.value[rowId] = {}
-    }
-    rowButtonStates.value[rowId][button] = '正常'
-  } else {
-    buttonStates.value[button] = '正常'
-  }
-  // alert(rowButtonStates.value[rowId][button])
-}
-
-const handleMouseDown = (button, rowId) => {
-  if (rowId) {
-    if (!rowButtonStates.value[rowId]) {
-      rowButtonStates.value[rowId] = {}
-    }
-    rowButtonStates.value[rowId][button] = '点击'
-  } else {
-    buttonStates.value[button] = '点击'
-  }
-  // alert(rowButtonStates.value[rowId][button])
-}
-
-const handleMouseUp = (button, rowId) => {
-  if (rowId) {
-    if (!rowButtonStates.value[rowId]) {
-      rowButtonStates.value[rowId] = {}
-    }
-    rowButtonStates.value[rowId][button] = '悬浮'
-  } else {
-    buttonStates.value[button] = '悬浮'
-  }
-  // alert(rowButtonStates.value[rowId][button])
-}
 </script>
 
 <template>
@@ -1410,12 +1336,12 @@ const handleMouseUp = (button, rowId) => {
       <div class="top-bar">
         <div class="system-name" style="margin-left: 20px;">{{ systemName }}</div>
         <div class="home-button"
-             @mouseenter="handleMouseEnter('home')"
-             @mouseleave="handleMouseLeave('home')"
-             @mousedown="handleMouseDown('home')"
-             @mouseup="handleMouseUp('home')"
+             @mouseenter="MouseEvent.onEnterButton(buttonStates, 'home')"
+             @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'home')"
+             @mousedown="MouseEvent.onDownButton(buttonStates, 'home')"
+             @mouseup="MouseEvent.onUpButton(buttonStates, 'home')"
              @click="goToHome">
-          <img :src="`/pic/dataManagement/首页-${buttonStates.home}.png`" alt="首页">
+          <img :src="`/pic/dataManagement/首页-${buttonStates.home.typeCN}.png`" alt="首页">
         </div>
         <div class="current-time" style="margin-right: 20px;">{{ currentTime }}</div>
         <div class="avatar">
@@ -1428,10 +1354,10 @@ const handleMouseUp = (button, rowId) => {
           <div class="title-area">
             <!-- 数据导入按钮 -->
             <div class="data-import-button"
-                @mouseenter="handleMouseEnter('dataImport')"
-                @mouseleave="handleMouseLeave('dataImport')"
-                @mousedown="handleMouseDown('dataImport')"
-                @mouseup="handleMouseUp('dataImport')"
+                @mouseenter="MouseEvent.onEnterButton(buttonStates, 'dataImport')"
+                @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'dataImport')"
+                @mousedown="MouseEvent.onDownButton(buttonStates, 'dataImport')"
+                @mouseup="MouseEvent.onUpButton(buttonStates, 'dataImport')"
                 @click="openFileSelector"
                 style="margin-top: 20px; margin-left: 10px;">
                 <div>
@@ -1443,10 +1369,10 @@ const handleMouseUp = (button, rowId) => {
             </div>
             <!-- 标注任务列表按钮 -->
             <div class="data-import-button"
-                @mouseenter="handleMouseEnter('dataAnnotation')"
-                @mouseleave="handleMouseLeave('dataAnnotation')"
-                @mousedown="handleMouseDown('dataAnnotation')"
-                @mouseup="handleMouseUp('dataAnnotation')"
+                @mouseenter="MouseEvent.onEnterButton(buttonStates, 'dataAnnotation')"
+                @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'dataAnnotation')"
+                @mousedown="MouseEvent.onDownButton(buttonStates, 'dataAnnotation')"
+                @mouseup="MouseEvent.onUpButton(buttonStates, 'dataAnnotation')"
                 @click="getAnnotationList"
                 style="margin-top: 20px; margin-left: 0px;">
                 <div>
