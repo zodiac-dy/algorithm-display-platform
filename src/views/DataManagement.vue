@@ -322,7 +322,18 @@ const generateVideoThumbnail = async (file) => {
     };
     
     video.onseeked = () => {
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      // 计算视频宽高比并保持比例裁剪
+      const videoAspect = video.videoWidth / video.videoHeight;
+      const canvasAspect = canvas.width / canvas.height;
+      let srcX = 0, srcY = 0, srcW = video.videoWidth, srcH = video.videoHeight;
+      if (videoAspect > canvasAspect) {
+        srcW = video.videoHeight * canvasAspect;
+        srcX = (video.videoWidth - srcW) / 2;
+      } else {
+        srcH = video.videoWidth / canvasAspect;
+        srcY = (video.videoHeight - srcH) / 2;
+      }
+      ctx.drawImage(video, srcX, srcY, srcW, srcH, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(video.src);
       resolve(canvas.toDataURL());
     };
@@ -1694,14 +1705,14 @@ const handleMouseUp = (button, rowId) => {
             <div>{{ uploadFiles.length }}个文件</div>
           </div>
           <div class="file-items" style="display: flex; flex-wrap: wrap; gap: 10px;">
-            <div v-for="(file, index) in uploadFiles" :key="index" class="file-item" style="width: calc(30% - 10px); margin: 5px;">
+            <div v-for="(file, index) in uploadFiles" :key="index" class="file-item" style="width: calc((100% - 20px) / 3); margin: 5px;">
               <div class="file-preview">
                 <img v-if="file.type.startsWith('image/')" :src="selectedFiles.length > 0 ? selectedFiles[index].url : file.url" alt="预览" />
-                <canvas v-else-if="file.type.startsWith('video/')" class="video-thumbnail" width="160" height="90" :style="{ backgroundImage: 'url(' + file.thumbnail + ')' }"></canvas>
+                <canvas v-else-if="file.type.startsWith('video/')" class="video-thumbnail" width="160" height="90" :style="{ backgroundImage: 'url(' + file.thumbnail + ')', backgroundSize: 'contain', backgroundPosition: 'center' }"></canvas>
               </div>
               <div class="file-info">
                 <div class="file-name">{{ file.name }}</div>
-                <div class="file-size">{{ (file.size / 1024).toFixed(2) }} KB</div>
+                <div class="file-size">{{ Common.formatFileSize(file.size) }}</div>
               </div>
               <el-button type="danger" size="small" circle @click="removeFile(index)">
                 <i class="el-icon-delete">×</i>
@@ -2392,8 +2403,8 @@ const handleMouseUp = (button, rowId) => {
 
 
 .file-preview {
-  width: 60px;
-  height: 60px;
+  width: 160px;
+  height: 90px;
   margin-right: 15px;
   border-radius: 4px;
   overflow: hidden;
@@ -2425,10 +2436,10 @@ const handleMouseUp = (button, rowId) => {
   font-size: 14px;
   color: #303133;
   margin-bottom: 5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 300px;
+  white-space: normal;
+  word-wrap: break-word;
+  max-width: 160px;
+  text-align: center;
 }
 
 .file-size {
