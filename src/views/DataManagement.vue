@@ -1672,7 +1672,7 @@ const handleMouseUp = (button, rowId) => {
             <div>{{ uploadFiles.length }}个文件</div>
           </div>
           <div class="file-items" style="display: flex; flex-wrap: wrap; gap: 10px;">
-            <div v-for="(file, index) in uploadFiles" :key="index" class="file-item" style="width: calc((100% - 20px) / 3); margin: 5px;">
+            <div v-for="(file, index) in uploadFiles" :key="index" class="file-item" style="width: calc((100% - 20px) / 3); box-sizing: border-box;">
               <div class="file-preview">
                 <img v-if="file.type.startsWith('image/')" :src="selectedFiles.length > 0 ? selectedFiles[index].url : file.url" alt="预览" />
                 <canvas v-else-if="file.type.startsWith('video/')" class="video-thumbnail" width="160" height="90" :style="{ backgroundImage: 'url(' + file.thumbnail + ')', backgroundSize: 'contain', backgroundPosition: 'center' }"></canvas>
