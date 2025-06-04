@@ -2,9 +2,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { logger } from '../utils/logger'
 import { wsManager } from '../utils/websocket'
-import { pa } from 'element-plus/es/locales.mjs'
 import * as ElIcons from '@element-plus/icons-vue'
 import { ERR_CODE } from '../utils/constants.js'
 import * as Constant from '../utils/constants.js'
@@ -97,17 +95,10 @@ function handleSubmit(next) {
 // 上传文件
 const uploadDataset = async () => {
   // const files = document.getElementById('fileInput').files;
-  // console.log(files)
-  // console.log("=======")
-  // console.log(uploadFiles.value)
-
   if (uploadFiles.value.length === 0) {
     ElMessage.warning('请先选择文件');
     return;
   }
-  console.log(uploadFiles.url)
-  console.log("---")
-  console.log(uploadFiles)
 
   // 直接使用上传的文件对象
   const fileObjects = uploadFiles.value;
@@ -135,22 +126,17 @@ const uploadDataset = async () => {
     }
 
     // 发送rawdataimport请求获取端口和网关信息
-    console.log("requestData", requestData)
-    const response = await wsManager.sendMessage(requestData);
-    console.log("response", response)
+    const response = await wsManager.sendMessage(requestData, '上传文件');
 
     // 保存端口和网关信息
     const { port, gateway, session_id: sessionId } = response.params;
     session_id = sessionId;
-    // console.log(uploadFiles.value)
+
     // 开始上传所有文件
     ElMessage.success('开始上传文件...');
     await Promise.all(fileObjects.map(file => 
         uploadFile(file, session_id, port, gateway)
     ));
-    // await Promise.all(uploadFiles.value.map(fileInfo => 
-    //   uploadFile(fileInfo.file || fileInfo, session_id, port, gateway)
-    // ));
     
     ElMessage.success('所有文件上传完成');
     importDialogVisible.value = false;
@@ -180,24 +166,20 @@ const uploadFile = async (file, sessionId, port, gateway) => {
     if (!file.arrayBuffer) {
       throw new Error('无效的文件对象111');
     }
-    // console(111111)
-    // 统一处理两种文件对象结构
-    const fileObj = file.file || file;
-    // console.log(file)
+
     // 验证文件对象是否支持arrayBuffer方法
+    const fileObj = file.file || file;
     if (!fileObj.arrayBuffer) {
       throw new Error('文件对象不支持arrayBuffer方法');
     }
     
-    // console.log(fileObj)
-
     const requestData = {
       session_id: sessionId,
       name: fileObj.name,
       size: fileObj.size,
       hash: await calculateHash(fileObj)
     }
-    console.log(requestData)
+    console.log("uploadFile, requestData=", requestData)
     // 发送文件元数据
     dataWs.send(JSON.stringify(requestData));
 
@@ -369,19 +351,9 @@ const handleFileSelect = async (event) => {
   // console.log(selectedFiles[0].url)
 }
 
-const updateProgress = () => {
-    const progress = (uploadedSize / totalSize * 100).toFixed(1);
-    document.querySelector('.upload-progress-bar').style.width = `${progress}%`;
-}
-
-const updateStatus = (text) => {
-    document.getElementById('upload-status').textContent = text;
-}
-
 // 添加文件到上传列表
 const addFilesToUpload = (files) => {
   for (const file of files) {
-    // 检查是否为图片或视频
     if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
       // 创建预览URL
       const url = URL.createObjectURL(file)
@@ -557,7 +529,7 @@ const distributeTask = async () => {
   }
 };
 
-// 任务标注完成封包:封包的顺序是1.子进程先封包，2.任务封包 
+// 任务标注完成封包,封包的顺序: 1.子进程先封包 2.任务封包 
 const completeSubpackage = async () => {
   try {
     // 模拟回包数据
@@ -1181,7 +1153,6 @@ const formatDataset = async () => {
 };
 
 const baseUrl = ref('');
-const tmpUrl = ref('');
 const startFilter = async () => {
   autoFilterProgress.value = 0;
   contextMenuCtrl.value.visible = false
@@ -1273,8 +1244,6 @@ const startAutoFilter = async () => {
     baseUrl.value = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
     // alert(response.status)
     if (response.status === ERR_CODE.SUCCESS) {
-
-      console.log("自动筛选完成")
       allFiles.value = response.params.filelist.unfiltered.map(file => ({
         ...file,
         url: `${baseUrl.value}/${file.thumb}`
@@ -1324,9 +1293,7 @@ const confirmFilter = async () => {
       },
       authToken: localStorage.getItem('authToken') || ''
     }
-    const response = await wsManager.sendMessage(requestData);
-    console.log("requestData", requestData)
-    console.log("response", response)
+    const response = await wsManager.sendMessage(requestData, '确定筛选结果');
     if (response.status === ERR_CODE.SUCCESS) {
       ElMessage.success('筛选结果已保存');
       filterDialogVisible.value = false;
