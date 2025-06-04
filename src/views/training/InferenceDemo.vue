@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { computed } from 'vue'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import * as Common from '../utils/common.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 
@@ -496,15 +497,6 @@ const handleAlgorithmChange = async () => {
     }
   }
 }
-
-// 格式化文件大小
-const formatFileSize = (bytes) => {
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-};
 
 // 处理智能体创建用户选择变化
 const handleWeightCreatorChange = async () => {
@@ -1152,14 +1144,8 @@ onBeforeUnmount(() => {
                           <el-text type="info">已选择 {{ uploadFiles.length }} 个文件</el-text>
                         </div>
                         <div class="selected-files-list">
-                          <el-tag
-                            v-for="(file, index) in uploadFiles"
-                            :key="index"
-                            class="file-tag"
-                            closable
-                            @close="removeFile(index)"
-                          >
-                            {{ file.name }} ({{ formatFileSize(file.size) }})
+                          <el-tag v-for="(file, index) in uploadFiles" :key="index" class="file-tag" closable @close="removeFile(index)">
+                            {{ file.name }} ({{ Common.formatFileSize(file.size) }})
                           </el-tag>
                         </div>
                       </el-scrollbar>

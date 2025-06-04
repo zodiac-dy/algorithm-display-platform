@@ -9,6 +9,7 @@ import * as ElIcons from '@element-plus/icons-vue'
 import { ERR_CODE } from '../utils/constants.js'
 import * as Constant from '../utils/constants.js'
 import * as MouseEvent from '../utils/mouseEvent.js'
+import * as Common from '../utils/common.js'
 
 // 路由
 const router = useRouter()
@@ -306,15 +307,6 @@ const calculateHash = async (file) => {
   return Array.from(new Uint8Array(hash))
     .map(b => b.toString(16).padStart(2, '0')).join('');
 }
-
-// 格式化文件大小
-const formatFileSize = (bytes) => {
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-};
 
 const generateVideoThumbnail = async (file) => {
   return new Promise((resolve) => {
@@ -1684,14 +1676,8 @@ const handleMouseUp = (button, rowId) => {
                 <el-text type="info">已选择 {{ uploadFiles.length }} 个文件</el-text>
               </div>
               <div class="selected-files-list">
-                <el-tag
-                  v-for="(file, index) in uploadFiles"
-                  :key="index"
-                  class="file-tag"
-                  closable
-                  @close="removeFile(index)"
-                >
-                  {{ file.name }} ({{ formatFileSize(file.size) }})
+                <el-tag v-for="(file, index) in uploadFiles" :key="index" class="file-tag" closable @close="removeFile(index)">
+                  {{ file.name }} ({{ Common.formatFileSize(file.size) }})
                 </el-tag>
               </div>
             </el-scrollbar>

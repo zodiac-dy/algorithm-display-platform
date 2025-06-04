@@ -106,15 +106,6 @@ const calculateHash = async (file) => {
     .map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// 格式化文件大小
-const formatFileSize = (bytes) => {
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-};
-
 const uploadFile = async (file, sessionId, port, gateway) => {
   console.log("file", file)
   console.log("file.arrayBuffer()", file.arrayBuffer())
