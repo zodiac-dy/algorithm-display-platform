@@ -511,7 +511,7 @@ const emptyFunc = async () => {
              @mouseenter="MouseEvent.onEnterButton(buttonStates, 'dataManage')"
              @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'dataManage')"
              @mousedown="MouseEvent.onDownButton(buttonStates, 'dataManage')"
-             @mouseup="MouseEvent.onUpButton(buttonStates, 'dataManage');goToDataManagement()"">
+             @mouseup="MouseEvent.onUpButton(buttonStates, 'dataManage');goToDataManagement()">
           <img :src="`/pic/dataManagement/数据管理-${buttonStates.dataManage.typeCN}.png`" alt="数据管理">
         </div>
         <div class="nav-button"
