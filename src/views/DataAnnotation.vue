@@ -19,17 +19,14 @@ const isEditing = ref(false) // Track editing state
 
 let uploadedSize = 0;
 
-// 按钮状态
-const buttonStates = ref({
-  home: '正常',
-  user: '正常',
-  dataImport: '正常',
-  dataManage: 'normal',
-  dataAnnotation: 'normal'
+// 按钮列表定义
+const buttonList = ['home', 'user', 'dataImport', 'dataManage', 'dataAnnotation', 'annotate', 'delete', 'pack', 'share']
+const buttonStates = ref({})
+buttonList.forEach(buttonName => {
+  MouseEvent.initButtonData(buttonStates.value, buttonName)
 })
 
 // 每行操作按钮状态
-const rowButtonStates = ref({})
 const rowButtonStatesNew = ref({})
 
 // 页面禁用状态、页面提示框禁用状态
@@ -39,55 +36,6 @@ const isLabelTipDialogDisabled = ref(false);
 // 删除子进程弹窗
 const isProcessDeleteDialogVisible = ref(false)
 const deleteProcessId = ref('')
-
-// 鼠标事件处理
-const handleMouseEnter = (button, rowId) => {
-  if (rowId) {
-    if (!rowButtonStates.value[rowId]) {
-      rowButtonStates.value[rowId] = {}
-    }
-    rowButtonStates.value[rowId][button] = '悬浮'
-  } else {
-    buttonStates.value[button] = '悬浮'
-  }
-  // alert(rowButtonStates.value[rowId][button])
-}
-
-const handleMouseLeave = (button, rowId) => {
-  if (rowId) {
-    if (!rowButtonStates.value[rowId]) {
-      rowButtonStates.value[rowId] = {}
-    }
-    rowButtonStates.value[rowId][button] = '正常'
-  } else {
-    buttonStates.value[button] = '正常'
-  }
-  // alert(rowButtonStates.value[rowId][button])
-}
-
-const handleMouseDown = (button, rowId) => {
-  if (rowId) {
-    if (!rowButtonStates.value[rowId]) {
-      rowButtonStates.value[rowId] = {}
-    }
-    rowButtonStates.value[rowId][button] = '点击'
-  } else {
-    buttonStates.value[button] = '点击'
-  }
-  // alert(rowButtonStates.value[rowId][button])
-}
-
-const handleMouseUp = (button, rowId) => {
-  if (rowId) {
-    if (!rowButtonStates.value[rowId]) {
-      rowButtonStates.value[rowId] = {}
-    }
-    rowButtonStates.value[rowId][button] = '悬浮'
-  } else {
-    buttonStates.value[button] = '悬浮'
-  }
-  // alert(rowButtonStates.value[rowId][button])
-}
 
 const calculateHash = async (file) => {
   if (!file || !file.arrayBuffer) {
@@ -115,17 +63,14 @@ const uploadFile = async (file, sessionId, port, gateway) => {
   let fileUploaded = 0;
   
   try {
-    // 确保file是有效的File对象
     if (!file.arrayBuffer) {
-      throw new Error('无效的文件对象111');
+      throw new Error('无效的文件对象');
     }
-    // 统一处理两种文件对象结构
+
     const fileObj = file.file || file;
-    // 验证文件对象是否支持arrayBuffer方法
     if (!fileObj.arrayBuffer) {
       throw new Error('文件对象不支持arrayBuffer方法');
     }
-    
     // console.log(fileObj)
 
     const requestData = {
@@ -285,20 +230,12 @@ const updateAnnotationTaskData = (response, clear) => {
  
   // 在获取任务列表后初始化 
   annotationTasks.value.forEach(task => { 
-    if (!rowButtonStates.value[task.id]) { 
-      rowButtonStates.value[task.id] = { 
-        annotate: '正常', 
-        delete: '正常', 
-        share: '正常' 
-      } 
-    } 
     if (!rowButtonStatesNew.value[task.id]) { 
-      rowButtonStatesNew.value[task.id] = { 
-        annotate: {type: '正常', color: 'initial'}, 
-        delete: {type: '正常', color: 'initial'}, 
-        pack: {type: '正常', color: 'initial'}, 
-        share: {type: '正常', color: 'initial'}, 
-      } 
+      rowButtonStatesNew.value[task.id] = {} 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'annotate') 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'delete') 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'pack') 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'share') 
     } 
   }) 
 }
@@ -345,20 +282,12 @@ onMounted(() => {
   
   // Initialize button states for all tasks
   annotationTasks.value.forEach(task => {
-    if (!rowButtonStates.value[task.id]) {
-      rowButtonStates.value[task.id] = {
-        annotate: '正常',
-        delete: '正常',
-        share: '正常'
-      }
-    }
     if (!rowButtonStatesNew.value[task.id]) { 
-      rowButtonStatesNew.value[task.id] = { 
-        annotate: {type: '正常', color: 'initial'}, 
-        delete: {type: '正常', color: 'initial'}, 
-        pack: {type: '正常', color: 'initial'}, 
-        share: {type: '正常', color: 'initial'}, 
-      } 
+      rowButtonStatesNew.value[task.id] = {} 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'annotate') 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'delete') 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'pack') 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'share') 
     } 
   })
 })
@@ -579,18 +508,18 @@ const emptyFunc = async () => {
       </div>
       <div class="nav-buttons">
         <div class="nav-button"
-             @mouseenter="handleMouseEnter('dataManage')"
-             @mouseleave="handleMouseLeave('dataManage')"
-             @mousedown="handleMouseDown('dataManage')"
-             @mouseup="handleMouseUp('dataManage');goToDataManagement()">
-          <img :src="`/pic/dataManagement/数据管理-${buttonStates.dataManage === 'normal' ? '正常' : '悬浮'}.png`" alt="数据管理">
+             @mouseenter="MouseEvent.onEnterButton(buttonStates, 'dataManage')"
+             @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'dataManage')"
+             @mousedown="MouseEvent.onDownButton(buttonStates, 'dataManage')"
+             @mouseup="MouseEvent.onUpButton(buttonStates, 'dataManage');goToDataManagement()"">
+          <img :src="`/pic/dataManagement/数据管理-${buttonStates.dataManage.typeCN}.png`" alt="数据管理">
         </div>
         <div class="nav-button"
-             @mouseenter="handleMouseEnter('dataAnnotation')"
-             @mouseleave="handleMouseLeave('dataAnnotation')"
-             @mousedown="handleMouseDown('dataAnnotation')"
-             @mouseup="handleMouseUp('dataAnnotation');goToDataAnnotation()">
-          <img :src="`/pic/dataManagement/数据标注-${buttonStates.dataAnnotation === 'normal' ? '正常' : '悬浮'}.png`" alt="数据标注">
+             @mouseenter="MouseEvent.onEnterButton(buttonStates, 'dataAnnotation')"
+             @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'dataAnnotation')"
+             @mousedown="MouseEvent.onDownButton(buttonStates, 'dataAnnotation')"
+             @mouseup="MouseEvent.onUpButton(buttonStates, 'dataAnnotation');goToDataAnnotation()">
+          <img :src="`/pic/dataManagement/数据标注-${buttonStates.dataAnnotation.typeCN}.png`" alt="数据标注">
         </div>
       </div>
     </div>
@@ -601,21 +530,21 @@ const emptyFunc = async () => {
       <div class="top-bar">
         <div class="system-name" style="margin-left: 20px;">{{ systemName }}</div>
         <div class="home-button"
-             @mouseenter="handleMouseEnter('home')"
-             @mouseleave="handleMouseLeave('home')"
-             @mousedown="handleMouseDown('home')"
-             @mouseup="handleMouseUp('home')"
+             @mouseenter="MouseEvent.onEnterButton(buttonStates, 'home')"
+             @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'home')"
+             @mousedown="MouseEvent.onDownButton(buttonStates, 'home')"
+             @mouseup="MouseEvent.onUpButton(buttonStates, 'home')"
              @click="goToHome">
-          <img :src="`/pic/dataManagement/首页-${buttonStates.home}.png`" alt="首页">
+          <img :src="`/pic/dataManagement/首页-${buttonStates.home.typeCN}.png`" alt="首页">
         </div>
         <div class="current-time">{{ currentTime }}</div>
         <div class="user-info">
           <div class="user-button"
-               @mouseenter="handleMouseEnter('user')"
-               @mouseleave="handleMouseLeave('user')"
-               @mousedown="handleMouseDown('user')"
-               @mouseup="handleMouseUp('user')">
-            <img :src="`/pic/dataManagement/用户-${buttonStates.user}.png`" alt="用户">
+               @mouseenter="MouseEvent.onEnterButton(buttonStates, 'user')"
+               @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'user')"
+               @mousedown="MouseEvent.onDownButton(buttonStates, 'user')"
+               @mouseup="MouseEvent.onUpButton(buttonStates, 'user')">
+            <img :src="`/pic/dataManagement/用户-${buttonStates.user.typeCN}.png`" alt="用户">
           </div>
           <span class="username">用户：admin</span>
         </div>

@@ -965,7 +965,7 @@ const fileInputRef = ref(null)
 // 按钮列表定义
 const buttonList = ['home', 'user', 'dataImport', 'dataManage', 'dataAnnotation', 'annotate', 'delete', 'share']
 const buttonStates = ref({})
-  buttonList.forEach(buttonName => {
+buttonList.forEach(buttonName => {
   MouseEvent.initButtonData(buttonStates.value, buttonName)
 })
 
