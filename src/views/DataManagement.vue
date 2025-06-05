@@ -505,7 +505,7 @@ const handleConfirmDeleteTask = async () => {
     params: { task_id: task_id}
   }
 
-  response = await wsManager.sendMessage(requestData, '删除标注任务')
+  const response = await wsManager.sendMessage(requestData, '删除标注任务')
   if (response.status === ERR_CODE.SUCCESS) {
     ElMessage.success('删除标注任务成功');
     updateTaskList(response, true) 

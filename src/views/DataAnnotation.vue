@@ -413,7 +413,7 @@ const handleConfirmDeleteLabelProcess = async () => {
     params: { id: process_id }
   }
   
-  response = await wsManager.sendMessage(requestData, '删除标注子进程')
+  const response = await wsManager.sendMessage(requestData, '删除标注子进程')
   if (response.status === ERR_CODE.SUCCESS) {
     ElMessage.success('删除标注子进程成功');
     updateAnnotationTaskData(response, true) 
