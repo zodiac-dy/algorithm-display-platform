@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 
 import { useRouter } from 'vue-router'
 import { ElMessageBox, ElMessage, ElDialog, ElInput, ElTable, ElTableColumn } from 'element-plus'
@@ -246,7 +246,7 @@ const goToHome = () => {
 }
 
 const goToDataManagement = () => {
-  router.push('data-management')
+  router.push('/data-management')
 } 
 
 const goToDataAnnotation = () => {
@@ -265,18 +265,6 @@ const initWebSocket = async () => {
   } catch (error) {
     console.error('WebSocket连接失败:', error)
   }
-}
-
-// 标注任务列表
-const statusTypeMap = {
-  unlabeled: 'warning',
-  labeling: 'normal',
-  labeled: 'success'
-}
-const statusLabels = {
-  unlabeled: '未标注',
-  labeling: '标注中',
-  labeled: '已完成'
 }
 
 // 更新本地标注任务列表数据
@@ -395,37 +383,10 @@ const taskForm = ref({
   images: []
 })
 
-
-const handleBack = () => {
-  showCreateDialog.value = false
-}
-
 const handleRefresh = () => {
   // 刷新图片预览
   console.log('刷新图片预览')
 }
-
-const handleDownload = async () => {
-  // 下载图片
-  console.log('下载')
-}
-
-// const handleCreate = async () => {
-//   showCreateDialog.value = true
-//   try {
-//     const response = await wsManager.sendMessage({
-//       operation: 'get_labeldata',
-//       params: [],
-//       authToken: 'string'
-//     })
-//     if (response.status === ERR_CODE.SUCCESS) {
-//       availableDatasets.value = response.params
-//     }
-//   } catch (error) {
-//     console.error('获取数据集失败:', error)
-//     ElMessage.error('获取数据集失败')
-//   }
-// }
 
 const handleMultiSelect = () => {
   console.log('多选功能')
@@ -452,32 +413,6 @@ const handleUpload = async () => {
     ElMessage.error('创建任务失败')
   }
 }
-
-const showAnnotationList = () => {
-  listDialogVisible.value = true
-}
-
-const listDialogVisible = ref(false)
-const taskList = ref([
-  {
-    id: 1,
-    name: '标注任务1',
-    description: '这是第一个标注任务的描述',
-    status: '未执行'
-  },
-  {
-    id: 2,
-    name: '标注任务2',
-    description: '这是第二个标注任务的描述',
-    status: '执行中'
-  },
-  {
-    id: 3,
-    name: '标注任务3',
-    description: '这是第三个标注任务的描述',
-    status: '已完成'
-  }
-])
 
 // 开始标注子进程
 const handleStartLabelProcess = async (row) => {
@@ -613,14 +548,6 @@ const handleResendLabelProcess = async (row) => {
   } 
 }
 
-const handleExportTask = (row) => {
-  console.log('导出任务:', row)
-}
-
-const handleDeleteTask = (row) => {
-  console.log('删除任务:', row)
-}
-
 // 函数模板
 const emptyFunc = async () => {
   try {
@@ -726,7 +653,6 @@ const emptyFunc = async () => {
             <template #default="{ row }">
               <div>
                 <el-button :type="Constant.TASK_STATUS_IMAGE_MAP[row.status].button_type" round>{{ Constant.TASK_STATUS_IMAGE_MAP[row.status].text }}</el-button>
-                <!-- <img :src="Constant.TASK_STATUS_IMAGE_MAP[row.status].img" style="width: 24px; height: 24px" /> -->
               </div>
             </template>
           </el-table-column>
@@ -738,28 +664,24 @@ const emptyFunc = async () => {
                   @click="handleStartLabelProcess(row)"
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'annotate', row.id)"
                   @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'annotate', row.id)">
-                  <!-- <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.id]['annotate'] === '正常' ? '正常' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" /> -->
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['annotate'].color }"><ElIcons.Edit /></el-icon>
                 </div>
                 <div class="operation-delete-button"
                   @click="handleDeleteLabelProcess(row)"
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'delete', row.id)"
                   @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'delete', row.id)">
-                  <!-- <img :src="`/pic/dataAnnotation/小删除-${rowButtonStates[row.id]['delete'] === '正常' ? '正常' : rowButtonStates[row.id]['delete'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="删除" /> -->
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['delete'].color }"><ElIcons.Delete /></el-icon>
                 </div>
                 <div class="operation-normal-button"
                   @click="handleCompleteLabelProcess(row)"
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'pack', row.id)"
                   @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'pack', row.id)">
-                  <!-- <img :src="`/pic/dataAnnotation/标注-${rowButtonStates[row.id]['annotate'] === '正常' ? '正常' : rowButtonStates[row.id]['annotate'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="标注" /> -->
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['pack'].color }"><ElIcons.Box /></el-icon>
                 </div>
                 <div class="operation-share-button"
                   @click="handleResendLabelProcess(row)"
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'share', row.id)"
                   @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'share', row.id)">
-                  <!-- <img :src="`/pic/dataAnnotation/分享-${rowButtonStates[row.id]['share'] === '正常' ? '正常' : rowButtonStates[row.id]['share'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="分享" /> -->
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['share'].color }"><ElIcons.Share /></el-icon>
                 </div>
               </div>
@@ -768,12 +690,7 @@ const emptyFunc = async () => {
         </el-table>
 
         <!-- 新建标注任务弹窗 -->
-        <el-dialog
-          v-model="showCreateDialog"
-          :title="isEditing ? '编辑标注任务' : '新建标注任务'"
-          width="800px"
-          custom-class="create-dialog"
-        >
+        <el-dialog v-model="showCreateDialog" :title="isEditing ? '编辑标注任务' : '新建标注任务'" width="800px" custom-class="create-dialog">
           <div class="dialog-content">
             <!-- 顶部名称输入 -->
             <div class="dialog-header">
@@ -1088,7 +1005,6 @@ const emptyFunc = async () => {
   width: 70px;
   display: inline-block;
 }
-
 
 .operation_column {
   display: flex !important;
