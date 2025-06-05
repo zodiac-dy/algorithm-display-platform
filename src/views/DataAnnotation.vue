@@ -36,6 +36,10 @@ const rowButtonStatesNew = ref({})
 const isPageDisabled = ref(false);
 const isLabelTipDialogDisabled = ref(false);
 
+// 删除子进程弹窗
+const isProcessDeleteDialogVisible = ref(false)
+const deleteProcessId = ref('')
+
 // 鼠标事件处理
 const handleMouseEnter = (button, rowId) => {
   if (rowId) {
@@ -380,15 +384,6 @@ const annotationTasks = ref([
   // { id: 5, source: '标注来源5', name: '进程5', description: '描述描述描述描述描述描述描述描述描述描述描述', status: 0 }
 ])
 
-// 处理各种操作按钮的点击事件
-const handleAnnotate = (row) => {
-  console.log('标注', row)
-}
-
-const handleDelete = (row) => {
-  console.log('删除', row)
-}
-
 const showCreateDialog = ref(false)
 const showPackageDialog = ref(false)
 const showDatasetDialog = ref(false)
@@ -484,11 +479,11 @@ const taskList = ref([
   }
 ])
 
-// 开始标注
+// 开始标注子进程
 const handleStartLabelProcess = async (row) => {
   try {
     if (row.status === Constant.TASK_STATUS.DONE ) {
-      ElMessage.error('当前任务已经完成，无法开始标注')
+      ElMessage.error('当前标注子进程已经封包，无法开始标注')
       return
     }
     
@@ -499,7 +494,7 @@ const handleStartLabelProcess = async (row) => {
         id: row.id
       }
     } 
-    let response = await wsManager.sendMessage(requestData, '开始标注任务列表');
+    let response = await wsManager.sendMessage(requestData, '开始标注子进程');
     if (response.status !== 1) {
       ElMessage.error('请求后端回复异常')
       return
@@ -515,7 +510,7 @@ const handleStartLabelProcess = async (row) => {
     
     isPageDisabled.value = true 
     isLabelTipDialogDisabled.value = true 
-    response = await wsManager.sendMessage(comfirmRequestData, '获取标注任务列表');
+    response = await wsManager.sendMessage(comfirmRequestData, '获取标注子进程信息');
     isPageDisabled.value = false 
     isLabelTipDialogDisabled.value = false 
     if (response.status === ERR_CODE.SUCCESS) {
@@ -523,14 +518,49 @@ const handleStartLabelProcess = async (row) => {
       updateAnnotationTaskData(response)
     }
   } catch (error) {
-    console.error('获取标注任务列表失败:', error)
-    ElMessage.error('获取标注任务列表失败')
+    console.error('获取标注子进程信息失败:', error)
+    ElMessage.error('获取标注子进程信息失败')
   } finally {
     isPageDisabled.value = false
   }
 }
 
-// 任务封包
+// 删除子进程 
+const handleDeleteLabelProcess = async (row) => {
+  try {
+    isProcessDeleteDialogVisible.value = true
+    deleteProcessId.value = row.id
+
+  } catch (error) {
+    console.error('删除标注子进程失败:', error)
+    ElMessage.error('删除标注子进程失败')
+  }
+}
+
+// 确认删除标注子进程
+const handleConfirmDeleteLabelProcess = async () => {
+  isProcessDeleteDialogVisible.value = false;
+  let process_id = deleteProcessId.value
+  deleteProcessId.value = ''
+  
+  const requestData = {
+    operation: 'process_delete',
+    authToken: localStorage.getItem('authToken') || '',
+    params: { id: process_id }
+  }
+  
+  response = await wsManager.sendMessage(requestData, '删除标注子进程')
+  if (response.status === ERR_CODE.SUCCESS) {
+    ElMessage.success('删除标注子进程成功');
+    updateAnnotationTaskData(response, true) 
+    // console.log('删除标注子进程成功', taskList.value) 
+  } else {
+    console.error('确认删除标注子进程失败:', error)
+    ElMessage.error('确认删除标注子进程失败')
+  }
+}
+
+// 标注子进程封包
 const handleCompleteLabelProcess = async (row) => {
   try {
     if (row.status === Constant.TASK_STATUS.DONE ) {
@@ -545,6 +575,7 @@ const handleCompleteLabelProcess = async (row) => {
         id : row.id
       }
     } 
+
     let response = await wsManager.sendMessage(requestData, '封包');
     if (response.status === ERR_CODE.SUCCESS) {
       // 更新本地标注任务列表数据
@@ -594,7 +625,7 @@ const handleDeleteTask = (row) => {
 const emptyFunc = async () => {
   try {
     const requestData = {
-      operation: 'start_labelprocess',
+      operation: 'xxx',
       authToken: localStorage.getItem('authToken') || '',
       params: {
       }
@@ -711,7 +742,7 @@ const emptyFunc = async () => {
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['annotate'].color }"><ElIcons.Edit /></el-icon>
                 </div>
                 <div class="operation-delete-button"
-                  @click="handleDelete(row)"
+                  @click="handleDeleteLabelProcess(row)"
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'delete', row.id)"
                   @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'delete', row.id)">
                   <!-- <img :src="`/pic/dataAnnotation/小删除-${rowButtonStates[row.id]['delete'] === '正常' ? '正常' : rowButtonStates[row.id]['delete'] === '悬浮' ? '悬浮' : '点击'}.png`" alt="删除" /> -->
@@ -837,6 +868,20 @@ const emptyFunc = async () => {
         
         <el-dialog v-model="isLabelTipDialogDisabled" :width="'50%'" class="tip-dialog">
           <p>标注任务进行中，当前页面无法操作</p>
+        </el-dialog>
+
+        <!-- 标注任务弹窗 -->
+        <el-dialog v-model="isProcessDeleteDialogVisible" :width="'30%'" class="task_delete-dialog">
+          <template #title>
+            <span style="text-align: left;">提示</span>
+          </template>
+          <p style="text-align: left;">当前删除子任务：{{ deleteProcessId }}</p>
+          <p style="text-align: left;">确认删除请点击【确定】</p>
+          <template #footer>
+            <span class="dialog-footer">
+              <el-button type="primary" @click="handleConfirmDeleteLabelProcess">确定</el-button>
+            </span>
+          </template>
         </el-dialog>
       </div>
     </div>
@@ -1053,5 +1098,3 @@ const emptyFunc = async () => {
 }
 
 </style>
-
-

@@ -31,6 +31,11 @@ const taskDetailDialogVisible = ref(false)
 const reviewDialogVisible = ref(false)
 const currentProcess = ref(null)
 
+// 删除任务弹窗
+const isTaskDeleteDialogVisible = ref(false)
+const taskDeleteInput = ref('')
+const deleteTaskId = ref('')
+
 // 审核操作配置
 const AUDIT_OP = {
   'APPROVE': { action: 1, status: 'approved' },
@@ -396,7 +401,7 @@ const removeFile = (index) => {
 }
 
 // 显示标注任务详情
-const getTaskDetail = async (row) => {
+const handleGetTaskDetail = async (row) => {
   try {
     if (row.status === Constant.TASK_STATUS.DONE) {
       ElMessage.error('标注任务已经封包，无法查看详情')
@@ -468,6 +473,47 @@ const processes = ref([
   { name: '进程2', approved: 60, empty:40, discarded: 0, total: 100}, 
   { name: '进程3', approved: 90, empty:40, discarded: 20, total: 150}, 
 ])
+
+// 删除标注任务 
+const handleDeleteTask = async (row) => {
+  try {
+    isTaskDeleteDialogVisible.value = true
+    deleteTaskId.value = row.id
+
+  } catch (error) {
+    console.error('请求标注任务详情失败:', error)
+    ElMessage.error('请求标注任务详情失败')
+  }
+}
+
+// 确认删除任务函数
+const handleConfirmDeleteTask = async () => {
+  if (taskDeleteInput.value !== '删除') {
+    taskDeleteInput.value = '';
+    ElMessage.error('请输入正确的确认信息');
+    return
+  } 
+  
+  isTaskDeleteDialogVisible.value = false;
+  taskDeleteInput.value = '';
+  let task_id = deleteTaskId.value
+  deleteTaskId.value = ''
+  
+  const requestData = {
+    operation: 'labeltask_delete',
+    authToken: localStorage.getItem('authToken') || '',
+    params: { task_id: task_id}
+  }
+
+  response = await wsManager.sendMessage(requestData, '删除标注任务')
+  if (response.status === ERR_CODE.SUCCESS) {
+    ElMessage.success('删除标注任务成功');
+    updateTaskList(response, true) 
+    // console.log('删除标注任务成功', taskList.value) 
+  } else {
+    ElMessage.error('删除标注任务失败')
+  }
+}
 
 // 派发任务 
 const distributeTask = async () => {
@@ -759,10 +805,10 @@ const selectImage = (index) => {
 const handleImageReview = async (op) => {
   try {
     const currentImage = reviewData.value.images[reviewData.value.currentImageIndex]
-    const auditData = AUDIT_OP[op];
+    const auditData = AUDIT_OP[op]
     if (!auditData) {
-      console.error('无效的审核操作类型:', op);
-      return;
+      console.error('无效的审核操作类型:', op)
+      return
     }
 
     const requestData = {
@@ -815,7 +861,7 @@ const showReviewDialog = async (task, process) => {
     let response = await wsManager.sendMessage(requestData, '审核图片信息')
     if (response.status !== 1) {
       ElMessage.error('请求后端回复异常')
-      return;
+      return
     }
 
     const { port, gateway, task_id, process_id, process_total, process_image_list } = response.params;
@@ -1053,7 +1099,6 @@ onMounted(() => {
     })
 })
 
-// 在setup函数中添加
 const handleDocumentClick = (event) => {
   if (contextMenuCtrl.value.visible && !event.target.closest('.context-menu')) {
     contextMenuCtrl.value.visible = false
@@ -1357,13 +1402,12 @@ const goToDataAnnotation = () => {
             </div>
 
             <!-- 标注任务列表按钮 -->
-            <div class="data-import-button"
+            <div class="data-import-button"style=" margin-top: 20px; margin-left: 0px;"
                 @mouseenter="MouseEvent.onEnterButton(buttonStates, 'dataAnnotation')"
                 @mouseleave="MouseEvent.onLeaveButton(buttonStates, 'dataAnnotation')"
                 @mousedown="MouseEvent.onDownButton(buttonStates, 'dataAnnotation')"
                 @mouseup="MouseEvent.onUpButton(buttonStates, 'dataAnnotation')"
-                @click="getAnnotationList"
-                style="margin-top: 20px; margin-left: 0px;">
+                @click="getAnnotationList">
                 <div>
                   <div style="white-space: nowrap; display: flex; align-items: center; gap: 8px;">
                     <el-icon :style="{ fontSize: '24px'}"><ElIcons.List /></el-icon>
@@ -1527,19 +1571,19 @@ const goToDataAnnotation = () => {
             <template #default="{ row }">
               <div style="display: flex; gap: 40px; margin-top: 8px; margin-left: 15px;">
                 <div class="operation-annotation-button" 
-                  @click="getTaskDetail(row)"
+                  @click="handleGetTaskDetail(row)"
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'annotate', row.id)"
                   @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'annotate', row.id)">
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['annotate'].color }"><ElIcons.Edit /></el-icon>
                 </div>
                 <div class="operation-copy-button"
-                  @click="handleExportTask(row)"
+                  @click="handleDeleteTask(row)"
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'delete', row.id)"
                   @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'delete', row.id)">
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['delete'].color }"><ElIcons.Delete /></el-icon>
                 </div>
                 <div class="operation-delete-button"
-                  @click="handleDeleteTask(row)"
+                  @click="handleExportTask(row)"
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'share', row.id)"
                   @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'share', row.id)">
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['share'].color }"><ElIcons.Share /></el-icon>
@@ -1633,10 +1677,6 @@ const goToDataAnnotation = () => {
 
     <!-- 标注任务弹窗 -->
     <el-dialog v-model="taskDetailDialogVisible" :width="'50%'" class="task-dialog" title="标注任务">
-      <!-- <div class="task-dialog-header">
-        <button class="close-button" @click="taskDetailDialogVisible= false">×</button>
-      </div> -->
-      
       <div class="task-dialog-content">
         <div class="left-panel">
           <div class="data-package-info">
@@ -1684,6 +1724,24 @@ const goToDataAnnotation = () => {
           </div>
         </div>
       </div>
+    </el-dialog>
+
+    <!-- 标注任务弹窗 -->
+    <el-dialog v-model="isTaskDeleteDialogVisible" :width="'30%'" class="task_delete-dialog">
+      <template #title>
+        <span style="text-align: left;">提示</span>
+      </template>
+      <p style="text-align: left;">当前删除任务：{{ deleteTaskId }}</p>
+      <el-form>
+        <el-form-item >
+          <el-input v-model="taskDeleteInput" placeholder="手动输入'删除'后点击确定删除"></el-input>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button type="primary" @click="handleConfirmDeleteTask">确定</el-button>
+        </span>
+      </template>
     </el-dialog>
 
     <!-- 审核弹窗 -->
