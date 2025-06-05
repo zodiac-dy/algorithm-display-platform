@@ -718,7 +718,7 @@ const emptyFunc = async () => {
 
         <!-- 标注任务弹窗 -->
         <el-dialog v-model="isProcessDeleteDialogVisible" :width="'30%'" class="task_delete-dialog">
-          <template #title>
+          <template #header>
             <span style="text-align: left;">提示</span>
           </template>
           <p style="text-align: left;">当前删除子任务：{{ deleteProcessId }}</p>
