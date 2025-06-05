@@ -1,5 +1,6 @@
 <script setup>
-import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+import * as Common from '../../utils/common.js'
 
 const accessResult = ref(null) // 初始化ref为null
 
@@ -119,8 +120,6 @@ const handleAccessHeartbeat = (data) => {
 //   }
 // }
 
-
-
 onMounted(async () => {
   const storedResult = sessionStorage.getItem('accessResult')
   if (storedResult && currentAccessStatus !== 'notask') {
@@ -138,6 +137,7 @@ onMounted(async () => {
     thumbnails.value = JSON.parse(savedThumbnails)
     showPictureArea.value = thumbnails.value.length > 0
   }
+  console.log("thumbnails.value", thumbnails.value)
   
   // 确保WebSocket连接已建立
   if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
@@ -151,9 +151,10 @@ onMounted(async () => {
       handleAccessHeartbeat(data)
     } 
   })
-  updateTime()
-  setInterval(updateTime, 1000)
-  console.log("thumbnails.value", thumbnails.value)
+
+  // 更新时间
+  Common.updateTime(currentTime)
+  setInterval(() => Common.updateTime(currentTime), 1000)
 })
 
 onBeforeUnmount(() => {
@@ -169,18 +170,6 @@ const goToInferenceDemo = () => {
 
 // 获取当前时间
 const currentTime = ref('')
-
-// 更新时间的函数
-const updateTime = () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  const hours = String(now.getHours()).padStart(2, '0')
-  const minutes = String(now.getMinutes()).padStart(2, '0')
-  const seconds = String(now.getSeconds()).padStart(2, '0')
-  currentTime.value = `${year}年${month}月${day}日 ${hours}:${minutes}:${seconds}`
-}
 
 // 按钮状态
 const buttonStates = ref({
@@ -211,12 +200,11 @@ const handleMouseUp = (button) => {
 }
 
 onMounted(() => {
-//   initCharts()
-  // 模拟数据更新
-//   setInterval(updateData, 1000)
-  updateTime()
-  // 每秒更新一次时间
-  setInterval(updateTime, 1000)
+  //initCharts()
+
+  // 更新时间
+  Common.updateTime(currentTime)
+  setInterval(() => Common.updateTime(currentTime), 1000)
 })
 </script>
 

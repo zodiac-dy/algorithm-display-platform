@@ -47,18 +47,6 @@ const videoInputRef = ref(null)
 // 获取当前时间
 const currentTime = ref('')
 
-// 更新时间的函数
-const updateTime = () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  const hours = String(now.getHours()).padStart(2, '0')
-  const minutes = String(now.getMinutes()).padStart(2, '0')
-  const seconds = String(now.getSeconds()).padStart(2, '0')
-  currentTime.value = `${year}年${month}月${day}日 ${hours}:${minutes}:${seconds}`
-}
-
 // 按钮状态
 const buttonStates = ref({
   modelTraining: 'normal',
@@ -914,9 +902,9 @@ const startInference = async () => {
 
 // 页面加载时获取算法列表
 onMounted(() => {
-  updateTime()
-  // 每秒更新一次时间
-  setInterval(updateTime, 1000)
+  // 更新时间
+  Common.updateTime(currentTime)
+  setInterval(() => Common.updateTime(currentTime), 1000)
 })
 
 // WebSocket连接状态
@@ -937,8 +925,10 @@ const initWebSocket = async () => {
 
 // 组件挂载时初始化WebSocket
 onMounted(() => {
-  updateTime()
-  setInterval(updateTime, 1000)
+  // 更新时间
+  Common.updateTime(currentTime)
+  setInterval(() => Common.updateTime(currentTime), 1000)
+
   initWebSocket().then(() => {
     getDatasetList()
   })

@@ -916,18 +916,6 @@ const handleReviewAction = async (action) => {
 // 打开文件选择器
 const fileInputRef = ref(null)
 
-// 更新时间函数
-const updateTime = () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  const hours = String(now.getHours()).padStart(2, '0')
-  const minutes = String(now.getMinutes()).padStart(2, '0')
-  const seconds = String(now.getSeconds()).padStart(2, '0')
-  currentTime.value = `${year}年${month}月${day}日 ${hours}:${minutes}:${seconds}`
-}
-
 // 按钮列表定义
 const buttonList = ['home', 'user', 'dataImport', 'dataManage', 'dataAnnotation', 'annotate', 'delete', 'share']
 const buttonStates = ref({})
@@ -1050,8 +1038,8 @@ onBeforeUnmount(() => {
 
 onMounted(() => {
     // 更新时间
-    updateTime()
-    setInterval(updateTime, 1000)
+    Common.updateTime(currentTime)
+    setInterval(() => Common.updateTime(currentTime), 1000)
     
     // Initialize button states for all tasks
     taskList.value.forEach(task => {
@@ -1367,6 +1355,7 @@ const goToDataAnnotation = () => {
                   </div>
                 </div>
             </div>
+
             <!-- 标注任务列表按钮 -->
             <div class="data-import-button"
                 @mouseenter="MouseEvent.onEnterButton(buttonStates, 'dataAnnotation')"
@@ -1376,13 +1365,13 @@ const goToDataAnnotation = () => {
                 @click="getAnnotationList"
                 style="margin-top: 20px; margin-left: 0px;">
                 <div>
-                  <!-- 统一图标和文字间距 -->
                   <div style="white-space: nowrap; display: flex; align-items: center; gap: 8px;">
                     <el-icon :style="{ fontSize: '24px'}"><ElIcons.List /></el-icon>
                     <span>标注任务列表</span>
                   </div>
                 </div>
             </div>
+
             <!-- 状态图标说明 -->
             <div class="status-legend" style="white-space: nowrap; overflow-x: hidden;">
               <div class="legend-item" style="display: inline-flex;">

@@ -9,6 +9,7 @@ import * as ElIcons from '@element-plus/icons-vue'
 import * as MouseEvent from '../utils/mouseEvent.js'
 import { ERR_CODE } from '../utils/constants.js'
 import * as Constant from '../utils/constants.js'
+import * as Common from '../utils/common.js'
 
 // 获取当前时间
 const currentTime = ref('')
@@ -17,18 +18,6 @@ let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中�
 const isEditing = ref(false) // Track editing state
 
 let uploadedSize = 0;
-
-// 更新时间的函数
-const updateTime = () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  const hours = String(now.getHours()).padStart(2, '0')
-  const minutes = String(now.getMinutes()).padStart(2, '0')
-  const seconds = String(now.getSeconds()).padStart(2, '0')
-  currentTime.value = `${year}年${month}月${day}日 ${hours}:${minutes}:${seconds}`
-}
 
 // 按钮状态
 const buttonStates = ref({
@@ -354,8 +343,11 @@ const getAnnotationTasks = async () => {
 // 组件挂载时获取任务列表
 onMounted(() => {
   systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
-  updateTime()
-  setInterval(updateTime, 1000)
+
+  // 更新时间
+  Common.updateTime(currentTime)
+  setInterval(() => Common.updateTime(currentTime), 1000)
+
   getAnnotationTasks()
   initWebSocket()
   

@@ -4,7 +4,8 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 // import { logger } from '../utils/logger'
 import { wsManager } from '../../utils/websocket'
-
+import * as Common from '../../utils/common.js'
+  
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 
 // 路由
@@ -290,18 +291,6 @@ const handleWeightVisibilityChange = async (weight) => {
   }
 }
 
-// 更新时间函数
-const updateTime = () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  const hours = String(now.getHours()).padStart(2, '0')
-  const minutes = String(now.getMinutes()).padStart(2, '0')
-  const seconds = String(now.getSeconds()).padStart(2, '0')
-  currentTime.value = `${year}年${month}月${day}日 ${hours}:${minutes}:${seconds}`
-}
-
 // 按钮状态
 const buttonStates = ref({
   home: '正常',
@@ -334,14 +323,12 @@ onMounted(() => {
   initWebSocket()
   getAlgorithmList()
   // getWeightList() // 添加这行调用获取智能体列表
-  
-  
 })
 
 onMounted(() => {
   // 更新时间
-  updateTime()
-  setInterval(updateTime, 1000)
+  Common.updateTime(currentTime)
+  setInterval(() => Common.updateTime(currentTime), 1000) 
 })
 
 // // 在setup函数中添加
@@ -350,7 +337,6 @@ onMounted(() => {
 //     contextMenuVisible.value = false
 //   }
 // }
-
 
 // 获取状态图标路径
 const getStatusIcon = (status) => {

@@ -1,9 +1,10 @@
 <script setup>
 import { ref, reactive, onMounted , onBeforeUnmount} from 'vue'
 import { useRouter } from 'vue-router'
-import { computed } from 'vue'
 import { wsManager } from '../../utils/websocket'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
+import * as Common from '../../utils/common.js'
+
 // 路由
 const router = useRouter()
 
@@ -21,18 +22,6 @@ function handleSubmit(next) {
   handleStartTrain().then(() => {
     next()
   })
-}
-
-// 更新时间的函数
-const updateTime = () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  const hours = String(now.getHours()).padStart(2, '0')
-  const minutes = String(now.getMinutes()).padStart(2, '0')
-  const seconds = String(now.getSeconds()).padStart(2, '0')
-  currentTime.value = `${year}年${month}月${day}日 ${hours}:${minutes}:${seconds}`
 }
 
 // 按钮状态
@@ -737,18 +726,21 @@ onBeforeUnmount(() => {
     wsManager.ws.removeEventListener('message', window._currentMessageHandler)
     delete window._currentMessageHandler
   }
-})// // 在setup函数中添加
+})
+
+// 在setup函数中添加
 // const handleDocumentClick = (event) => {
 //   if (contextMenuVisible.value && !event.target.closest('.context-menu')) {
 //     contextMenuVisible.value = false
 //   }
 // }
 // 页面加载时获取算法列表
+
 onMounted(() => {
-  updateTime()
-  // 每秒更新一次时间
-  setInterval(updateTime, 1000)
-  
+  // 更新时间
+  Common.updateTime(currentTime)
+  setInterval(() => Common.updateTime(currentTime), 1000)  
+
   // 获取算法列表
   getAlgorithmList()
   

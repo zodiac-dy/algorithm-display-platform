@@ -6,6 +6,7 @@ import { wsManager } from '../utils/websocket'
 import { ERR_CODE } from '../utils/constants.js'
 import * as Constant from '../utils/constants.js'
 import * as MouseEvent from '../utils/mouseEvent.js'
+import * as Common from '../utils/common.js'
 
 const props = defineProps({
   isRelogin: {
@@ -18,18 +19,6 @@ let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中�
 
 // 获取当前时间
 const currentTime = ref('')
-
-// 更新时间的函数
-const updateTime = () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  const hours = String(now.getHours()).padStart(2, '0')
-  const minutes = String(now.getMinutes()).padStart(2, '0')
-  const seconds = String(now.getSeconds()).padStart(2, '0')
-  currentTime.value = `${year}年${month}月${day}日 ${hours}:${minutes}:${seconds}`
-}
 
 // 按钮状态
 const buttonList = ['home', 'user', 'dataImport', 'dataManage', 'dataAnnotation', 'trainManage', 
@@ -335,10 +324,11 @@ const submitRegister = async () => {
 // 更新时间
 onMounted(async () => {
   await loadXML()
-  updateTime()
-  
-  // 每秒更新一次时间
-  setInterval(updateTime, 1000)
+
+  // 更新时间
+  Common.updateTime(currentTime)
+  setInterval(() => Common.updateTime(currentTime), 1000)
+
   systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
   // console.log("systemName", systemName)
   
