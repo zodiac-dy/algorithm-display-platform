@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage } from 'element-plus'
+import debounce from 'lodash.debounce'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 
@@ -101,8 +102,8 @@ const initCharts = () => {
       name: '损失值',
       min: 0,
       max: data => {
-        const maxLoss = Math.max(...lossData.value.map(item => item.loss))
-        return maxLoss > 1 ? maxLoss : 1
+        const maxLoss = Math.max(...lossData.value.filter(item => item.loss !== undefined && item.loss !== null).map(item => item.loss))
+        return maxLoss> 1 ? Math.ceil(maxLoss): 1
       }
     },
     series: [{
@@ -113,7 +114,15 @@ const initCharts = () => {
       showSymbol: false
     }]
   }
-  totalLossChart.setOption(totalLossOption, true)
+
+  // 修改setOption调用为防抖版本
+  const debouncedSetOption = debounce((chart, option) => {
+    chart.setOption(option, true)
+  }, 300) // 300ms防抖
+
+  requestAnimationFrame(() => {
+    debouncedSetOption(totalLossChart, totalLossOption)
+  })
 
   // // 分损失图表
   // subLossData.value.forEach((loss, index) => {
@@ -187,8 +196,9 @@ const handleTrainHeartbeat = (response) => {
       trainingStatus = 'finished'
       return
     } else if (response.params.status !== 'notask') {
-      
-      trainingProgress.value = response.params.percent * 100
+      if (typeof response.params.percent === 'number') {
+        trainingProgress.value = response.params.percent * 100;
+      }
       noTaskCount = 0 // 重置计数器
     }
 
@@ -302,8 +312,6 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="model-training-container" v-loading="loading">
-    <!--  -->
-    
     <!-- 主内容区域 -->
     <div class="main-content">
       <!-- 顶部栏 -->
@@ -332,13 +340,11 @@ onBeforeUnmount(() => {
       
       <!-- 内容区域 -->
       <div class="content-area">
-        
         <!-- 训练进度 -->
-        
         <div class="progress-section">
             <div class="progress-bar">
                 <div class="progress" :style="{ width: trainingProgress + '%' }">
-                {{ trainingProgress.toFixed(2) }}%
+                  {{ trainingProgress.toFixed(2) }}%
                 </div>
             </div>
         </div>
@@ -370,7 +376,6 @@ onBeforeUnmount(() => {
         <div class="confirm-button" @click="handleConfirm">
             确认完成
         </div>
-        
       </div>
     </div>
   </div>
