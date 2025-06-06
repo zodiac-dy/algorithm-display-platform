@@ -379,7 +379,7 @@ const handleStartLabelProcess = async (row) => {
     isLabelTipDialogDisabled.value = false 
     if (response.status === ERR_CODE.SUCCESS) {
       // 更新本地标注任务列表数据
-      updateAnnotationTaskData(response)
+      updateAnnotationTaskData(response, true)
     }
   } catch (error) {
     console.error('获取标注子进程信息失败:', error)
@@ -443,7 +443,7 @@ const handleCompleteLabelProcess = async (row) => {
     let response = await wsManager.sendMessage(requestData, '封包');
     if (response.status === ERR_CODE.SUCCESS) {
       // 更新本地标注任务列表数据
-      updateAnnotationTaskData(response);
+      updateAnnotationTaskData(response, true);
       ElMessageBox.alert('封包成功', '提示', {
         confirmButtonText: '确定',
         callback: () => {}
