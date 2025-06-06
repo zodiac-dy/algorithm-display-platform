@@ -57,7 +57,7 @@ const showOriginalImage = (imageUrl) => {
 
 const reAccess = async () => {
   try {
-    await ElMessageBox.confirm('是否放弃本次评估结果，重新进行评估？', '提示', {
+    await ElMessageBox.confirm('是否重新进行评估？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning'
