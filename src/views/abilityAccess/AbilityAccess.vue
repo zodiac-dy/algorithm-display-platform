@@ -48,7 +48,7 @@ const handleTimeSortChange = async () => {
             timeSort: timeSort.value === 'latest' ? 'latest' : 'oldest',
             accountID: weightCreator.value ? userList.value.find(u => u.name === weightCreator.value)?.uid || '' : ''
           },
-          uid: localStorage.getItem('username') || '',
+          uid: localStorage.getItem('uid') || '',
           authToken: localStorage.getItem('authToken') || ''
         }
         console.log("requestData", requestData)
@@ -83,7 +83,7 @@ const getAlgorithmList = async () => {
     const requestData = {
       requestID: Date.now().toString(),
       operation: 'get_algorithmlist',
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || ''
     }
     
@@ -141,7 +141,7 @@ const handleAlgorithmChange = async () => {
         //   params: {
         //     algorithmID: algorithmId
         //   },
-        //   uid: localStorage.getItem('username') || '',
+        //   uid: localStorage.getItem('uid') || '',
         //   authToken: localStorage.getItem('authToken') || ''
         // }
         
@@ -152,7 +152,7 @@ const handleAlgorithmChange = async () => {
           params: {
             algorithmID: algorithmId
           },
-          uid: localStorage.getItem('username') || '',
+          uid: localStorage.getItem('uid') || '',
           authToken: localStorage.getItem('authToken') || ''
         }
         
@@ -165,7 +165,7 @@ const handleAlgorithmChange = async () => {
             timeSort: timeSort.value === '时间正序' ? 'oldest' : 'latest',
             accountID: ""
           },
-          uid: localStorage.getItem('username') || '',
+          uid: localStorage.getItem('uid') || '',
           authToken: localStorage.getItem('authToken') || ''
         }
         
@@ -234,7 +234,7 @@ const handleWeightCreatorChange = async () => {
             timeSort: timeSort.value === '时间正序' ? 'oldest' : 'latest',
             accountID: weightCreator.value ? userList.value.find(u => u.name === weightCreator.value)?.uid || '' : ''
           },
-          uid: localStorage.getItem('username') || '',
+          uid: localStorage.getItem('uid') || '',
           authToken: localStorage.getItem('authToken') || ''
         }
         console.log("requestData", requestData)
@@ -267,7 +267,7 @@ const handleWeightVisibilityChange = async (weight) => {
       params: {
         weightID: weight.id
       },
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || ''
     }
     console.log("requestData", requestData)
@@ -401,7 +401,7 @@ const handleStartEvaluate = async () => {
         algorithmID: algorithmID.value,
         weightID: weightID.value
       },
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || ''
     }
     console.log("requestData", requestData)

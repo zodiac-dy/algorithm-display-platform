@@ -116,7 +116,7 @@ const uploadDataset = async () => {
     const requestData = {
       requestID: Date.now().toString(),
       operation: 'rawdataimport',
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       params: {
         filecount: uploadFiles.value.length,
         size_all: totalSize,
@@ -243,6 +243,7 @@ const labelTaskImportProcess = async () => {
       const file = files[0]; // 
       const requestData = {
         operation: 'labeltask_import_process',
+        uid: localStorage.getItem('uid') || '',
         authToken: localStorage.getItem('authToken') || '',
         params: {
           name: file.name,
@@ -264,6 +265,7 @@ const labelTaskImportProcess = async () => {
       // 上传完成后，等待后端确认完成
       const uploadRequestData = {
         operation: 'labeltask_import_process_done',
+        uid: localStorage.getItem('uid') || '',
         authToken: localStorage.getItem('authToken') || '',
         params: {
           session_id: session_id,
@@ -410,6 +412,7 @@ const handleGetTaskDetail = async (row) => {
 
     let response = {
       operation: 'labeltask_info',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       status: 1,
       params: { 
@@ -440,6 +443,7 @@ const handleGetTaskDetail = async (row) => {
     if (!Constant.ENV_TEST_MODE) {
       const requestData = {
         operation: 'labeltask_info',
+        uid: localStorage.getItem('uid') || '',
         authToken: localStorage.getItem('authToken') || '',
         params: { task_id: row.id }
       } 
@@ -501,6 +505,7 @@ const handleConfirmDeleteTask = async () => {
   
   const requestData = {
     operation: 'labeltask_delete',
+    uid: localStorage.getItem('uid') || '',
     authToken: localStorage.getItem('authToken') || '',
     params: { task_id: task_id}
   }
@@ -521,6 +526,7 @@ const distributeTask = async () => {
     // 模拟回包数据
     let response = {
       operation: 'labeltask_create_process',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       status: 1,
       params: { 
@@ -539,6 +545,7 @@ const distributeTask = async () => {
     if (!Constant.ENV_TEST_MODE) {
       const requestData = {
         operation: 'labeltask_create_process',
+        uid: localStorage.getItem('uid') || '',
         authToken: localStorage.getItem('authToken') || '',
         params: {
           task_id: taskData.value.id,
@@ -555,6 +562,7 @@ const distributeTask = async () => {
       
       const requestData = {
         operation: 'labeltask_info',
+        uid: localStorage.getItem('uid') || '',
         authToken: localStorage.getItem('authToken') || '',
         params: { task_id: taskData.value.id }
       };
@@ -581,6 +589,7 @@ const completeSubpackage = async () => {
     // 模拟回包数据
     let response = {
       operation: 'labeltask_over',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       status: 1,
       params: [
@@ -596,6 +605,7 @@ const completeSubpackage = async () => {
     if (!Constant.ENV_TEST_MODE) {
       const requestData = {
         operation: 'labeltask_over',
+        uid: localStorage.getItem('uid') || '',
         authToken: localStorage.getItem('authToken') || '',
         params: {
           task_id: taskData.value.id,
@@ -671,6 +681,7 @@ const handleCreate = async () => {
     // 模拟回包数据 
     let response = {
       operation: 'get_labeldata',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       status: 1,
       params: [
@@ -681,6 +692,7 @@ const handleCreate = async () => {
     if (!Constant.ENV_TEST_MODE) {
       const requestData = {
         operation: 'get_labeldata',
+        uid: localStorage.getItem('uid') || '',
         authToken: localStorage.getItem('authToken') || ''
       } 
       response = await wsManager.sendMessage(requestData, '获取数据包')
@@ -761,6 +773,7 @@ const handleConfirmSelection = async () => {
     // 模拟回包数据
     let response = {
       operation: 'newlabel_confirm',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       status: 1,
       params: [
@@ -771,6 +784,7 @@ const handleConfirmSelection = async () => {
     if (!Constant.ENV_TEST_MODE) {
       const requestData = {
         operation: 'newlabel_confirm',
+        uid: localStorage.getItem('uid') || '',
         authToken: localStorage.getItem('authToken') || '',
         params: {
           name: taskForm.value.name,
@@ -813,6 +827,7 @@ const handleImageReview = async (op) => {
 
     const requestData = {
       operation: 'labeltask_audit_confirm',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       params: {
         task_id: reviewData.value.taskId, 
@@ -851,6 +866,7 @@ const showReviewDialog = async (task, process) => {
   try {
     const requestData = {
       operation: 'labeltask_audit',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       params: { 
         task_id: task.id, 
@@ -893,7 +909,10 @@ const showReviewDialog = async (task, process) => {
 // 处理审核任务操作
 const handleReviewAction = async (action) => {
   try {
-    let requestData = { authToken: localStorage.getItem('authToken') || ''}
+    let requestData = { 
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || ''
+    }
     let response = {} 
     
     switch(action) {
@@ -983,6 +1002,7 @@ const getAnnotationList = async () => {
     // 模拟回包数据 
     let response = {
       operation: 'get_labellist',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       status: 1,
       params: [
@@ -995,6 +1015,7 @@ const getAnnotationList = async () => {
     if (!Constant.ENV_TEST_MODE) {
       const requestData = {
         operation: 'get_labellist',
+        uid: localStorage.getItem('uid') || '',
         authToken: localStorage.getItem('authToken') || ''
       }
       response = await wsManager.sendMessage(requestData, '获取标注任务列表')
@@ -1151,7 +1172,7 @@ const formatDataset = async () => {
     const response = await wsManager.sendMessage({
       operation: 'format',
       authToken: localStorage.getItem('authToken') || '',
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       params: { id: currentDataset.value.datasetId },
     }); 
     
@@ -1177,7 +1198,7 @@ const startFilter = async () => {
     const requestData = {
       operation: 'filter',
       authToken: localStorage.getItem('authToken') || '',
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       params: { id: currentDataset.value.datasetId }
     }  
     
@@ -1249,7 +1270,7 @@ const startAutoFilter = async () => {
     const requestData = {
       requestID: Date.now().toString(),
       operation: 'autofilter',
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       params: { id: currentDataset.value.datasetId },
       authToken: localStorage.getItem('authToken') || ''
     }
@@ -1291,7 +1312,7 @@ const confirmFilter = async () => {
     const requestData = {
       requestID: Date.now().toString(),
       operation: 'filtered',
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       params: {
         packageid: currentDataset.value.datasetId,
         unfiltered: allFiles.value.map(f => ({

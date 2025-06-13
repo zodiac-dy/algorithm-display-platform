@@ -174,7 +174,7 @@ const uploadDataset = async () => {
     const requestData = {
       requestID: Date.now().toString(),
       operation: 'select_localfile',
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       params: {
         filecount: uploadFiles.value.length,
         size_all: totalSize,
@@ -319,7 +319,7 @@ const handleTimeSortChange = async () => {
             timeSort: timeSort.value === 'latest' ? 'latest' : 'oldest',
             accountID: weightCreator.value ? userList.value.find(u => u.name === weightCreator.value)?.uid || '' : ''
           },
-          uid: localStorage.getItem('username') || '',
+          uid: localStorage.getItem('uid') || '',
           authToken: localStorage.getItem('authToken') || ''
         }
         console.log("requestData", requestData)
@@ -354,7 +354,7 @@ const getAlgorithmList = async () => {
     const requestData = {
       requestID: Date.now().toString(),
       operation: 'get_algorithmlist',
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || ''
     }
     
@@ -412,7 +412,7 @@ const handleAlgorithmChange = async () => {
         //   params: {
         //     algorithmID: algorithmId
         //   },
-        //   uid: localStorage.getItem('username') || '',
+        //   uid: localStorage.getItem('uid') || '',
         //   authToken: localStorage.getItem('authToken') || ''
         // }
         
@@ -423,7 +423,7 @@ const handleAlgorithmChange = async () => {
           params: {
             algorithmID: algorithmId
           },
-          uid: localStorage.getItem('username') || '',
+          uid: localStorage.getItem('uid') || '',
           authToken: localStorage.getItem('authToken') || ''
         }
         
@@ -436,7 +436,7 @@ const handleAlgorithmChange = async () => {
             timeSort: timeSort.value === '时间正序' ? 'oldest' : 'latest',
             accountID: ""
           },
-          uid: localStorage.getItem('username') || '',
+          uid: localStorage.getItem('uid') || '',
           authToken: localStorage.getItem('authToken') || ''
         }
         
@@ -504,7 +504,7 @@ const handleWeightCreatorChange = async () => {
             timeSort: timeSort.value === '时间正序' ? 'oldest' : 'latest',
             accountID: weightCreator.value ? userList.value.find(u => u.name === weightCreator.value)?.uid || '' : ''
           },
-          uid: localStorage.getItem('username') || '',
+          uid: localStorage.getItem('uid') || '',
           authToken: localStorage.getItem('authToken') || ''
         }
         console.log("requestData", requestData)
@@ -537,7 +537,7 @@ const handleWeightVisibilityChange = async (weight) => {
       params: {
         weightID: weight.id
       },
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || ''
     }
     console.log("requestData", requestData)
@@ -666,7 +666,7 @@ const getDatasetList = async () => {
     const requestData = {
       requestID: Date.now().toString(),
       operation: 'get_rawdatafolder_list',
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || ''
     }
     console.log(requestData)
@@ -719,7 +719,7 @@ const loadMediaFiles = async (datasetId) => {
     const requestData = {
       requestID: Date.now().toString(),
       operation: 'get_thumbnail',
-      uid: localStorage.getItem('username') || '',
+      uid: localStorage.getItem('uid') || '',
       params: { 
         folderName: datasets.value.find(d => d.datasetId === datasetId)?.name || '',
         type: mediaType.value
@@ -838,7 +838,7 @@ const startInference = async () => {
   const requestData = {
     requestID: Date.now().toString(),
     operation: 'start_inference',
-    uid: localStorage.getItem('username') || '',
+    uid: localStorage.getItem('uid') || '',
     params: {
       algorithmID: algorithmID.value,
       weightID: weightID.value,

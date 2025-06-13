@@ -29,11 +29,11 @@ const buttonStates = ref({})
 })
 
 const BUTTON_OP_MAP = {
+  'dataManage': { destination: 0, targetPath: '/data-management' },
   'dataAnnotation': { destination: 1, targetPath: '/data-annotation' },
   'trainManage': { destination: 2, targetPath: '/model-training' },
-  'abilityAssess': { destination: 3, targetPath: '/ability-access' },
-  'modelInference': { destination: 4, targetPath: '/inference-demo' },
-  'dataManage': { destination: 5, targetPath: '/data-management' },
+  'modelInference': { destination: 3, targetPath: '/inference-demo' },
+  'abilityAssess': { destination: 4, targetPath: '/ability-access' },
 }
 
 // 鼠标事件处理, 首页点击按钮特殊，单独处理
@@ -86,7 +86,7 @@ const handleMouseUp = async (button) => {
     // 模拟回包，发送跳转请求
     let response = {
       operation:"user_jump",
-      uid:localStorage.getItem('username') || '',
+      uid:localStorage.getItem('uid') || '',
       params:{ destination },
       status: 1
     }
@@ -94,8 +94,8 @@ const handleMouseUp = async (button) => {
     // 构建跳转请求
     const requestData = {
       operation: 'user_jump',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
-      uid: localStorage.getItem('username') || '',
       params: { destination }
     }
     
@@ -232,6 +232,7 @@ const handleLogin = async () => {
       closeLoginDialog()
       // 保存用户名和token到localStorage
       localStorage.setItem("username", loginForm.username)
+      localStorage.setItem("uid", response.uid)
       localStorage.setItem("authToken", response.authToken)
     } else {
       // 登录失败

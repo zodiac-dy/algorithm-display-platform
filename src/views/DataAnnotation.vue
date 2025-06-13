@@ -141,6 +141,7 @@ const selectImportFile = async () => {
       const file = files[0]; // 
       const requestData = {
         operation: 'import_process',
+        uid: localStorage.getItem('uid') || '',
         authToken: localStorage.getItem('authToken') || '',
         params: {
           name: file.name,
@@ -161,6 +162,7 @@ const selectImportFile = async () => {
       // 上传完成后，等待后端确认完成
       const comfirmRequestData = {
         operation: 'import_process_done',
+        uid: localStorage.getItem('uid') || '',
         authToken: localStorage.getItem('authToken') || '',
         params: {
           session_id: session_id,
@@ -173,7 +175,7 @@ const selectImportFile = async () => {
       }
       
       // 更新本地标注任务列表数据
-      updateAnnotationTaskData(response)
+      updateAnnotationTaskData(response, true)
     }
   } catch (error) {
     console.error('导入文件出错:', error)
@@ -245,6 +247,7 @@ const getAnnotationTasks = async () => {
   try {
     let response = {
       operation: 'get_processlist',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       status: 1,
       params: []
@@ -252,6 +255,7 @@ const getAnnotationTasks = async () => {
     
     const requestData = {
       operation: 'get_processlist',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       params: []
     } 
@@ -353,6 +357,7 @@ const handleStartLabelProcess = async (row) => {
     
     const requestData = {
       operation: 'start_labelprocess',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       params: {
         id: row.id
@@ -366,6 +371,7 @@ const handleStartLabelProcess = async (row) => {
     
     const comfirmRequestData = {
       operation:'process_done',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       params: {
         id: row.id
@@ -409,6 +415,7 @@ const handleConfirmDeleteLabelProcess = async () => {
   
   const requestData = {
     operation: 'process_delete',
+    uid: localStorage.getItem('uid') || '',
     authToken: localStorage.getItem('authToken') || '',
     params: { id: process_id }
   }
@@ -434,6 +441,7 @@ const handleCompleteLabelProcess = async (row) => {
     
     const requestData = {
       operation: 'process_over',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       params: {
         id : row.id
@@ -460,6 +468,7 @@ const handleResendLabelProcess = async (row) => {
   try {
     const requestData = {
       operation: 'process_resend',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       params: {
         id : row.id
@@ -482,6 +491,7 @@ const emptyFunc = async () => {
   try {
     const requestData = {
       operation: 'xxx',
+      uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       params: {
       }
