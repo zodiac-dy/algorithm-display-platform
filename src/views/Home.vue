@@ -214,7 +214,7 @@ const handleLogin = async () => {
       data: requestData
     })
 
-    console.log(logger.getStoredLogs(requestData.operation))
+    // console.log(logger.getStoredLogs(requestData.operation))
     // 使用全局wsManager发送登录请求
     const response = await wsManager.sendMessage(requestData)
 
@@ -224,7 +224,7 @@ const handleLogin = async () => {
       data: response
     })
 
-    console.log(logger.getStoredLogs(response.operation))
+    // console.log(logger.getStoredLogs(response.operation))
 
     // 处理响应
     if (response.status === ERR_CODE.SUCCESS) {
@@ -261,9 +261,9 @@ const handleLogout = async () => {
       uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || ''
     }
-    window.location.reload()
-
     wsManager.sendMessage(requestData, '用户登出')
+
+    window.location.reload()
   } catch (error) {
     await logger.logError(error)
     console.error('登出请求失败:', error)
