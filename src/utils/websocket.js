@@ -81,7 +81,8 @@ class WebSocketManager {
     return new Promise((resolve, reject) => {
       let requestID = message.requestID || Date.now().toString()
       message.requestID = requestID
-      
+      message.timestamp = Date.now()
+
       if (this.token) {
         message.authToken = this.token
       }

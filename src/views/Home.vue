@@ -251,9 +251,24 @@ const handleRegister = () => {
 }
 
 const handleLogout = async () => {
-  localStorage.setItem("authToken", '')
-  localStorage.setItem("username", '')
-  window.location.reload()
+  try {
+    localStorage.setItem("authToken", '')
+    localStorage.setItem("username", '')
+
+    const requestData = {
+      requestID: Date.now().toString(),
+      operation: 'user_logout',
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || ''
+    }
+    window.location.reload()
+
+    wsManager.sendMessage(requestData, '用户登出')
+  } catch (error) {
+    await logger.logError(error)
+    console.error('登出请求失败:', error)
+    errorMessage.value = '登出请求失败，请稍后重试！'
+  }
 }
 
 const getLoginStatus = () => {
