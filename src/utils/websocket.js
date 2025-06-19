@@ -1,8 +1,14 @@
 import { logger } from './logger'
 import { ERR_CODE } from '../utils/constants.js'
 
-class WebSocketManager {
+// 列表中的消息收到后不做转发处理
+const blockMessages = new Set([
+  'dataheartbeat', 
+]); 
+
+class WebSocketManager extends EventTarget {
   constructor() {
+    super();
     this.ws = null
     this.token = localStorage.getItem('authToken') || null
     this.reconnectAttempts = 0
@@ -51,8 +57,12 @@ class WebSocketManager {
           if (callback) {
             callback(response)
             this.messageCallbacks.delete(response.requestID)
+          } else {
+            if (!blockMessages.has(response.operation)) {
+              const customEvent = new CustomEvent('push-message', { detail: response })
+              this.dispatchEvent(customEvent)
+            }
           }
-          
         }
 
         this.ws.onclose = () => {
@@ -67,7 +77,6 @@ class WebSocketManager {
       } catch (error) {
         logger.logError(error)
       }
-    
   }
 
   reconnect() {

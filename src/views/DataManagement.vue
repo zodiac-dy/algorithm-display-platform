@@ -15,7 +15,7 @@ const router = useRouter()
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 
 // DataManagement.vue 文件下页面禁用状态 
-const isPageDMDisabled = ref(false);
+const isPageDMDisabled = ref(false)
 
 // 数据导入弹窗显示状态
 const importDialogVisible = ref(false)
@@ -1647,12 +1647,6 @@ const goToDataAnnotation = () => {
                   @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'delete', row.id)"
                   @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'delete', row.id)">
                   <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['delete'].color }"><ElIcons.Delete /></el-icon>
-                </div>
-                <div class="operation-delete-button"
-                  @click="handleExportTask(row)"
-                  @mouseenter="MouseEvent.onEnterRowButton(rowButtonStatesNew, 'share', row.id)"
-                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStatesNew, 'share', row.id)">
-                  <el-icon :style="{ fontSize: '24px', color: rowButtonStatesNew[row.id]['share'].color }"><ElIcons.Share /></el-icon>
                 </div>
               </div>
             </template>
