@@ -111,7 +111,8 @@ const initCharts = () => {
       type: 'line',
       lineStyle: { color: '#ff0000' },
       smooth: true,
-      showSymbol: false
+      showSymbol: false,
+      connectNulls:true
     }]
   }
 

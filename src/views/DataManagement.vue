@@ -1481,8 +1481,16 @@ const goToDataAnnotation = () => {
 
     <!-- 右键菜单 -->
     <div v-if="contextMenuCtrl.visible" class="context-menu" :style="{ top: contextMenuPosition.y + 'px', left: contextMenuPosition.x + 'px' }">
-      <div class="context-menu-item" @click="formatDataset" :class="{ 'disabled': contextMenuCtrl?.formatDisable }">格式化</div>
-      <div class="context-menu-item" @click="startFilter" :class="{ 'disabled': contextMenuCtrl?.startFilterDisable }">开始筛选</div>
+      <div class="context-menu-item" :class="{ 'disabled': contextMenuCtrl?.formatDisable }" 
+          @click="!contextMenuCtrl?.formatDisable && formatDataset"
+          @click.stop>
+          格式化
+      </div>
+      <div class="context-menu-item" :class="{ 'disabled': contextMenuCtrl?.startFilterDisable }"
+        @click="!contextMenuCtrl?.startFilterDisable && startFilter"
+        @click.stop>
+        开始筛选
+      </div>
       <!-- <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div> -->
     </div>
 
@@ -1620,13 +1628,10 @@ const goToDataAnnotation = () => {
     <el-dialog v-model="importDialogVisible" title="数据导入" width="60%" class="import-dialog">
       <div class="import-dialog-content">
         <!-- 拖拽上传区域 -->
-        <div 
-          class="drop-zone" 
-          :class="{ 'active': dragover }"
+        <div class="drop-zone" :class="{ 'active': dragover }"
           @dragover="handleDragOver"
           @dragleave="handleDragLeave"
-          @drop="handleDrop"
-        >
+          @drop="handleDrop">
           <div class="drop-zone-content">
             <i class="el-icon-upload"></i>
             <el-scrollbar v-if="uploadFiles.length > 0" class="file-list-scroll" max-height="200px">
