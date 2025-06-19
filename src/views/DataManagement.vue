@@ -377,9 +377,13 @@ const generateVideoThumbnail = async (file) => {
   });
 };
 
-const handleFileSelect = async (event) => {
+const handleFileSelect = (event) => {
   const files = Array.from(event.target.files)
-  
+  addFilesToUpload(files) 
+}
+
+// 添加文件到上传列表
+const addFilesToUpload = async (files) => {
   // 过滤不符合命名规范的文件
   const validFiles = files.filter(file => {
     const fileName = file.name.split('.').slice(0, -1).join('.')
@@ -403,24 +407,7 @@ const handleFileSelect = async (event) => {
     };
   }));
   uploadFiles.value = validFiles
-  // console.log(selectedFiles[0].url)
-}
-
-// 添加文件到上传列表
-const addFilesToUpload = (files) => {
-  for (const file of files) {
-    if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
-      // 创建预览URL
-      const url = URL.createObjectURL(file)
-      uploadFiles.value.push({
-        file,
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        url
-      })
-    }
-  }
+  // console.log(addFilesToUpload[0].url)
 }
 
 // 处理拖拽事件
@@ -1694,9 +1681,8 @@ const goToDataAnnotation = () => {
                 </el-tag>
               </div>
             </el-scrollbar>
-            <div class="drop-text">拖拽文件到此处，或选择文件</div>
+            <div class="drop-hint">拖拽文件或点击选择文件(可多选)，点击导入按钮完成</div>
             <el-button type="primary" @click="fileInputRef.click()">选择文件</el-button>
-            <div class="drop-hint">支持上传多张图片或视频</div>
           </div>
         </div>
         
@@ -1723,7 +1709,6 @@ const goToDataAnnotation = () => {
           </div>
         </div>
       </div>
-      <div id="upload-status">选择文件后点击上传按钮</div>
       <!-- 在此处添加导入进度条 -->
       <div class="upload-progress-container">
         <div class="upload-progress-bar"></div>
