@@ -862,6 +862,7 @@ const selectImage = (index) => {
   reviewData.value.currentImageIndex = index
   // 根据当前选中图片的索引更新进度条位置
   reviewData.value.progress = Math.floor((index / (reviewData.value.images.length - 1)) * 100)
+  resetZoom()
 }
 
 // 处理图片审核操作
@@ -2596,8 +2597,8 @@ const goToDataAnnotation = () => {
 /* 图片显示区域 */
 .image-display-area {
   position: relative;
-  max-width: 540px;
-  max-height: 360px;
+  width: 540px;
+  height: 360px;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -2606,6 +2607,16 @@ const goToDataAnnotation = () => {
   border-radius: 4px;
   margin: 0 auto 16px;
   overflow: hidden;
+}
+
+.current-image {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
 }
 
 .zoom-controls {
@@ -2623,14 +2634,6 @@ const goToDataAnnotation = () => {
   border: none;
   border-radius: 4px;
   cursor: pointer;
-}
-
-.current-image {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
 }
 
 /* 操作按钮栏 */
