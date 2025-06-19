@@ -19,7 +19,55 @@ const isPageDMDisabled = ref(false);
 
 // 数据导入弹窗显示状态
 const importDialogVisible = ref(false)
-const dragover = ref(false)
+
+// 图片缩放、拖拽移动功能
+const scale = ref(1)
+const position = ref({ x: 0, y: 0 });
+const isDragging = ref(false);
+const startPos = ref({ x: 0, y: 0 });
+const handleWheel = (e) => {
+  e.preventDefault()
+  if (e.deltaY < 0) {
+    scale.value = Math.min(scale.value + 0.1, 3)
+  } else {
+    scale.value = Math.max(scale.value - 0.1, 0.5)
+  }
+}
+
+const resetZoom = () => {
+  scale.value = 1
+  position.value = { x: 0, y: 0 }
+}
+
+const startDrag = (e) => {
+  if (scale.value > 1 && e.button === 0) {
+    isDragging.value = true;
+    startPos.value = {
+      x: e.clientX - position.value.x,
+      y: e.clientY - position.value.y
+    };
+    // 阻止默认行为防止文本选中
+    e.preventDefault();
+  }
+};
+
+const dragImage = (e) => {
+  // 只有在左键按下且拖动时才移动
+  if (isDragging.value && e.buttons === 1) {
+    position.value = {
+      x: e.clientX - startPos.value.x,
+      y: e.clientY - startPos.value.y
+    };
+  } else {
+    // 如果检测到左键释放但未触发mouseup事件
+    isDragging.value = false;
+  }
+};
+
+const stopDrag = () => {
+  isDragging.value = false;
+};
+
 const uploadFiles = ref([])
 const selectedFiles = ref([])
 let session_id = null;
@@ -376,6 +424,7 @@ const addFilesToUpload = (files) => {
 }
 
 // 处理拖拽事件
+const dragover = ref(false)
 const handleDragOver = (event) => {
   event.preventDefault()
   dragover.value = true
@@ -1774,10 +1823,19 @@ const goToDataAnnotation = () => {
     <el-dialog v-model="reviewDialogVisible" class="review-dialog" :width="'50%'" title="标注任务">
       <div class="review-dialog-content">
         <!-- 图片显示区域 (红框1) -->
-        <div class="image-display-area">
-          <img :src="reviewData.images[reviewData.currentImageIndex].originalUrl" alt="当前图片" class="current-image">
+        <div class="image-display-area" @mousedown="startDrag" @mousemove="dragImage" @mouseup="stopDrag" @mouseleave="stopDrag" @wheel="handleWheel">
+          <img :src="reviewData.images[reviewData.currentImageIndex].originalUrl" 
+               alt="当前图片" 
+               class="current-image"
+               :style="{
+                 transform: `scale(${scale}) translate(${position.x}px, ${position.y}px)`,
+                 cursor: isDragging ? 'grabbing' : 'grab'
+               }">
+          <div class="zoom-controls">
+            <button @click="resetZoom">重置</button>
+          </div>
         </div>
-        
+
         <!-- 操作按钮栏 (红框2) -->
         <div class="action-buttons-bar">
           <button class="action-button approve" @click="handleImageReview('APPROVE')">通过</button>
@@ -2537,21 +2595,41 @@ const goToDataAnnotation = () => {
 
 /* 图片显示区域 */
 .image-display-area {
-  flex: 1;
+  position: relative;
+  max-width: 540px;
+  max-height: 360px;
   display: flex;
   justify-content: center;
   align-items: center;
   background-color: #f0f0f0;
   border: 1px solid #e0e0e0;
   border-radius: 4px;
-  margin-bottom: 16px;
+  margin: 0 auto 16px;
   overflow: hidden;
-  min-height: 500px;
+}
+
+.zoom-controls {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  display: flex;
+  gap: 5px;
+}
+
+.zoom-controls button {
+  padding: 5px 10px;
+  background-color: #4a6baf;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
 }
 
 .current-image {
   max-width: 100%;
   max-height: 100%;
+  width: auto;
+  height: auto;
   object-fit: contain;
 }
 
