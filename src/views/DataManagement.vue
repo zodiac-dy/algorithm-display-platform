@@ -1204,6 +1204,11 @@ const showContextMenu = (event, dataset) => {
 }
 
 const formatDataset = async () => {
+  if (contextMenuCtrl.value.formatDisable) {
+    alert('当前状态不允许格式化') 
+    return 
+  }
+  
   contextMenuCtrl.value.visible = false
   try {
     const response = await wsManager.sendMessage({
@@ -1226,6 +1231,11 @@ const formatDataset = async () => {
 
 const baseUrl = ref('');
 const startFilter = async () => {
+  if (contextMenuCtrl.value.startFilterDisable) {
+    alert('当前状态不允许自动筛选') 
+    return 
+  }
+  
   autoFilterProgress.value = 0;
   contextMenuCtrl.value.visible = false
   filterDialogVisible.value = true;
@@ -1518,14 +1528,10 @@ const goToDataAnnotation = () => {
 
     <!-- 右键菜单 -->
     <div v-if="contextMenuCtrl.visible" class="context-menu" :style="{ top: contextMenuPosition.y + 'px', left: contextMenuPosition.x + 'px' }">
-      <div class="context-menu-item" :class="{ 'disabled': contextMenuCtrl?.formatDisable }" 
-          @click="!contextMenuCtrl?.formatDisable && formatDataset"
-          @click.stop>
-          格式化
+      <div class="context-menu-item" :class="{ 'disabled': contextMenuCtrl?.formatDisable }" @click="formatDataset" @click.stop>
+        格式化
       </div>
-      <div class="context-menu-item" :class="{ 'disabled': contextMenuCtrl?.startFilterDisable }"
-        @click="!contextMenuCtrl?.startFilterDisable && startFilter"
-        @click.stop>
+      <div class="context-menu-item" :class="{ 'disabled': contextMenuCtrl?.startFilterDisable }" @click="startFilter" @click.stop>
         开始筛选
       </div>
       <!-- <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div> -->
