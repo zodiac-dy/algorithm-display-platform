@@ -920,7 +920,7 @@ const reqAuditContent = async (task, process) => {
       ElMessage.error('请求后端回复异常')
       return
     } else {
-      ElMessage.error('正在生成审核内容')
+      ElMessage.success('正在生成审核内容')
     }
 
     isPageDMDisabled.value = true
@@ -934,12 +934,12 @@ const reqAuditContent = async (task, process) => {
 }
 
 // 请求显示审核内容，刷新进度
-const auditContentProcessUpdate = (response) => {
+const handleAuditContentProcessUpdate = (response) => {
   auditProcess.value = response.params.process
 }
 
 // 请求显示审核内容，回复完成
-const auditContentComplete = async (response) => {
+const handleAuditContentGenerateDone = async (response) => {
   try {
     // 页面恢复可用，关闭进度条
     isPageDMDisabled.value = false 
@@ -948,6 +948,7 @@ const auditContentComplete = async (response) => {
     const { port, gateway, task_id, process_id, process_total, process_image_list } = response.params;
     const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
     const baseUrl = `http://${serverIp}:${port}${gateway}`;
+
     // 清空当前审核文件列表 
     reviewData.value = {
       taskId: task_id,
@@ -961,7 +962,13 @@ const auditContentComplete = async (response) => {
         originalUrl: `${baseUrl}/${file.original}`,
       }))
     }
-    
+  
+    let process = processes.value.find(p => p.name === response.params.process_id);
+    if (!process) {
+      console.error('未找到对应的进程:', response.params.process_id);
+      return;
+    }
+
     // 显示审核弹窗逻辑
     currentProcess.value = process
     reviewDialogVisible.value = true
@@ -1144,12 +1151,13 @@ const handleDataHeartbeat = (response) => {
 // 添加WebSocket消息监听
 const messageHandler = (event) => {
   const response = JSON.parse(event.data)
+  // console.log('收到消息:', response.operation) 
   if (response.operation === 'dataheartbeat') {
     handleDataHeartbeat(response)
   } else if (response.operation === 'processheartbeat') {
-    auditContentProcessUpdate(response)
-  } else if (response.operation === 'labeltask_complete') {
-    auditContentComplete(response)
+    handleAuditContentProcessUpdate(response)
+  } else if (response.operation === 'labeltask_audit_generate_done') {
+    handleAuditContentGenerateDone(response)
   }
 }
 
