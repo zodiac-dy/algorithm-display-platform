@@ -84,6 +84,10 @@ const isTaskDeleteDialogVisible = ref(false)
 const taskDeleteInput = ref('')
 const deleteTaskId = ref('')
 
+// 审批界面进度条显示状态，进度条数值 
+const isAuditProcessVisible = ref(false)
+const auditProcess = ref(0)
+
 // 审核操作配置
 const AUDIT_OP = {
   'APPROVE': { action: 1, status: 'approved' },
@@ -898,8 +902,8 @@ const updateProgressPosition = (position) => {
   reviewData.value.currentImageIndex = Math.floor(position / 100 * (reviewData.value.images.length - 1))
 }
 
-// 显示审核弹窗，请求任务中图片信息
-const showReviewDialog = async (task, process) => {
+// 请求显示审核内容
+const reqAuditContent = async (task, process) => {
   try {
     const requestData = {
       operation: 'labeltask_audit',
@@ -911,12 +915,36 @@ const showReviewDialog = async (task, process) => {
       }
     }
 
-    let response = await wsManager.sendMessage(requestData, '审核图片信息')
+    let response = await wsManager.sendMessage(requestData, '请求审核内容')
     if (response.status !== 1) {
       ElMessage.error('请求后端回复异常')
       return
+    } else {
+      ElMessage.error('正在生成审核内容')
     }
 
+    isPageDMDisabled.value = true
+    isAuditProcessVisible.value = true 
+    auditProcess.value = 0 
+
+  } catch (error) {
+    console.error('请求审核出错:', error);
+    ElMessage.error('请求审核失败')
+  }
+}
+
+// 请求显示审核内容，刷新进度
+const auditContentProcessUpdate = (response) => {
+  auditProcess.value = response.params.process
+}
+
+// 请求显示审核内容，回复完成
+const auditContentComplete = async (response) => {
+  try {
+    // 页面恢复可用，关闭进度条
+    isPageDMDisabled.value = false 
+    isAuditProcessVisible.value = false 
+    
     const { port, gateway, task_id, process_id, process_total, process_image_list } = response.params;
     const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
     const baseUrl = `http://${serverIp}:${port}${gateway}`;
@@ -1089,46 +1117,67 @@ const initWebSocket = async () => {
   }
 }
 
-onMounted(() => {
+const handleDataHeartbeat = (response) => {
+  // console.log('收到心跳包:', response)
+  // 转换数据格式
+  datasets.value = response.params.map(item => ({
+    datasetId: item.id,
+    name: item.id,
+    status: item.status,
+    progress: item.progress,
+    lastModified: item.last_modified,
+    size: item.size,
+    attribute: item.attribute
+  }))
 
-  systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
-  document.addEventListener('click', handleDocumentClick)
-  initWebSocket()
-  
-  // 添加WebSocket消息监听
-  const messageHandler = (event) => {
-    const response = JSON.parse(event.data)
-    if (response.operation === 'dataheartbeat') {
-      // console.log('收到心跳包:', response)
-      // 转换数据格式
-      datasets.value = response.params.map(item => ({
-        datasetId: item.id,
-        name: item.id,
-        status: item.status,
-        progress: item.progress,
-        lastModified: item.last_modified,
-        size: item.size,
-        attribute: item.attribute
-      }))
-      
-      // 检查当前数据集ID是否匹配
-      if (currentDataset.value && filterDialogVisible.value) {
-        const dataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId)
-        if (dataset && (dataset.status === 'autofiltering' || dataset.status === 'autofiltered') ) {
-          autoFilterProgress.value = dataset.progress
-        } else {
-          autoFilterProgress.value = 0
-        }
-      }
+  // 检查当前数据集ID是否匹配
+  if (currentDataset.value && filterDialogVisible.value) {
+    const dataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId)
+    if (dataset && (dataset.status === 'autofiltering' || dataset.status === 'autofiltered') ) {
+      autoFilterProgress.value = dataset.progress
+    } else {
+      autoFilterProgress.value = 0
     }
   }
-  
+}
+
+// 添加WebSocket消息监听
+const messageHandler = (event) => {
+  const response = JSON.parse(event.data)
+  if (response.operation === 'dataheartbeat') {
+    handleDataHeartbeat(response)
+  } else if (response.operation === 'processheartbeat') {
+    auditContentProcessUpdate(response)
+  } else if (response.operation === 'labeltask_complete') {
+    auditContentComplete(response)
+  }
+}
+
+onMounted(() => {
+  systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
+
+  // 更新时间
+  Common.updateTime(currentTime)
+  setInterval(() => Common.updateTime(currentTime), 1000)
+
+  document.addEventListener('click', handleDocumentClick)
+  initWebSocket()
+ 
   if (wsManager.ws) {
     wsManager.ws.addEventListener('message', messageHandler)
+    window._currentMessageHandler = messageHandler
   }
-  
-  // 保存handler引用以便卸载时移除
-  window._currentMessageHandler = messageHandler
+
+  // Initialize button states for all tasks
+  taskList.value.forEach(task => {
+    if (!rowButtonStatesNew.value[task.id]) { 
+      rowButtonStatesNew.value[task.id] = {} 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'annotate') 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'delete') 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'pack') 
+      MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'share') 
+    } 
+  })
 })
 
 onBeforeUnmount(() => {
@@ -1140,32 +1189,11 @@ onBeforeUnmount(() => {
   }
 })
 
-onMounted(() => {
-    // 更新时间
-    Common.updateTime(currentTime)
-    setInterval(() => Common.updateTime(currentTime), 1000)
-    
-    // Initialize button states for all tasks
-    taskList.value.forEach(task => {
-      if (!rowButtonStatesNew.value[task.id]) { 
-        rowButtonStatesNew.value[task.id] = {} 
-        MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'annotate') 
-        MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'delete') 
-        MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'pack') 
-        MouseEvent.initButtonData(rowButtonStatesNew.value[task.id], 'share') 
-      } 
-    })
-})
-
 const handleDocumentClick = (event) => {
   if (contextMenuCtrl.value.visible && !event.target.closest('.context-menu')) {
     contextMenuCtrl.value.visible = false
   }
 }
-
-onMounted(() => {
-  document.addEventListener('click', handleDocumentClick)
-})
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleDocumentClick)
@@ -1709,6 +1737,7 @@ const goToDataAnnotation = () => {
           </div>
         </div>
       </div>
+
       <!-- 在此处添加导入进度条 -->
       <div class="upload-progress-container">
         <div class="upload-progress-bar"></div>
@@ -1779,10 +1808,15 @@ const goToDataAnnotation = () => {
                   <div class="distributing-progress" :style="{ width: process.distributing / process.total * 100 + '%', 'background-color': '#409EFF' }" :title="'派发中：' + process.distributing"></div>
                   <div class="others-progress" :style="{ width: process.others / process.total * 100 + '%', 'background-color': '#FF6347' }" :title="'未审核：' + process.others"></div>
                 </div>
-                <button class="review-button" @click="showReviewDialog(taskData, process)" :disabled="process.status !== Constant.TASK_STATUS.DOING" :style="{ backgroundColor: (process.status != Constant.TASK_STATUS.DOING) ? '#cccccc' : '#4a6baf' }">审核</button>
+                <button class="review-button" @click="reqAuditContent(taskData, process)" :disabled="process.status !== Constant.TASK_STATUS.DOING" :style="{ backgroundColor: (process.status != Constant.TASK_STATUS.DOING) ? '#cccccc' : '#4a6baf' }">审核</button>
               </div>
             </div>
           </div>
+
+          <el-dialog v-model="isAuditProcessVisible" :width="'50%'" class="tip-dialog" :show-close="false" :close-on-click-modal="false">
+            <p>审核内容生成中</p>
+            <el-progress :percentage="auditProcess"/>
+          </el-dialog>
         </div>
       </div>
     </el-dialog>
@@ -2789,6 +2823,13 @@ const goToDataAnnotation = () => {
 
 .avatar > div:not(:last-child) {
   border-right: 1px solid var(--el-border-color);
+}
+
+.tip-dialog .el-dialog__body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
 }
 
 </style>
