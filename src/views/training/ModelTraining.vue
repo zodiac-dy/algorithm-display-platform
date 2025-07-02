@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage } from 'element-plus'
 import * as Common from '../../utils/common.js'
+import { ERR_CODE } from '../../utils/constants.js'
 
 // 路由
 const router = useRouter()
@@ -141,6 +142,111 @@ const submitNewParam = async () => {
     ElMessage.error('保存参数失败')
   }
 }
+
+const weightType = ref('')
+const networkScale = ref('')
+const networkScaleOptions = ref([])
+const isWeightTypeNone = ref(true)
+// 权重选项
+const weightOptions = [
+  { value: 'preset', label: '预设权重' },
+  { value: 'user', label: '用户创建权重',
+    children: [
+      { value: 'completed', label: '已完成' },
+      { value: 'incompleted', label: '未完成' }
+    ]
+  },
+  { value: 'none', label: '无' }
+];
+
+// 构建权重请求数据 
+const genWeightListRequest = () => {
+  const algorithmId = algorithmList.value.find(item => item.name === selectedAlgorithm.value)?.id
+  if (!algorithmId) {
+    ElMessage.error('未找到对应的算法ID')
+    return
+  }
+ 
+  return {
+    operation: 'get_algo_weightlist',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+    params: {
+      algorithmID: algorithmId,
+      type: '',
+      timeSort: timeSort.value === '时间正序' ? 'oldest' : 'latest',
+      accountID: weightCreator.value ? userList.value.find(u => u.name === weightCreator.value)?.uid || '' : ''
+    }
+  }
+};
+
+// 更新权重列表
+const updateWeightList = (response) => {
+  weightList.value = response.params.weightList.map(item => ({
+    id: item.id,
+    name: item.name,
+    date: item.date,
+    score: item.score,
+    creator: item.creator || item.name.split('_')[0],
+    isPrivate: item.isPrivate || false
+  }))
+}
+
+// 添加处理函数
+const handleWeightTypeChange = async (selectedValues) => {
+  try {
+    const requestData = genWeightListRequest()
+    if (!requestData) {
+      return
+    }
+    
+    isWeightTypeNone.value = false 
+    if (selectedValues[0] === 'preset') {
+      requestData.params.type = selectedValues[0]
+      const response = await wsManager.sendMessage(requestData, '预设权重')
+      if (response.status !== ERR_CODE.SUCCESS || response.isNull) {
+        ElMessage.error('设置权重类别失败')
+        return
+      }
+      updateWeightList(response)
+    
+    } else if (selectedValues[0] === 'user') {
+      requestData.params.type = selectedValues[1]
+      if (selectedValues[1] !== 'completed' && selectedValues[1] !== 'incompleted') {
+        ElMessage.error('未找到对应的算法ID');
+        return;
+      }
+      
+      const response = await wsManager.sendMessage(requestData, '预设权重')
+      if (response.status !== ERR_CODE.SUCCESS || response.isNull) {
+        ElMessage.error('设置权重类别失败')
+        return
+      }
+      updateWeightList(response)
+    
+    } else if (selectedValues[0] === 'none'){
+      requestData.params.type = selectedValues[0]
+      requestData.operation = 'get_networkscale_list'
+      const response = await wsManager.sendMessage(requestData, '预设权重')
+      if (response.status !== ERR_CODE.SUCCESS || response.isNull) {
+        ElMessage.error('设置权重类别失败')
+        return
+      }
+      networkScaleOptions.value = response.params.scaleList.map(item => ({
+        label: item,
+        value: item
+      }))
+
+      isWeightTypeNone.value = true 
+    } else {
+      ElMessage.error('非法选项');
+      return;
+    }
+  } catch (error) {
+    console.error('处理权重类型选择时出错:', error);
+    // 可以添加错误提示或恢复逻辑
+  }
+};
 
 // 算法列表
 const algorithmList = ref([])
@@ -626,7 +732,9 @@ const handleStartTrain = async () => {
         paramType: paramSchemeList.value.find(item => item.id === paramId)?.isCustom ? 'custom' : 'recommend',
         paramID: paramId,
         weightID: weightId,
-        datasetID: selectedDataset.value
+        datasetID: selectedDataset.value,
+        weightType: weightType.value,
+        networkScale: networkScale.value,
       },
       uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || ''
@@ -920,8 +1028,30 @@ onMounted(() => {
               <div class="weight-selection">
                 <!-- 智能体筛选区域 -->
                 <div class="weight-filter-area">
+                  <!-- 权重设置 -->
+                  <div class="weight-type filter-row">
+                    <span>权重类型：</span>
+                    <el-cascader 
+                      v-model="weightType"
+                      :options="weightOptions"
+                      @change="handleWeightTypeChange"
+                      clearable
+                    ></el-cascader>
+                    <div v-if="isWeightTypeNone" class="weight-radio">
+                      <span>单选选项：</span>
+                      <el-select v-model="networkScale" placeholder="请选择">
+                        <el-option
+                          v-for="item in networkScaleOptions"
+                          :key="item.value"
+                          :label="item.label"
+                          :value="item.value">
+                        </el-option>
+                      </el-select>
+                    </div>
+                  </div>
+                  
                   <!-- 智能体创建用户 -->
-                  <div class="weight-creator">
+                  <div class="weight-creator filter-row">
                     <span>智能体创建用户：</span>
                     <select v-model="weightCreator" @change="handleWeightCreatorChange">
                       <option value="">全部用户</option>
@@ -930,7 +1060,7 @@ onMounted(() => {
                   </div>
                   
                   <!-- 时间排序 -->
-                  <div class="time-sort">
+                  <div class="time-sort filter-row">
                     <span>时间排序方式：</span>
                     <select v-model="timeSort" @change="handleTimeSortChange">
                       <option value="latest">时间正序</option>
@@ -1293,15 +1423,28 @@ onMounted(() => {
 }
 
 .weight-filter-area {
-  display: flex;
   margin-bottom: 15px;
   margin-right: 10%;
 }
 
-.weight-creator,
-.time-sort {
-  flex: 1;
-  margin-right: 20px;
+.weight-filter-area span {
+  min-width: 100px;
+  display: inline-block;
+}
+
+.weight-filter-area .el-select {
+  width: 200px;
+}
+
+.filter-row {
+  margin-bottom: 15px;
+  display: flex;
+  align-items: center;
+}
+
+.filter-row > span {
+  min-width: 120px;
+  text-align: left;
 }
 
 .weight-creator select,
@@ -1432,4 +1575,21 @@ onMounted(() => {
   margin-right: 5%;
   margin-left: 5%;
 }
+
+.weight-type {
+  display: flex;
+  align-items: center;
+}
+
+.weight-radio {
+  display: flex;
+  align-items: center;
+  margin-left: 0;
+}
+
+.weight-radio > span {
+  white-space: nowrap;
+  margin-right: 10px;
+}
+
 </style>
