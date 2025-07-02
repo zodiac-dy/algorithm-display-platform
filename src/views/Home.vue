@@ -7,6 +7,8 @@ import { ERR_CODE } from '../utils/constants.js'
 import * as Constant from '../utils/constants.js'
 import * as MouseEvent from '../utils/mouseEvent.js'
 import * as Common from '../utils/common.js'
+import * as ElIcons from '@element-plus/icons-vue'
+import { cloneDeep } from 'lodash';
 
 const props = defineProps({
   isRelogin: {
@@ -173,6 +175,41 @@ const openRegisterDialog = () => {
   registerForm.isProfessional = false
 }
 
+const personalSettingsDialogVisible = ref(false)
+const activeSettingTab = ref('sysInfo')
+const personalSettingTabs = [
+  { key: 'sysInfo', label: '系统信息' },
+  { key: 'dataArea', label: '数据管理' },
+  { key: 'labelArea', label: '数据标注' },
+  { key: 'trainArea', label: '模型训练' },
+  { key: 'inferenceArea', label: '模型推理' },
+  { key: 'valArea', label: '能力评估' },
+];
+const personSettings = ref({
+  sysInfo: { name: '瑶光', version: '0.0.1' },
+  dataArea: { frame_interval: 1 },
+  labelArea: { 
+    audit_font: '中文', 
+    audit_font_options: [
+      { value: '中文', label: '中文' },
+      { value: '英文', label: '英文' }
+    ],
+    audit_fontsize: 1 
+  }
+})
+const personSettingsCache = ref({
+  sysInfo: { name: '瑶光', version: '0.0.1' },
+  dataArea: { frame_interval: 1 },
+  labelArea: { 
+    audit_font: '中文', 
+    audit_font_options: [
+      { value: '中文', label: '中文' },
+      { value: '英文', label: '英文' }
+    ],
+    audit_fontsize: 1 
+  }
+})
+
 const loadXML = async () => {
   // 从配置文件读取IP地址
   const response = await fetch('/config.xml');
@@ -234,6 +271,7 @@ const handleLogin = async () => {
       localStorage.setItem("username", loginForm.username)
       localStorage.setItem("uid", response.uid)
       localStorage.setItem("authToken", response.authToken)
+      localStorage.setItem("isAdmin", true)
     } else {
       // 登录失败
       errorMessage.value = '密码错误，请重新输入！'
@@ -272,7 +310,11 @@ const handleLogout = async () => {
 }
 
 const getLoginStatus = () => {
-  return localStorage.getItem("authToken") !== ''
+  return localStorage.getItem("authToken") !== '' 
+}
+
+const isAdmin = () => {
+  return localStorage.getItem("isAdmin") === 'true'
 }
 
 // 处理重新登录逻辑
@@ -337,6 +379,77 @@ const submitRegister = async () => {
   }
 }
 
+// 打开个人设置
+const getPersonalSettings = async () => {
+  try {
+    const requestData = {
+      operation: 'getconfig',
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || ''
+    }
+    
+    const response = await wsManager.sendMessage(requestData, '获取个人设置')
+    personSettings = response.params 
+    personSettingsCache.value = cloneDeep(personSettings.value)
+    personalSettingsDialogVisible.value = true
+    personSettingsCache.value.dataArea.frame_interval = 100
+  } catch (error) {
+    await logger.logError(error)
+    console.error('获取个人设置:', error)
+    errorMessage.value = '获取个人设置失败，请稍后重试！'
+  }
+}
+
+// 更改个人设置
+const updatePersonalSettings = async () => {
+  try {
+    const key = activeSettingTab.value
+    if (!key || !personSettingsCache.value[key] || !personSettings.value[key]) {
+      ElMessage.error('参数错误')
+      return 
+    }
+
+    const params = cloneDeep(personSettings.value); 
+    params[key] = personSettingsCache.value[key];
+
+    const requestData = {
+      operation: 'setconfig',
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || '',
+      params: params
+    }
+    
+    const response = await wsManager.sendMessage(requestData, '更新个人设置')
+    if (response.status !== ERR_CODE.SUCCESS) {
+      ElMessage.error('更新偏好设置失败')
+      return
+    }
+
+    personSettings.value[key] = cloneDeep(personSettingsCache.value[key])
+
+  } catch (error) {
+    await logger.logError(error)
+    console.error('更新个人设置:', error)
+    errorMessage.value = '更新个人设置失败，请稍后重试！'
+  }
+}
+
+// 打开系统设置
+const getSystemSettings = async () => {
+  console.log('打开系统设置')
+}
+
+// 打开系统设置
+const handleSettingsTabClick = (key) => {
+  activeSettingTab.value = key;
+}
+
+// 测试变化 
+const handleFrameIntervalChange = () => {
+  console.log('personSettingsCache.value=', personSettingsCache.value)
+  console.log('personSettings.value=', personSettings.value)
+}
+
 // 更新时间
 onMounted(async () => {
   await loadXML()
@@ -390,7 +503,17 @@ onMounted(async () => {
               <!-- 登录按钮 -->
               <div v-if="getLoginStatus()" class="user-avatar-logout button" style="display: flex; align-items: center; transform: translateX(-50px);">
                 <span style="margin-left: 20px;">您好：{{ getLoginUserName() }} </span>
-                <span style="margin-left: 20px; text-decoration: underline; cursor: pointer" @click="handleLogout"> 登出 </span> 
+                <!-- <span style="margin-left: 20px; text-decoration: underline; cursor: pointer" @click="handleLogout"> 登出 </span>  -->
+                <el-dropdown>
+                  <el-icon style="margin-left: 20px; color: white !important; font-size: 24px"><ElIcons.Setting /></el-icon>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item @click="getPersonalSettings">偏好设置</el-dropdown-item>
+                      <el-dropdown-item v-if="isAdmin()" @click="getSystemSettings">用户管理</el-dropdown-item>
+                      <el-dropdown-item divided @click="handleLogout">退出登录</el-dropdown-item> 
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown> 
               </div>
               <div v-else class="login-button button"
                    @mouseenter="MouseEvent.onEnterButton(buttonStates, 'login')"
@@ -570,6 +693,102 @@ onMounted(async () => {
       </div>
     </div>
   </div>
+
+  <el-dialog v-model="personalSettingsDialogVisible" title="设置" width="70%" class="settings-dialog">
+    <div class="settings-container">
+      <div class="settings-sidebar">
+        <div 
+          v-for="tab in personalSettingTabs" 
+          :key="tab.key"
+          class="settings-tab"
+          :class="{ 'active': activeSettingTab === tab.key }"
+          @click="handleSettingsTabClick(tab.key)"
+        >
+          {{ tab.label }}
+        </div>
+      </div>
+      
+      <div class="settings-content">
+        <div v-if="activeSettingTab === 'sysInfo'">
+          <h3>系统信息</h3>
+          <div class="setting-item">
+            <div class="setting-row">
+              <h4>系统名称</h4>
+              <span>{{ personSettingsCache.sysInfo.name }}</span>
+            </div>
+            <div class="setting-row">
+              <h4>版本号</h4>
+              <span>{{ personSettingsCache.sysInfo.version }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div v-else-if="activeSettingTab === 'dataArea'">
+          <h3>数据管理</h3>
+          <div class="setting-item">
+            <div class="setting-row">
+              <h4>视频格式化采样间隔</h4>
+              <el-input v-model.number="personSettingsCache.dataArea.frame_interval"
+                type="number"
+                class="setting-input" 
+                min="1"
+                step="1"
+                @change="handleFrameIntervalChange"
+              ></el-input>
+            </div>
+          </div>
+        </div>
+        
+        <div v-else-if="activeSettingTab === 'labelArea'">
+          <h3>数据标注</h3>
+          <div class="setting-item">
+            <div class="setting-row">
+              <h4>审核页面标签字体</h4>
+              <el-select v-model="personSettingsCache.labelArea.audit_font" class="setting-select" placeholder="请选择">
+                <el-option
+                  v-for="item in personSettingsCache.labelArea.audit_font_options"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value">
+                </el-option>
+              </el-select>
+            </div> 
+            <div class="setting-row">
+              <h4>字体大小</h4>
+              <el-input v-model.number="personSettingsCache.labelArea.audit_fontsize"
+                type="number"
+                class="setting-input" 
+                min="1"
+                step="1"
+              ></el-input>
+            </div>
+          </div>
+        </div>
+        
+        <div v-else-if="activeSettingTab === 'trainArea'">
+          <h3>模型训练</h3>
+          <!-- 通知设置内容 -->
+        </div>
+        
+        <div v-else-if="activeSettingTab === 'inferenceArea'">
+          <h3>模型推理</h3>
+          <!-- 通知设置内容 -->
+        </div>
+        
+        <!-- 修正条件判断，原代码错误使用了 'labelArea'，应改为 'valArea' -->
+        <div v-else-if="activeSettingTab === 'valArea'">
+          <h3>能力评估</h3>
+          <!-- 通知设置内容 -->
+        </div>
+      </div>
+    </div>
+    
+    <template #footer>
+      <el-button @click="personalSettingsDialogVisible = false">取消</el-button>
+      <el-button type="primary" @click="updatePersonalSettings()">保存</el-button>
+    </template>
+  </el-dialog>
+
 </template>
 
 <style scoped>
@@ -895,6 +1114,63 @@ input[type="password"] {
   font-family: "Microsoft YaHei", sans-serif;
   /* text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5); */
   font-weight: bold;
+}
+
+.settings-container {
+  display: flex;
+  height: 60vh;
+}
+.settings-sidebar {
+  width: 200px;
+  border-right: 1px solid #eee;
+  padding-right: 10px;
+  /* background-color: #cfd2d4; */
+}
+.settings-tab {
+  padding: 12px 15px;
+  cursor: pointer;
+  border-radius: 4px;
+  margin-bottom: 5px;
+}
+.settings-tab:hover {
+  background-color: #f5f5f5;
+}
+.settings-tab.active {
+  background-color: #e6f7ff;
+  color: #1890ff;
+  font-weight: 500;
+}
+.settings-content {
+  flex: 1;
+  padding: 0 20px;
+  overflow-y: auto;
+  text-align: left;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 2px;
+  margin-top: 10px;
+  padding: 0; /* 确保内边距也为0 */
+}
+.setting-row h4 {
+  margin: 0 20px 0 0; /* 只保留右间距 */
+  min-width: 200px;
+  line-height: 1.5;
+}
+.setting-row span {
+  line-height: 1.5;
+  margin: 0; /* 确保span元素没有额外间距 */
+}
+.setting-input {
+  width: 120px;
+  height: 28px;
+  line-height: 28px;
+}
+.setting-select {
+  width: 120px;
+  height: 28px !important;
+  line-height: 28px;
 }
 
 </style>

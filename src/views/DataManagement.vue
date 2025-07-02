@@ -304,7 +304,7 @@ const labelTaskImportProcess = async () => {
       };
       
       let response = await wsManager.sendMessage(requestData, '任务进程导入');
-      if (response.status !== 1) {
+      if (response.status !== ERR_CODE.SUCCESS) {
         ElMessage.error('请求后端回复异常')
         return; 
       } 
