@@ -564,22 +564,10 @@ const emptyFunc = async () => {
       <div class="annotation-content">
         <!-- 操作工具栏 -->
         <div class="action-toolbar">
-          <!-- <div class="download-button""
-               @mouseenter="handleMouseEnter('download')"
-               @mouseleave="handleMouseLeave('download')"
-               @mousedown="handleMouseDown('download')"
-               @mouseup="handleMouseUp('download')">
-            <img :src="`/pic/dataManagement/-${buttonStates.user}.png`" alt="用户">
-          </div> -->
-          
-        <!-- <button class="success-button" @click="handleDownload">导出数据集</button> -->
-        
-        <div>
           <button @click="selectImportFile">导入</button>
           <input type="file" ref="fileInput" style="display: none; border: none !important; outline: none !important; box-shadow: none !important;" @change="selectImportFile">
         </div>
 
-        </div>
         <!-- 任务表格区 -->
         <el-table :data="annotationTasks" style="width: 100%" height="calc(100vh - 180px)" border>
           <el-table-column label="序号" width="60" align="center">
@@ -647,11 +635,7 @@ const emptyFunc = async () => {
                 <!-- 左侧图片面板 -->
                 <el-col :span="16">
                   <div class="image-panel">
-                    <div
-                      v-if="taskForm.images.length === 0"
-                      @click="handleUpload"
-                      class="upload-placeholder"
-                    >
+                    <div v-if="taskForm.images.length === 0" class="upload-placeholder" @click="handleUpload">
                       <el-icon><Upload /></el-icon>
                       <p>添加图片，仅显示筛选完成的包，供用户选择要添加的图</p>
                     </div>
@@ -691,20 +675,10 @@ const emptyFunc = async () => {
         </el-dialog>
 
         <!-- 数据集选择弹窗 -->
-        <el-dialog
-          v-model="showPackageDialog"
-          title="选择您的数据包"
-          width="800px"
-          custom-class="package-dialog"
-        >
+        <el-dialog v-model="showPackageDialog" title="选择您的数据包" width="800px" custom-class="package-dialog">
           <div class="dialog-content">
             <el-checkbox-group v-model="selectedDatasets">
-              <el-table
-                :data="availableDatasets"
-                style="width: 100%"
-                row-key="id"
-                @selection-change="handleSelectionChange"
-              >
+              <el-table style="width: 100%" row-key="id" :data="availableDatasets" @selection-change="handleSelectionChange">
                 <el-table-column type="selection" width="55" :reserve-selection="true" />
                 <el-table-column prop="name" label="数据集名称" />
                 <el-table-column label="文件数量" width="120">

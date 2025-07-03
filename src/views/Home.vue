@@ -9,6 +9,7 @@ import * as MouseEvent from '../utils/mouseEvent.js'
 import * as Common from '../utils/common.js'
 import * as ElIcons from '@element-plus/icons-vue'
 import { cloneDeep } from 'lodash';
+import { ElMessageBox, ElMessage, ElDialog, ElInput, ElTable, ElTableColumn } from 'element-plus'
 
 const props = defineProps({
   isRelogin: {
@@ -30,6 +31,9 @@ const buttonStates = ref({})
   MouseEvent.initButtonData(buttonStates.value, buttonName)
 })
 
+// 行按钮状态
+const rowButtonStates = ref({})
+
 const BUTTON_OP_MAP = {
   'dataManage': { destination: 0, targetPath: '/data-management' },
   'dataAnnotation': { destination: 1, targetPath: '/data-annotation' },
@@ -44,11 +48,11 @@ const handleMouseUp = async (button) => {
 
   if (button === 'trainManage') {
     // 如果是训练管理按钮，检查训练状态
-    const trainingStatus = sessionStorage.getItem('trainingStatus')
-    if (trainingStatus === 'training' || trainingStatus === 'finished') {
+    // const trainingStatus = sessionStorage.getItem('trainingStatus')
+    // if (trainingStatus === 'training' || trainingStatus === 'finished') {
       router.push('/training')
-      return
-    }
+    //   return
+    // }
   } else if (button === 'modelInference') {
     // 如果是模型推理按钮，检查推理状态
     const inferenceStatus = sessionStorage.getItem('currentInferenceStatus')
@@ -141,7 +145,6 @@ const registerForm = reactive({
   password: '',
   confirmPassword: '',
   role: '访客',
-  isProfessional: false
 })
 
 // 错误信息
@@ -172,8 +175,15 @@ const openRegisterDialog = () => {
   registerForm.password = ''
   registerForm.confirmPassword = ''
   registerForm.role = '访客'
-  registerForm.isProfessional = false
 }
+
+// 个人设置相关
+const ROLE_OPTIONS = ref([
+  { value: 1, label: '数据管理员' },
+  { value: 2, label: '算法管理员' },
+  { value: 3, label: '标注员' },
+  { value: 4, label: '访客' },
+])
 
 const personalSettingsDialogVisible = ref(false)
 const activeSettingTab = ref('sysInfo')
@@ -197,18 +207,18 @@ const personSettings = ref({
     audit_fontsize: 1 
   }
 })
-const personSettingsCache = ref({
-  sysInfo: { name: '瑶光', version: '0.0.1' },
-  dataArea: { frame_interval: 1 },
-  labelArea: { 
-    audit_font: '中文', 
-    audit_font_options: [
-      { value: '中文', label: '中文' },
-      { value: '英文', label: '英文' }
-    ],
-    audit_fontsize: 1 
-  }
-})
+const personSettingsCache = ref({})
+
+// 用户管理相关
+const editingUsers = ref({})
+const userManagerDialogVisible = ref(false)
+const userData = ref([
+  { uid: 1, name: '名字1', createtime: '2024-09-01', charactor: 1 },
+  { uid: 2, name: '名字2', createtime: '2024-10-01', charactor: 2 },
+  { uid: 3, name: '名字3', createtime: '2024-11-01', charactor: 3 },
+  { uid: 4, name: '名字4', createtime: '2024-12-01', charactor: 4 },
+])
+const userDataCache = ref()
 
 const loadXML = async () => {
   // 从配置文件读取IP地址
@@ -253,8 +263,7 @@ const handleLogin = async () => {
 
     // console.log(logger.getStoredLogs(requestData.operation))
     // 使用全局wsManager发送登录请求
-    const response = await wsManager.sendMessage(requestData)
-
+    const response = await wsManager.sendMessage(requestData, '登录')
     // 记录响应日志
     await logger.logResponse({
       status: response.status,
@@ -271,7 +280,7 @@ const handleLogin = async () => {
       localStorage.setItem("username", loginForm.username)
       localStorage.setItem("uid", response.uid)
       localStorage.setItem("authToken", response.authToken)
-      localStorage.setItem("isAdmin", true)
+      localStorage.setItem("isAdmin", response.params.charactor === '0')
     } else {
       // 登录失败
       errorMessage.value = '密码错误，请重新输入！'
@@ -331,46 +340,21 @@ const submitRegister = async () => {
   }
   
   try {
-    // 构建请求数据
     const requestData = {
       requestID: Date.now().toString(),
       operation: 'user_register',
-      uid: registerForm.username,
+      uid: localStorage.getItem('uid') || '',
       params: {
-        id: registerForm.username,
+        username: registerForm.username,
         password: registerForm.password,
-        password2: registerForm.confirmPassword,
-        type: registerForm.role === '数据管理员' ? 1 : (registerForm.role === '深度学习管理员' ? 2 : 3)
+        charactor: registerForm.role
       }
     }
-    
-    // 记录请求日志
-    await logger.logRequest({
-      url: '/auth/register',
-      method: 'POST',
-      data: requestData
-    })
-    console.log(logger.getStoredLogs(requestData.operation))
-    // 发送注册请求
-    const response = await wsManager.sendMessage(requestData)
-    
-    // 记录响应日志
-    await logger.logResponse({
-      status: response.data.status,
-      data: response.data
-    })
-    console.log(logger.getStoredLogs(response.operation))
-    // 处理响应
-    if (response.data.status === '200') {
-      // 注册成功，切换到登录页面并自动填充用户名
-      showRegisterDialog.value = false
-      showLoginDialog.value = true
-      loginForm.username = registerForm.username
-      loginForm.password = ''
-      errorMessage.value = '注册成功，请登录！'
+    const response = await wsManager.sendMessage(requestData, '注册新用户')
+    if (response.status === ERR_CODE.SUCCESS) {
+      ElMessage.success('注册新用户成功')
     } else {
-      // 注册失败
-      registerErrorMessage.value = '注册失败，请稍后重试！'
+      ElMessage.error('注册新用户失败, 错误码：' + response.status)
     }
   } catch (error) {
     await logger.logError(error)
@@ -392,7 +376,6 @@ const getPersonalSettings = async () => {
     personSettings = response.params 
     personSettingsCache.value = cloneDeep(personSettings.value)
     personalSettingsDialogVisible.value = true
-    personSettingsCache.value.dataArea.frame_interval = 100
   } catch (error) {
     await logger.logError(error)
     console.error('获取个人设置:', error)
@@ -434,20 +417,121 @@ const updatePersonalSettings = async () => {
   }
 }
 
-// 打开系统设置
-const getSystemSettings = async () => {
-  console.log('打开系统设置')
-}
-
-// 打开系统设置
-const handleSettingsTabClick = (key) => {
-  activeSettingTab.value = key;
+// 打开用户管理
+const getUserData = async () => {
+  try {
+    const requestData = {
+      operation: 'user_manager',
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || ''
+    }
+    
+    const response = await wsManager.sendMessage(requestData, '获取用户列表')
+    userData.value = response.params 
+    userDataCache.value = cloneDeep(userData.value)
+    userManagerDialogVisible.value = true
+    console.log("userManagerDialogVisible.value=", userManagerDialogVisible.value)
+    console.log("userDataCache.value=", userDataCache.value)
+  
+    // 在获取任务列表后初始化 
+    userDataCache.value.forEach(user => { 
+      if (!rowButtonStates.value[user.uid]) { 
+        rowButtonStates.value[user.uid] = {} 
+        MouseEvent.initButtonData(rowButtonStates.value[user.uid], 'edit') 
+        MouseEvent.initButtonData(rowButtonStates.value[user.uid], 'delete') 
+      } 
+    }) 
+  } catch (error) {
+    await logger.logError(error)
+    console.error('获取用户列表:', error)
+    errorMessage.value = '获取用户列表，请重试！'
+  }
 }
 
 // 测试变化 
 const handleFrameIntervalChange = () => {
   console.log('personSettingsCache.value=', personSettingsCache.value)
   console.log('personSettings.value=', personSettings.value)
+}
+
+// 编辑用户 
+const handleEditUser = (row) => {
+  editingUsers.value[row.uid] = true 
+}
+
+// 关闭编辑用户 
+const handleCloseUserManagerDialog = () => {
+  editingUsers.value = {}
+}
+
+// 更新用户 
+const handleUpdateUser = async(row) => {
+  const requestData = {
+    operation: 'user_edit',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+    params: { 
+      uid:row.uid, 
+      name:row.name, 
+      charactor:row.charactor, 
+    }
+  }
+  
+  const response = await wsManager.sendMessage(requestData, '用户跳转')
+  if (response.status !== ERR_CODE.SUCCESS) {
+    ElMessage.error('保存用户信息失败')
+    return
+  }
+
+  ElMessage.success('编辑用户成功')
+  editingUsers.value[row.uid] = false 
+}
+
+// 删除用户二次确认 
+const showDeleteConfirm = (row) => {
+  ElMessageBox.confirm(
+    `确定要删除用户【 ${row.name} 】吗?`,
+    '',
+    {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    }
+  ).then(() => {
+    handleDeleteUser(row);
+  }).catch(() => {
+  });
+}
+
+const handleDeleteUser = async (row) => {
+  const requestData = {
+    operation: 'user_delete',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+    params: { 
+      uid:row.uid, 
+    }
+  };
+  
+  console.log("requestData=", requestData)
+  const response = await wsManager.sendMessage(requestData, '删除用户')
+  if (response.status !== ERR_CODE.SUCCESS) {
+    ElMessage.error('删除用户失败')
+    return
+  }
+
+  // 从userData、userDataCache删除对应的用户
+  const cacheIndex = userDataCache.value.findIndex(user => user.uid === row.uid);
+  if (cacheIndex !== -1) {
+    userDataCache.value.splice(cacheIndex, 1);
+  }
+  
+  const dataIndex = userData.value.findIndex(user => user.uid === row.uid);
+  if (dataIndex !== -1) {
+    userData.value.splice(dataIndex, 1);
+  }
+  
+  ElMessage.success('删除用户成功')
 }
 
 // 更新时间
@@ -491,25 +575,15 @@ onMounted(async () => {
             
             <!-- 右侧按钮 -->
             <div class="right-buttons">
-              <!-- 设置按钮 -->
-              <!--<div class="setting-button button"
-                   @mouseenter="handleMouseEnter('settings')"
-                   @mouseleave="handleMouseLeave('settings')"
-                   @mousedown="handleMouseDown('settings')"
-                   @mouseup="handleMouseUp('settings')">
-                <img :src="buttonStates.login === 'hover' ? '/pic/设置-悬浮.png' : buttonStates.login === 'click' ? '/pic/设置-点击.png' : '/pic/设置-正常.png'" alt="设置">
-              </div>-->
-              
               <!-- 登录按钮 -->
               <div v-if="getLoginStatus()" class="user-avatar-logout button" style="display: flex; align-items: center; transform: translateX(-50px);">
                 <span style="margin-left: 20px;">您好：{{ getLoginUserName() }} </span>
-                <!-- <span style="margin-left: 20px; text-decoration: underline; cursor: pointer" @click="handleLogout"> 登出 </span>  -->
                 <el-dropdown>
                   <el-icon style="margin-left: 20px; color: white !important; font-size: 24px"><ElIcons.Setting /></el-icon>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item @click="getPersonalSettings">偏好设置</el-dropdown-item>
-                      <el-dropdown-item v-if="isAdmin()" @click="getSystemSettings">用户管理</el-dropdown-item>
+                      <el-dropdown-item v-if="isAdmin()" @click="getUserData">用户管理</el-dropdown-item>
                       <el-dropdown-item divided @click="handleLogout">退出登录</el-dropdown-item> 
                     </el-dropdown-menu>
                   </template>
@@ -618,7 +692,7 @@ onMounted(async () => {
             <input type="checkbox" id="remember" v-model="loginForm.rememberPassword" style="margin-left: 5px; margin-right: 5px;">
             <label for="remember">记住密码</label>
           </div>
-          <div class="register-button">
+          <div class="submit-register-button">
             <button @click="handleRegister">注册</button>
           </div>
         </div>
@@ -631,70 +705,7 @@ onMounted(async () => {
     </div>
   </div>
 
-  <!-- 注册弹窗 -->
-  <div class="register-dialog" v-if="showRegisterDialog">
-    <div class="dialog-content">
-      <div class="dialog-header">
-        <span>注册</span>
-        <span class="close-button" @click="closeRegisterDialog">×</span>
-      </div>
-      
-      <div class="dialog-body">
-        <!-- 用户ID输入框 -->
-        <div class="input-group">
-          <div class="input-icon">
-            <img src="/pic/register/ID.png" alt="ID">
-          </div>
-          <input type="text" v-model="registerForm.username" placeholder="请输入ID">
-        </div>
-        
-        <!-- 密码输入框 -->
-        <div class="input-group">
-          <div class="input-icon">
-            <img src="/pic/register/密码.png" alt="密码">
-          </div>
-          <input type="password" v-model="registerForm.password" placeholder="请输入密码">
-        </div>
-        
-        <!-- 确认密码输入框 -->
-        <div class="input-group">
-          <div class="input-icon">
-            <img src="/pic/register/密码.png" alt="确认密码">
-          </div>
-          <input type="password" v-model="registerForm.confirmPassword" placeholder="请确认密码">
-        </div>
-        
-        <!-- 角色偏好下拉框 -->
-        <div class="input-group">
-          <select v-model="registerForm.role" class="role-select">
-            <option value="访客">访客</option>
-            <option value="数据标注员">数据标注员</option>
-            <option value="数据管理员">数据管理员</option>
-            <option value="深度学习管理员">深度学习管理员</option>
-          </select>
-        </div>
-        
-        <!-- 错误提示 -->
-        <div class="error-message" v-if="registerErrorMessage">
-          {{ registerErrorMessage }}
-        </div>
-        
-        <!-- 专业用户勾选 -->
-        <div class="professional-user">
-          <input type="checkbox" id="professional" v-model="registerForm.isProfessional">
-          <label for="professional">我是专业用户</label>
-        </div>
-        
-        <!-- 按钮组 -->
-        <div class="button-group">
-          <button class="cancel-button" @click="closeRegisterDialog">取消</button>
-          <button class="register-submit-button" @click="submitRegister">注册</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <el-dialog v-model="personalSettingsDialogVisible" title="设置" width="70%" class="settings-dialog">
+  <el-dialog v-model="personalSettingsDialogVisible" title="设置" width="70%" >
     <div class="settings-container">
       <div class="settings-sidebar">
         <div 
@@ -702,7 +713,7 @@ onMounted(async () => {
           :key="tab.key"
           class="settings-tab"
           :class="{ 'active': activeSettingTab === tab.key }"
-          @click="handleSettingsTabClick(tab.key)"
+          @click="activeSettingTab = tab.key"
         >
           {{ tab.label }}
         </div>
@@ -787,6 +798,120 @@ onMounted(async () => {
       <el-button @click="personalSettingsDialogVisible = false">取消</el-button>
       <el-button type="primary" @click="updatePersonalSettings()">保存</el-button>
     </template>
+  </el-dialog>
+
+  <el-dialog v-model="userManagerDialogVisible" title="用户管理" custom-class="user-manager-dialog" @closed="handleCloseUserManagerDialog">
+    <div>
+      <div class="register-button">
+        <button @click="handleRegister">注册</button>
+      </div>
+      <el-table :data="userDataCache" style="width: 100%" height="calc(100vh - 180px)" border>
+        <el-table-column label="序号" width="60" align="center">
+          <template #default="{ $index }"> {{ $index + 1 }}</template>
+        </el-table-column>
+        <el-table-column prop="uid" label="uid" width="100" align="center" header-align="center" />
+        <el-table-column prop="name" label="名称" min-width="40" align="left" header-align="center">
+          <template #default="scope">
+            <el-input v-if="editingUsers[scope.row.uid]" v-model="scope.row.name" size="small" />
+            <span v-else>{{ scope.row.name }}</span>
+          </template>       
+        </el-table-column>
+        <el-table-column prop="charactor" label="角色" min-width="40" align="center" header-align="center">
+          <template #default="scope">
+            <el-select v-if="editingUsers[scope.row.uid]" v-model="scope.row.charactor" size="small">
+              <el-option v-for="item in ROLE_OPTIONS" :key="item.value" :label="item.label" :value="item.value"/>
+            </el-select>
+            <span v-else>{{ ROLE_OPTIONS[scope.row.charactor-1].label }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createtime" label="注册时间" min-width="40" align="center" header-align="center" />
+        <el-table-column class="operation_column" label="操作" width="200" align="left" header-align="center">
+          <template #default="scope">
+            <div style="display: flex; gap: 40px; margin-top: 8px; margin-left: 15px;">
+              <template v-if="!editingUsers[scope.row.uid]">
+                <div class="operation-normal-button"
+                  @click="handleEditUser(scope.row)"
+                  @mouseenter="MouseEvent.onEnterRowButton(rowButtonStates, 'edit', scope.row.uid)"
+                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStates, 'edit', scope.row.uid)">
+                  <el-icon :style="{ fontSize: '24px', color: rowButtonStates[scope.row.uid]['edit'].color }"><ElIcons.Edit /></el-icon>
+                </div>
+                <div class="operation-delete-button"
+                  @click="showDeleteConfirm(scope.row)"
+                  @mouseenter="MouseEvent.onEnterRowButton(rowButtonStates, 'delete', scope.row.uid)"
+                  @mouseleave="MouseEvent.onLeaveRowButton(rowButtonStates, 'delete', scope.row.uid)">
+                  <el-icon :style="{ fontSize: '24px', color: rowButtonStates[scope.row.uid]['delete'].color }"><ElIcons.Delete /></el-icon>
+                </div>
+              </template>
+              <template v-else>
+                <div class="user-manager-buttons">
+                  <el-button type="primary" plain class="user-manager-button" @click="handleUpdateUser(scope.row)">保存</el-button>
+                  <el-button type="info" plain class="user-manager-button" @click="editingUsers[scope.row.uid] = false">取消</el-button>
+                </div>
+              </template>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+    
+    <!-- 注册弹窗 -->
+    <div class="register-dialog" v-if="showRegisterDialog">
+      <div class="dialog-content">
+        <div class="dialog-header">
+          <span>注册</span>
+          <span class="close-button" @click="closeRegisterDialog">×</span>
+        </div>
+        
+        <div class="dialog-body">
+          <!-- 用户ID输入框 -->
+          <div class="input-group">
+            <div class="input-icon">
+              <img src="/pic/register/ID.png" alt="ID">
+            </div>
+            <input type="text" v-model="registerForm.username" placeholder="请输入ID">
+          </div>
+          
+          <!-- 密码输入框 -->
+          <div class="input-group">
+            <div class="input-icon">
+              <img src="/pic/register/密码.png" alt="密码">
+            </div>
+            <input type="password" v-model="registerForm.password" placeholder="请输入密码">
+          </div>
+          
+          <!-- 确认密码输入框 -->
+          <div class="input-group">
+            <div class="input-icon">
+              <img src="/pic/register/密码.png" alt="确认密码">
+            </div>
+            <input type="password" v-model="registerForm.confirmPassword" placeholder="请确认密码">
+          </div>
+          
+          <!-- 角色偏好下拉框 -->
+          <div class="input-group">
+            <el-select v-model="registerForm.role" placeholder="请选择角色">
+              <el-option
+                v-for="item in ROLE_OPTIONS"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </div>
+          
+          <!-- 错误提示 -->
+          <div class="error-message" v-if="registerErrorMessage">
+            {{ registerErrorMessage }}
+          </div>
+          
+          <!-- 按钮组 -->
+          <div class="button-group">
+            <button class="cancel-button" @click="closeRegisterDialog">取消</button>
+            <button class="register-submit-button" @click="submitRegister">注册</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </el-dialog>
 
 </template>
@@ -1019,13 +1144,14 @@ input[type="password"] {
   margin-bottom: 15px;
 }
 
-.register-button button {
+.submit-register-button button {
   background-color: transparent;
   border: 1px solid #4a6baf;
   color: #4a6baf;
   padding: 5px 15px;
   border-radius: 4px;
   cursor: pointer;
+  margin-right: auto; /* 添加此属性使按钮靠左对齐 */
 }
 
 .login-button-container button {
@@ -1171,6 +1297,48 @@ input[type="password"] {
   width: 120px;
   height: 28px !important;
   line-height: 28px;
+}
+
+.user-manager-dialog {
+  width: 50%;
+  min-width: 700px;
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.register-button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.register-button button {
+  padding: 6px 12px;
+  font-size: 14px;
+  border-radius: 4px;
+  background-color: #409eff;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.register-button button:hover {
+  background-color: #66b1ff;
+}
+
+.register-button .el-button {
+  cursor: pointer;
+}
+
+.user-manager-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.user-manager-button {
+  margin: 0;
 }
 
 </style>

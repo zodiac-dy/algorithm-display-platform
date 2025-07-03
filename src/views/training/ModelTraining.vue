@@ -201,6 +201,7 @@ const handleWeightTypeChange = async (selectedValues) => {
     }
     
     isWeightTypeNone.value = false 
+    weightType.value = selectedValues[0] 
     if (selectedValues[0] === 'preset') {
       requestData.params.type = selectedValues[0]
       const response = await wsManager.sendMessage(requestData, '预设权重')
@@ -222,6 +223,7 @@ const handleWeightTypeChange = async (selectedValues) => {
         ElMessage.error('设置权重类别失败')
         return
       }
+      weightType.value = selectedValues[1] 
       updateWeightList(response)
     
     } else if (selectedValues[0] === 'none'){
@@ -232,7 +234,7 @@ const handleWeightTypeChange = async (selectedValues) => {
         ElMessage.error('设置权重类别失败')
         return
       }
-      networkScaleOptions.value = response.params.scaleList.map(item => ({
+      networkScaleOptions.value = response.params.networkScaleList.map(item => ({
         label: item,
         value: item
       }))
@@ -244,7 +246,6 @@ const handleWeightTypeChange = async (selectedValues) => {
     }
   } catch (error) {
     console.error('处理权重类型选择时出错:', error);
-    // 可以添加错误提示或恢复逻辑
   }
 };
 
@@ -419,12 +420,10 @@ const getAlgorithmList = async () => {
       authToken: localStorage.getItem('authToken') || ''
     }
     
-    console.log(requestData)
-    const response = await wsManager.sendMessage(requestData)
+    const response = await wsManager.sendMessage(requestData, "获取算法列表")
     // wsManager.ws.send(JSON.stringify({
     //   operation: 'get_algorithmlist'
     // }))
-    console.log(response)
     // const messageHandler = (event) => {
     //   const response = JSON.parse(event.data)
     //   if (response.operation === 'get_algorithmlist' && !response.isNull) {
@@ -679,9 +678,7 @@ const handleNextStep = async () => {
         uid: localStorage.getItem('uid') || '',
         authToken: localStorage.getItem('authToken') || ''
       }
-      console.log("requestData", requestData)
-      const response = await wsManager.sendMessage(requestData)
-      console.log("response", response)
+      const response = await wsManager.sendMessage(requestData, '获取数据集列表')
       if (response.status === 1) {
         datasetList.value = response.params.datasetList
         currentStep.value = 2
@@ -709,7 +706,6 @@ const handleStartTrain = async () => {
   const paramId = paramSchemeList.value.find(item => item.id === selectedParamScheme.value)?.id
   const weightId = weightList.value.find(item => item.id === selectedWeight.value)?.id
 
-  
   // console.log('selectedAlgorithm.value:', selectedAlgorithm.value)
   // console.log('selectedParamScheme.value:', selectedParamScheme.value)
   // console.log('selectedWeight.value:', selectedWeight.value)
@@ -740,17 +736,14 @@ const handleStartTrain = async () => {
       authToken: localStorage.getItem('authToken') || ''
     }
 
-    console.log('requestData:', requestData)
-    
-    const response = await wsManager.sendMessage(requestData)
-    
-    console.log('response:', response)
-    // alert(response.status)
-    if (response.status === 1) {
-      router.push('/training')
-    } else {
+    // console.log('requestData:', requestData)
+    const response = await wsManager.sendMessage(requestData, '开始训练')
+    if (response.status !== ERR_CODE.SUCCESS) {
       ElMessage.error('后端无法访问：' + response.state)
+      return
     }
+    router.push('/training')
+  
   } catch (error) {
     console.error('开始训练失败:', error)
     ElMessage.error('开始训练失败')
@@ -776,6 +769,53 @@ const handleStartTrain = async () => {
 //   return result
 // })
 
+const getTrainState = async () => {
+    const requestData = {
+      operation: 'get_train_state',
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || '',
+    }
+    
+    const response = await wsManager.sendMessage(requestData, '获取训练状态')
+    if (response.status !== ERR_CODE.SUCCESS) {
+      ElMessage.error('获取训练状态失败') 
+      return
+    }
+   
+    console.log('response.params.status=', response.params.status)
+    // 如果是训练管理按钮，检查训练状态
+    if (response.params.state === 0) {
+      // 获取算法列表
+      getAlgorithmList()
+    } 
+    else if (response.params.state === 1 || response.params.state === 2)  {
+      ElMessageBox.confirm(
+        `训练正在进行中，点击确定跳转到训练页面`,
+        '',
+        {
+          confirmButtonText: '确定',
+          type: 'warning',
+        }
+      ).then(() => {
+        router.push('/model-training/training')
+      })
+    } else if (response.params.state === 3) {
+      ElMessageBox.alert(
+        `训练过程出现错误，确定返回创建页面`,
+        '',
+        {
+          confirmButtonText: '确定',
+          type: 'warning',
+        }
+      ).then(() => {
+        router.push('/model-training')
+      })
+    } else {
+      ElMessage.error('系统繁忙')
+      router.push('/')
+    }
+}
+
 // WebSocket连接状态
 const wsConnected = ref(false)
 
@@ -790,10 +830,14 @@ const initWebSocket = async () => {
     console.error('WebSocket连接失败:', error)
   }
 }
+
 onMounted(() => {
   // document.addEventListener('click', handleDocumentClick)
   initWebSocket()
-  
+
+  // 获取训练状态
+  getTrainState()
+
   // 添加WebSocket消息监听
   const messageHandler = (event) => {
     const response = JSON.parse(event.data)
@@ -849,9 +893,6 @@ onMounted(() => {
   Common.updateTime(currentTime)
   setInterval(() => Common.updateTime(currentTime), 1000)  
 
-  // 获取算法列表
-  getAlgorithmList()
-  
 })
 </script>
 
@@ -892,19 +933,8 @@ onMounted(() => {
               <img src="/pic/trainingManagement/模型训练-正常.png" alt="模型训练">
               <span>训练任务创建</span>
             </div>
-            
-            <!-- 任务导入按钮
-            <div class="task-import-button"
-                @mouseenter="handleMouseEnter('taskImport')"
-                @mouseleave="handleMouseLeave('taskImport')"
-                @mousedown="handleMouseDown('taskImport')"
-                @mouseup="handleMouseUp('taskImport')">
-              <img :src="
-                buttonStates.taskImport === 'normal' ? '/pic/trainingManagement/任务导入-正常.png' : 
-                buttonStates.taskImport === 'hover' ? '/pic/trainingManagement/任务导入-悬浮.png' : 
-                '/pic/trainingManagement/任务导入-点击.png'" alt="任务导入">
-            </div> -->
           </div>
+
           <!-- 虚线分隔线 -->
           <div class="divider-line">
             <img src="/pic/trainingManagement/虚线横向.png" alt="分隔线">
@@ -1088,6 +1118,7 @@ onMounted(() => {
                 </div>  
               </div>
             </div>
+
             <!-- 下一步按钮 -->
             <div class="next-step-button" v-if="currentStep === 1"
                 @mouseenter="handleMouseEnter('nextStep')"
@@ -1097,9 +1128,8 @@ onMounted(() => {
                 @click="handleNextStep">
               下一步
             </div>
-            <!-- <el-button class=“test-button” type="primary" v-bLoading="(next) => handleSubmit(next)">点击按钮</el-button> -->
-            <!-- <el-button class=“test-button” type="primary" v-bLoading="(next) => handleNextStep(next)">点击按钮</el-button> -->
           </div>
+
           <!-- 数据集选择步骤 -->
           <div class="dataset-selection" v-if="currentStep === 2">
             <!-- 数据集选择内容 -->
@@ -1123,7 +1153,7 @@ onMounted(() => {
                   @click="currentStep = 1"
                   >
                   上一步
-                  </div>
+              </div>
               
               <!-- 开始训练按钮 -->
               <div class="start-train-button"
@@ -1134,15 +1164,9 @@ onMounted(() => {
                   @click="handleStartTrain">
                 开始训练
               </div>
-              <!-- <el-button class=“test-button” type="primary" v-bLoading="(next) => handleSubmit(next)">点击按钮</el-button> -->
             </div>
           </div>
-
-
-          
-        
         </div>  
-        
       </div>
     </div>
   </div>
