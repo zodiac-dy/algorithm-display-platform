@@ -719,8 +719,9 @@ const handleStartTrain = async () => {
     }
     
     const requestData = {
-      requestID: Date.now().toString(),
       operation: 'start_train',
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || '',
       params: {
         algorithmID: algorithmId,
         paramType: paramSchemeList.value.find(item => item.id === paramId)?.isCustom ? 'custom' : 'recommend',
@@ -729,9 +730,7 @@ const handleStartTrain = async () => {
         datasetID: selectedDataset.value,
         weightType: weightType.value,
         networkScale: networkScale.value,
-      },
-      uid: localStorage.getItem('uid') || '',
-      authToken: localStorage.getItem('authToken') || ''
+      }
     }
 
     // console.log('requestData:', requestData)
@@ -768,60 +767,60 @@ const handleStartTrain = async () => {
 // })
 
 const getTrainState = async () => {
-    const requestData = {
-      operation: 'get_train_state',
-      uid: localStorage.getItem('uid') || '',
-      authToken: localStorage.getItem('authToken') || '',
-    }
-    
-    const response = await wsManager.sendMessage(requestData, '获取训练状态')
-    if (response.status !== ERR_CODE.SUCCESS) {
-      ElMessage.error('获取训练状态失败') 
-      return
-    }
-   
-    // 如果是训练管理按钮，检查训练状态
-    if (response.params.state === 0) {
-      getAlgorithmList() // 获取算法列表
-    } 
-    else if (response.params.state === 1 ) {
-      ElMessageBox.alert(
-        `训练正在进行中，点击确定跳转到训练页面`,
-        '',
-        {
-          confirmButtonText: '确定',
-          showClose: false
-        }
-      ).then(() => {
-        router.push('/training')
-      })
-    }
-    else if (response.params.state === 2) {
-      ElMessageBox.alert(
-        `训练已完成，点击确定跳转到训练页面`,
-        '',
-        {
-          confirmButtonText: '确定',
-          showClose: false
-        }
-      ).then(() => {
-        router.push('/training')
-      })
-    } else if (response.params.state === 3) {
-      ElMessageBox.alert(
-        `训练过程出现错误，确定返回创建页面`,
-        '',
-        {
-          confirmButtonText: '确定',
-          showClose: false
-        }
-      ).then(() => {
-        router.push('/model-training')
-      })
-    } else {
-      ElMessage.error('系统繁忙')
-      router.push('/')
-    }
+  const requestData = {
+    operation: 'get_train_state',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+  }
+  
+  const response = await wsManager.sendMessage(requestData, '获取训练状态')
+  if (response.status !== ERR_CODE.SUCCESS) {
+    ElMessage.error('获取训练状态失败') 
+    return
+  }
+  
+  // 如果是训练管理按钮，检查训练状态
+  if (response.params.state === 0) {
+    getAlgorithmList() // 获取算法列表
+  } 
+  else if (response.params.state === 1 ) {
+    ElMessageBox.alert(
+      `训练正在进行中，点击确定跳转到训练页面`,
+      '',
+      {
+        confirmButtonText: '确定',
+        showClose: false
+      }
+    ).then(() => {
+      router.push('/training')
+    })
+  }
+  else if (response.params.state === 2) {
+    ElMessageBox.alert(
+      `训练已完成，点击确定跳转到训练页面`,
+      '',
+      {
+        confirmButtonText: '确定',
+        showClose: false
+      }
+    ).then(() => {
+      router.push('/training')
+    })
+  } else if (response.params.state === 3) {
+    ElMessageBox.alert(
+      `训练过程出现错误，确定返回创建页面`,
+      '',
+      {
+        confirmButtonText: '确定',
+        showClose: false
+      }
+    ).then(() => {
+      router.push('/model-training')
+    })
+  } else {
+    ElMessage.error('系统繁忙')
+    router.push('/')
+  }
 }
 
 // WebSocket连接状态

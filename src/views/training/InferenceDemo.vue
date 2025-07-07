@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Common from '../../utils/common.js'
+import { ERR_CODE } from '../../utils/constants.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 
@@ -59,6 +60,95 @@ const buttonStates = ref({
   taskImport: 'normal',
   upload: '正常'
 })
+
+// 权重设置相关
+const weightType = ref('')
+const networkScaleOptions = ref([])
+// 权重选项
+const weightOptions = [
+  { value: 'preset', label: '预设权重' },
+  { value: 'user', label: '用户创建权重',
+    children: [
+      { value: 'completed', label: '已完成' },
+      { value: 'incompleted', label: '未完成' }
+    ]
+  },
+];
+
+// 构建权重请求数据 
+const genWeightListRequest = () => {
+  const algorithmId = algorithmList.value.find(item => item.name === selectedAlgorithm.value)?.id
+  if (!algorithmId) {
+    ElMessage.error('未找到对应的算法ID')
+    return
+  }
+
+  return {
+    operation: 'get_algo_weightlist',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+    params: {
+      algorithmID: algorithmId,
+      type: '',
+      timeSort: timeSort.value === '时间正序' ? 'oldest' : 'latest',
+      accountID: weightCreator.value ? userList.value.find(u => u.name === weightCreator.value)?.uid || '' : ''
+    }
+  }
+};
+
+// 更新权重列表
+const updateWeightList = (response) => {
+  weightList.value = response.params.weightList.map(item => ({
+    id: item.id,
+    name: item.name,
+    date: item.date,
+    score: item.score,
+    creator: item.creator || item.name.split('_')[0],
+    isPrivate: item.isPrivate || false
+  }))
+}
+
+// 添加处理函数
+const handleWeightTypeChange = async (selectedValues) => {
+  try {
+    const requestData = genWeightListRequest()
+    if (!requestData) {
+      return
+    }
+
+    weightType.value = selectedValues[0] 
+    if (selectedValues[0] === 'preset') {
+      requestData.params.type = selectedValues[0]
+      const response = await wsManager.sendMessage(requestData, '预设权重')
+      if (response.status !== ERR_CODE.SUCCESS || response.isNull) {
+        ElMessage.error('设置权重类别失败')
+        return
+      }
+      updateWeightList(response)
+    
+    } else if (selectedValues[0] === 'user') {
+      requestData.params.type = selectedValues[1]
+      if (selectedValues[1] !== 'completed' && selectedValues[1] !== 'incompleted') {
+        ElMessage.error('未找到对应的算法ID');
+        return;
+      }
+
+      const response = await wsManager.sendMessage(requestData, '预设权重')
+      if (response.status !== ERR_CODE.SUCCESS || response.isNull) {
+        ElMessage.error('设置权重类别失败')
+        return
+      }
+      weightType.value = selectedValues[1] 
+      updateWeightList(response)
+
+    } else {
+      ElMessage.error('非法选项');
+      return;
+    }
+  } catch (error) {
+    console.error('处理权重类型选择时出错:', error);
+  }
+};
 
 // 鼠标事件处理
 const handleMouseEnter = (button) => {
@@ -346,7 +436,6 @@ const handleTimeSortChange = async () => {
 // 获取算法列表
 const getAlgorithmList = async () => {
   try {
-    
     if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
       await wsManager.connect()
     }
@@ -358,27 +447,12 @@ const getAlgorithmList = async () => {
       authToken: localStorage.getItem('authToken') || ''
     }
     
-    console.log("requestData", requestData)
-    const response = await wsManager.sendMessage(requestData)
-    // wsManager.ws.send(JSON.stringify({
-    //   operation: 'get_algorithmlist'
-    // }))
-    console.log("response", response)
-    // const messageHandler = (event) => {
-    //   const response = JSON.parse(event.data)
-    //   if (response.operation === 'get_algorithmlist' && !response.isNull) {
-    //     algorithmList.value = response.algorithmList
-    //     wsManager.ws.removeEventListener('message', messageHandler)
-    //   }
-    // }
-    // alert(response.status)
-    if (response.status === 1)
-    {
-      // alert(response.status)
+    const response = await wsManager.sendMessage(requestData, '获取算法列表')
+    if (response.status === ERR_CODE.SUCCESS) {
       algorithmList.value = response.params.algorithmList
     }
+
     ElMessage.success('接收算法列表成功')
-    // wsManager.ws.addEventListener('message', messageHandler)
   } catch (error) {
     ElMessage.error('获取算法列表失败')
     console.error('获取算法列表失败:', error)
@@ -405,17 +479,6 @@ const handleAlgorithmChange = async () => {
           await wsManager.connect()
         }
         
-        // // 获取参数方案列表
-        // const paramRequestData = {
-        //   requestID: Date.now().toString(),
-        //   operation: 'get_paramlist',
-        //   params: {
-        //     algorithmID: algorithmId
-        //   },
-        //   uid: localStorage.getItem('uid') || '',
-        //   authToken: localStorage.getItem('authToken') || ''
-        // }
-        
         // 获取用户列表
         const userRequestData = {
           requestID: Date.now().toString(),
@@ -440,27 +503,9 @@ const handleAlgorithmChange = async () => {
           authToken: localStorage.getItem('authToken') || ''
         }
         
-        // 发送请求
-        // const [paramResponse, userResponse, weightResponse] = await Promise.all([
-        //   wsManager.sendMessage(paramRequestData),
-        //   wsManager.sendMessage(userRequestData),
-        //   wsManager.sendMessage(weightRequestData)
-        // ])
-        // console.log(paramRequestData)
-        console.log(userRequestData)
-        console.log(weightRequestData)
-        // const paramResponse = await wsManager.sendMessage(paramRequestData)
-        const userResponse = await wsManager.sendMessage(userRequestData)
-        const weightResponse = await wsManager.sendMessage(weightRequestData)
+        const userResponse = await wsManager.sendMessage(userRequestData, '获取用户列表')
+        const weightResponse = await wsManager.sendMessage(weightRequestData, '预设权重')
         
-        // alert(1)
-        // if (paramResponse.status === 1) {
-        //   paramSchemeList.value = [
-        //     ...paramResponse.params.paramrecommendList.map(item => ({...item, isCustom: false})),
-        //     ...paramResponse.params.paramcustomList.map(item => ({...item, isCustom: true}))
-        //   ]
-        // }
-        // alert(1)
         if (userResponse.status === 1 && !userResponse.isNull) {
           weightCreator.value = ''
           // 使用响应式数据更新用户列表
@@ -669,9 +714,8 @@ const getDatasetList = async () => {
       uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || ''
     }
-    console.log(requestData)
-    const response = await wsManager.sendMessage(requestData)
-    console.log(response)
+
+    const response = await wsManager.sendMessage(requestData, "获取数据集列表")
     if (response.status === 1) {
       datasets.value = response.params.folderList.map((folder, index) => ({
         datasetId: index + 1,
@@ -726,9 +770,8 @@ const loadMediaFiles = async (datasetId) => {
       },
       authToken: localStorage.getItem('authToken') || ''
     }
-    console.log("requestData", requestData)
-    const response = await wsManager.sendMessage(requestData);
-    console.log("response", response)
+
+    const response = await wsManager.sendMessage(requestData, '获取缩略图');
     const gateway = response.params?.gateway; // 获取响应中的gateway字段
     if (response.status === 1) {
       const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
@@ -836,18 +879,18 @@ const startInference = async () => {
     realMediaType = mediaType.value
   }
   const requestData = {
-    requestID: Date.now().toString(),
     operation: 'start_inference',
     uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
     params: {
       algorithmID: algorithmID.value,
       weightID: weightID.value,
       type: realMediaType,
       from: selectedSource.value,
       packName: '',
-      sourceData: localFileList.value
-    },
-    authToken: localStorage.getItem('authToken') || ''
+      sourceData: localFileList.value,
+      weightType: weightType.value,
+    }
   }
 
   console.log("inference requestData", requestData)
@@ -897,14 +940,66 @@ const startInference = async () => {
     console.error('启动推理出错:', error)
     ElMessage.error('启动推理失败')
   }
-  
 }
+
+const getInferenceState = async () => {
+  const requestData = {
+    operation: 'get_inference_state',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+  }
+
+  const response = await wsManager.sendMessage(requestData, '获取推理状态')
+  if (response.status !== ERR_CODE.SUCCESS) {
+    ElMessage.error('获取推理状态失败') 
+    return
+  }
+
+  if (response.params.state === 0) {
+    getAlgorithmList() // 获取算法列表
+  } 
+  else if (response.params.state === 1 || response.params.state === 2) {
+    let tipContent = (response.params.state === 1 ? '推理正在进行中': '推理已完成') + '，点击确定跳转到训练页面'
+    ElMessageBox.alert(
+      tipContent,
+      '',
+      {
+        confirmButtonText: '确定',
+        showClose: false
+      }
+    ).then(() => {
+      if (response.params.dataType === 'image') {
+        router.push('/start-pictures-inference')
+      } else {
+        router.push('/start-inference')
+      } 
+    })
+  } else if (response.params.state === 3) {
+    ElMessageBox.alert(
+      `推理过程出现错误，确定返回创建页面`,
+      '',
+      {
+        confirmButtonText: '确定',
+        showClose: false
+      }
+    ).then(() => {
+      router.push('/model-training')
+    })
+  } else {
+    ElMessage.error('系统繁忙')
+    router.push('/')
+  }
+}
+
 
 // 页面加载时获取算法列表
 onMounted(() => {
   // 更新时间
   Common.updateTime(currentTime)
   setInterval(() => Common.updateTime(currentTime), 1000)
+
+  // 获取训练状态
+  getInferenceState()
 })
 
 // WebSocket连接状态
@@ -1188,21 +1283,17 @@ onBeforeUnmount(() => {
                 </div>
               </div>
             </div>
-            <!-- 算法设置步骤 -->
-            <div class="algorithm-setup" v-if="currentStep === 2">
-              <!-- 算法选择区域 -->
-              <div class="algorithm-selection-area">
-                <!-- 智能体模板 -->
-                <div class="algorithm-name" style="display: flex; align-items: center; gap: 8px;">
+            
+            <div class="algorithm-setup" v-if="currentStep === 2"> <!-- 算法设置步骤 -->
+              <div class="algorithm-selection-area"> <!-- 算法选择区域 -->
+                <div class="algorithm-name"> <!-- 智能体模板 -->
                   <span>智能体模板：</span>
                   <select v-model="selectedAlgorithm" @change="handleAlgorithmChange">
                     <option value="" disabled>选择算法</option>
                     <option v-for="algo in algorithmList" :key="algo.id" :value="algo.name">{{ algo.name }}</option>
                   </select>
                 </div>
-
-                <!-- 智能体说明 -->
-                <div class="algorithm-scene">
+                <div class="algorithm-scene"> <!-- 智能体说明 -->
                   <span>智能体说明：</span>
                   <input type="text" v-model="algorithmScene" placeholder="请输入智能体说明" readonly>
                 </div>
@@ -1212,8 +1303,19 @@ onBeforeUnmount(() => {
               <div class="weight-selection">
                 <!-- 智能体筛选区域 -->
                 <div class="weight-filter-area">
+                  <!-- 权重设置 -->
+                  <div class="weight-type filter-row">
+                    <span>权重类型：</span>
+                    <el-cascader 
+                      v-model="weightType"
+                      :options="weightOptions"
+                      @change="handleWeightTypeChange"
+                      clearable
+                    ></el-cascader>
+                  </div>
+                  
                   <!-- 智能体创建用户 -->
-                  <div class="weight-creator">
+                  <div class="weight-creator filter-row">
                     <span>智能体创建用户：</span>
                     <select v-model="weightCreator" @change="handleWeightCreatorChange">
                       <option value="">全部用户</option>
@@ -1222,7 +1324,7 @@ onBeforeUnmount(() => {
                   </div>
                   
                   <!-- 时间排序 -->
-                  <div class="time-sort">
+                  <div class="time-sort filter-row">
                     <span>时间排序方式：</span>
                     <select v-model="timeSort" @change="handleTimeSortChange">
                       <option value="latest">时间正序</option>
@@ -1250,8 +1352,6 @@ onBeforeUnmount(() => {
                 </div>  
               </div>
             </div>
-              
-
           </div>
             
           <!-- 按钮区域 -->
@@ -1763,12 +1863,6 @@ onBeforeUnmount(() => {
   margin-bottom: 20px;
 }
 
-.weight-filter-area {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 15px;
-}
-
 .weight-creator,
 .time-sort {
   display: flex;
@@ -1997,7 +2091,7 @@ onBeforeUnmount(() => {
 .algorithm-selection-area {
   display: flex;
   align-items: center;
-  gap: 20%;
+  gap: 20px;
   margin-bottom: 20px;
 }
 
@@ -2067,8 +2161,8 @@ onBeforeUnmount(() => {
 
 .weight-filter-area {
   display: flex;
+  gap: 20px;
   margin-bottom: 15px;
-  margin-right: 10%;
 }
 
 .weight-creator,
@@ -2087,6 +2181,49 @@ onBeforeUnmount(() => {
 .weight-info {
   font-size: 14px;
   color: #666;
+}
+
+.weight-type {
+  display: flex;
+  align-items: center;
+}
+
+.weight-radio {
+  display: flex;
+  align-items: center;
+  margin-left: 0;
+}
+
+.weight-radio > span {
+  white-space: nowrap;
+  margin-right: 10px;
+}
+
+.weight-filter-area {
+  margin-bottom: 15px;
+  margin-right: 10%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.weight-filter-area span {
+  min-width: 100px;
+  display: inline-block;
+}
+
+.weight-filter-area .el-select {
+  width: 200px;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+}
+
+.filter-row > span {
+  min-width: 120px;
+  text-align: left;
 }
 
 </style>
