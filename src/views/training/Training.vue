@@ -3,8 +3,9 @@ import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import { wsManager } from '../../utils/websocket'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox} from 'element-plus'
 import debounce from 'lodash.debounce'
+import { ERR_CODE } from '../../utils/constants.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 
@@ -60,6 +61,7 @@ const MAX_HISTORY_LENGTH = 100000000 // 最大历史数据长度
 const lossData = ref([]) // 损失数据
 const historyData = ref([]) // 历史数据队列
 let heartbeatInterval = null // 心跳定时器
+const epoch = ref(0)
 
 // 模拟损失函数数据
 const totalLossData = ref([])
@@ -158,12 +160,51 @@ const updateData = () => {
   }
 }
 
-// 确认完成
-const handleConfirm = () => {
-  // if (trainingStatus.value === 'training') {
-  //   ElMessage.warning('训练中，请等待训练完成后再操作')
-  //   return
-  // }
+// 停止训练 
+const handleStopTrain = async () => {
+  if (epoch.value < 3) {
+    ElMessage.error('训练轮次过少，请稍后尝试')
+    return
+  }
+
+  const requestData = {
+    operation: 'stop_train',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+    params: {},
+  }
+  
+  const response = await wsManager.sendMessage(requestData, "终止训练")
+  if (response.status !== ERR_CODE.SUCCESS) {
+    ElMessage.error("终止训练失败：", response.params.status)
+    return    
+  }
+  ElMessageBox.alert(
+    `已终止训练，点击确定跳转到训练设置页面`,
+    '',
+    {
+      confirmButtonText: '确定',
+      showClose: false
+    }
+  ).then(() => {
+    router.push('/model-training')
+  })
+}
+
+const handleConfirm = async () => {
+  const requestData = {
+    operation: 'confirm_training',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+    params: {},
+  }
+  
+  const response = await wsManager.sendMessage(requestData, "确认训练结果")
+  if (response.status !== ERR_CODE.SUCCESS) {
+    ElMessage.error("确认训练结果：", response.params.status)
+    return    
+  }
+
   trainingStatus = 'notask'
   if (confirm('确认完成以后，进入任务列表可查看详细信息')) {
     router.push('/model-training')
@@ -173,10 +214,12 @@ const handleConfirm = () => {
   sessionStorage.removeItem('trainingHistory') // 清除sessionStorage中的历史数据
   sessionStorage.setItem('trainingStatus', trainingStatus) // 保存当前训练状态到sessionStorage
 }
+
 // 返回主页
 const goToHome = () => {
   router.push('/')
 }
+
 // 处理训练心跳响应
 const handleTrainHeartbeat = (response) => {
   if (response.operation === 'trainheartbeat') {
@@ -223,14 +266,13 @@ const handleTrainHeartbeat = (response) => {
       // 如果没有新的损失数据，不更新图表
       loading.value = true
     }
-    
-    
 
+    epoch.value = response.params.epoch
+    
     // 保存到sessionStorage
     sessionStorage.setItem('trainingHistory', JSON.stringify(historyData.value))
     // 保存当前训练状态到sessionStorage
     sessionStorage.setItem('trainingStatus', trainingStatus)
-    
   }
 }
 
@@ -373,9 +415,13 @@ onBeforeUnmount(() => {
             </div> -->
         </div>
 
-        <!-- 确认完成按钮 -->
-        <div class="confirm-button" @click="handleConfirm">
-            确认完成
+        <div class="button-group" style="display: flex; gap: 10px; justify-content: center;">
+          <div class="confirm-button" @click="handleStopTrain" :style="{ opacity: epoch > 2 ? 1 : 0.5, cursor: epoch > 2 ? 'pointer' : 'not-allowed' }" :disabled="epoch <= 2">
+              停止训练 
+          </div>
+          <div class="confirm-button" @click="handleConfirm">
+              确认完成
+          </div>
         </div>
       </div>
     </div>

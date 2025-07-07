@@ -2,7 +2,7 @@
 import { ref, reactive, onMounted , onBeforeUnmount} from 'vue'
 import { useRouter } from 'vue-router'
 import { wsManager } from '../../utils/websocket'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox} from 'element-plus'
 import * as Common from '../../utils/common.js'
 import { ERR_CODE } from '../../utils/constants.js'
 
@@ -339,10 +339,8 @@ const handleWeightVisibilityChange = async (weight) => {
       uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || ''
     }
-    console.log("requestData", requestData)
-    const response = await wsManager.sendMessage(requestData);
+    const response = await wsManager.sendMessage(requestData, '切换智能体可见性');
     
-    console.log("response", response)
     console.log("weight.isPrivate before change", weight.isPrivate)
     if (response.status === 1) {
       ElMessage.success('智能体可见性切换成功');
@@ -712,9 +710,9 @@ const handleStartTrain = async () => {
   // console.log('algorithmList.value:', algorithmList.value)
   // console.log('paramSchemeList.value:', paramSchemeList.value)
   // console.log('weightList.value:', weightList.value)
-  console.log('algorithmId:', algorithmId)
-  console.log('paramId:', paramId)
-  console.log('weightId:', weightId)
+  // console.log('algorithmId:', algorithmId)
+  // console.log('paramId:', paramId)
+  // console.log('weightId:', weightId)
   try {
     if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
       await wsManager.connect()
@@ -782,22 +780,32 @@ const getTrainState = async () => {
       return
     }
    
-    console.log('response.params.status=', response.params.status)
     // 如果是训练管理按钮，检查训练状态
     if (response.params.state === 0) {
-      // 获取算法列表
-      getAlgorithmList()
+      getAlgorithmList() // 获取算法列表
     } 
-    else if (response.params.state === 1 || response.params.state === 2)  {
-      ElMessageBox.confirm(
+    else if (response.params.state === 1 ) {
+      ElMessageBox.alert(
         `训练正在进行中，点击确定跳转到训练页面`,
         '',
         {
           confirmButtonText: '确定',
-          type: 'warning',
+          showClose: false
         }
       ).then(() => {
-        router.push('/model-training/training')
+        router.push('/training')
+      })
+    }
+    else if (response.params.state === 2) {
+      ElMessageBox.alert(
+        `训练已完成，点击确定跳转到训练页面`,
+        '',
+        {
+          confirmButtonText: '确定',
+          showClose: false
+        }
+      ).then(() => {
+        router.push('/training')
       })
     } else if (response.params.state === 3) {
       ElMessageBox.alert(
@@ -805,7 +813,7 @@ const getTrainState = async () => {
         '',
         {
           confirmButtonText: '确定',
-          type: 'warning',
+          showClose: false
         }
       ).then(() => {
         router.push('/model-training')
@@ -969,21 +977,16 @@ onMounted(() => {
             </div>
           </div>
           <div class="algorithm-and-button" v-if="currentStep === 1">
-            <!-- 算法设置步骤 -->
-            <div class="algorithm-setup" v-if="currentStep === 1">
-              <!-- 算法选择区域 -->
-              <div class="algorithm-selection-area">
-                <!-- 智能体模板 -->
-                <div class="algorithm-name">
+            <div class="algorithm-setup" v-if="currentStep === 1"> <!-- 算法设置步骤 -->
+              <div class="algorithm-selection-area"> <!-- 算法选择区域 -->
+                <div class="algorithm-name"> <!-- 智能体模板 -->
                   <span>智能体模板：</span>
                   <select v-model="selectedAlgorithm" @change="handleAlgorithmChange">
                     <option value="" disabled>选择算法</option>
                     <option v-for="algo in algorithmList" :key="algo.id" :value="algo.name">{{ algo.name }}</option>
                   </select>
                 </div>
-
-                <!-- 智能体说明 -->
-                <div class="algorithm-scene">
+                <div class="algorithm-scene"> <!-- 智能体说明 -->
                   <span>智能体说明：</span>
                   <input type="text" v-model="algorithmScene" placeholder="请输入智能体说明" readonly>
                 </div>
@@ -1378,7 +1381,7 @@ onMounted(() => {
 .algorithm-selection-area {
   display: flex;
   align-items: center;
-  gap: 20%;
+  gap: 20px;
   margin-bottom: 20px;
 }
 
