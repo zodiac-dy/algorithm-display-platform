@@ -697,7 +697,7 @@ const emptyFunc = async () => {
         </el-dialog>
         
         <el-dialog v-model="isLabelTipDialogDisabled" :width="'50%'" class="tip-dialog">
-          <p>标注任务进行中，当前页面无法操作</p>
+          <p>标注任务进行中，关闭标注软件恢复操作</p>
         </el-dialog>
 
         <!-- 标注任务弹窗 -->

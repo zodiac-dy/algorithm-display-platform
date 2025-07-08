@@ -1,9 +1,13 @@
 <script setup>
-import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Common from '../../utils/common.js'
+import { ERR_CODE } from '../../utils/constants.js'
+
+let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
+let ip = sessionStorage.getItem('ip')
 
 // 路由
 const router = useRouter()
@@ -12,96 +16,65 @@ const router = useRouter()
 const goToHome = () => {
   router.push('/')
 }
+
+let noTaskNum = 0;
+
 // 进度条数据
 const progress = ref(0)
 const loading = ref(false)
 
-let currentInferenceStatus = sessionStorage.getItem('currentInferenceStatus') //notask无任务 inferencing推理中 finished已完成
-let ip = sessionStorage.getItem('ip')
-
-let noTaskNum = 0;
-// 全选状态
-const selectAll = ref(false)
-
-
-let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 // 视频路径数据
 const thumbnails = ref([])
+const detectResult = ref([]) 
+const selectAllTypes = ref(false)
+const selectedItems = ref([])
+const isIndeterminate = computed(() => {
+  return selectedItems.value.length > 0 && selectedItems.value.length < detectResult.length;
+});
 
-// 监听推理心跳更新进度
-const handleInferenceHeartbeat = (data) => {
-  console.log('收到推理心跳', data)
-  sessionStorage.setItem('videoOrPhotos', 'video')
-  if (data.params.percent === -1) {
-    loading.value = true
+const handleSelectAllChange = (val) => {
+  selectedItems.value = val ? [...detectResult.value] : [];
+};
+
+const handleSelectedItemsChange = () => {
+  selectAllTypes.value = selectedItems.value.length === detectResult.value.length
+};
+
+const handleFilterInferenceResult = async () => {
+  const requestData = {
+    operation: 'filter_inference_result',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+    params: {
+      label_list: selectedItems.value 
+    } 
+  }
+
+  const response = await wsManager.sendMessage(requestData, '推理结果目标类型筛选')
+  if (response.status !== ERR_CODE.SUCCESS) {
+    ElMessage.error('推理结果目标类型筛选')
     return
   }
-  // console.log('收到推a.ding.value = true
-  //   return
-  // }
-  loading.value = false
-  progress.value = data.params.percent * 100
-  // console.log("percent: ", data.params.percent)
-  // 处理推理完成状态
-  // console.log("noTaskNum: ", noTaskNum)
-  if (data.params.status === 'notask' && noTaskNum < 3) {
-    currentInferenceStatus = 'finished'
-    noTaskNum++;
-    progress.value = 100
-    const result = data.params.result
-    const baseUrl = `http://${ip}:${result.thumbnail.port}${result.thumbnail.gateway_video}`
-    
-    // 更新视频数据
-    thumbnails.value = result.thumbnail.filelist.map(file => ({
-      id: file.name,
-      name: file.name,
-      src: `${baseUrl}/${file.thumb}`,
-      original: `${baseUrl}?file=${file.original_rel}`,
-      selected: false
-    }))
-    console.log("thumbnails.value: ", thumbnails.value)
-    sessionStorage.setItem('thumbnails', JSON.stringify(thumbnails.value))
-    
-    // 设置视频播放路径
-    if(thumbnails.value.length === 1) {
-      console.log("thumbnails.value[0].original: ", thumbnails.value[0].original)
-      var videoPlayer = document.getElementById('videoPlayer');
-      
-      if(videoPlayer){
-        videoPlayer.src = thumbnails.value[0].original;
-      }
-    }
-    
-  } else if (data.params.status === 'inferencing') {
-    noTaskNum = 0
-    currentInferenceStatus = 'inferencing'
-  }
-  sessionStorage.setItem('currentInferenceStatus', currentInferenceStatus)
-}
 
-const reInference = async () => {
-  try {
-    await ElMessageBox.confirm('是否放弃本次推理结果，重新进行推理？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
-    
-    currentInferenceStatus = 'notask'
-    sessionStorage.setItem('currentInferenceStatus', currentInferenceStatus)
-    sessionStorage.removeItem('thumbnails')
-    sessionStorage.removeItem('videoOrPhotos')
-    
-    ElMessage.success('已重置推理状态')
-
-    router.push('/inference-demo')
-  } catch (error) {
-    console.log('用户取消重新推理')
-  }
+  const { params } = response
+  const baseUrl = `http://${ip}:${params.port}${params.gateway}`
+  thumbnails.value = params.filelist.map(file => ({
+    id: file.name,
+    name: file.name,
+    src: `${baseUrl}/${file.thumb}`,
+    original: `${baseUrl}/${file.original_rel}`,
+    selected: false
+  }))
+  sessionStorage.setItem('thumbnails', JSON.stringify(thumbnails.value))
 }
 
 onMounted(async () => {
+  ip = sessionStorage.getItem('ip')
   
+  // 更新时间
+  Common.updateTime(currentTime)
+  setInterval(() => Common.updateTime(currentTime), 1000)
+
   // 确保WebSocket连接已建立
   if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
     await wsManager.connect()
@@ -115,9 +88,23 @@ onMounted(async () => {
     }
   })
   
-  // 更新时间
-  Common.updateTime(currentTime)
-  setInterval(() => Common.updateTime(currentTime), 1000)
+  if (localStorage.getItem('isInferenceStateDone') === 'true') {
+    getInferenceResult()
+    progress.value = 100
+  }
+
+  const savedThumbnails = sessionStorage.getItem('thumbnails')
+  if (savedThumbnails) {
+    thumbnails.value = JSON.parse(savedThumbnails)
+  }
+  
+  // 设置视频播放路径
+  if (thumbnails.value.length === 1) {
+    var videoPlayer = document.getElementById('videoPlayer');
+    if (videoPlayer) {
+      videoPlayer.src = thumbnails.value[0].original;
+    }
+  }
 })
 
 onBeforeUnmount(() => {
@@ -126,11 +113,102 @@ onBeforeUnmount(() => {
     wsManager.ws.removeEventListener('message', handleInferenceHeartbeat)
   }
 })
-const goToModelTraining = () => {
-  router.push('/model-training')
+
+// 监听推理心跳更新进度
+const handleInferenceHeartbeat = (data) => {
+  // console.log('收到推理心跳', data)
+  if (data.params.percent === -1) {
+    loading.value = true
+    return
+  }
+  
+  loading.value = false
+  progress.value = data.params.percent * 100
+  
+  // 处理推理完成状态
+  if (data.params.status === 'unconfirmed' && noTaskNum < 3) {
+    console.log('收到推理心跳', data)
+    noTaskNum++;
+    progress.value = 100
+    const result = data.params.result
+    const baseUrl = `http://${ip}:${result.thumbnail.port}${result.thumbnail.gateway_video}`
+    
+    // 更新视频数据
+    thumbnails.value = result.thumbnail.filelist.map(file => ({
+      id: file.name,
+      name: file.name,
+      src: `${baseUrl}/${file.thumb}`,
+      original: `${baseUrl}?file=${file.original_rel}`,
+      selected: false
+    }))
+    sessionStorage.setItem('thumbnails', JSON.stringify(thumbnails.value))
+    
+    // 设置视频播放路径
+    if (thumbnails.value.length === 1) {
+      var videoPlayer = document.getElementById('videoPlayer');
+      if (videoPlayer){
+        videoPlayer.src = thumbnails.value[0].original;
+      }
+    }
+    
+    detectResult.value = Object.keys(result.detect_result);  
+  } else if (data.params.status === 'inferencing') {
+    noTaskNum = 0
+  }
 }
-const goToInferenceDemo = () => {
-  router.push('/inference-demo')
+
+const getInferenceResult = async () => {
+  const requestData = {
+    operation: 'get_inference_result',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+  }
+  
+  const response = await wsManager.sendMessage(requestData, '获取推理状态')
+  if (response.status !== ERR_CODE.SUCCESS) {
+    ElMessage.error('获取推理状态失败') 
+    return
+  }
+  
+  // 更新缩略图数据
+  const result = response.params.result
+  const baseUrl = `http://${ip}:${result.thumbnail.port}${result.thumbnail.gateway}`
+  thumbnails.value = result.thumbnail.filelist.map(file => ({
+    id: file.name,
+    name: file.name,
+    src: `${baseUrl}/${file.thumb}`,
+    original: `${baseUrl}/${file.original_rel}`,
+    selected: false
+  }))
+  sessionStorage.setItem('thumbnails', JSON.stringify(thumbnails.value))
+
+  detectResult.value = Object.keys(result.detect_result);  
+}
+
+const confirmInferenceResult = async () => {
+  try {
+    await ElMessageBox.confirm('是否确认本次推理结果，重新进行推理？', '', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+    })
+
+    const requestData = {
+      operation: 'confirm_inferencing',
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || '',
+    }
+
+    const response = await wsManager.sendMessage(requestData, '确认推理结果')
+    if (response.status!== ERR_CODE.SUCCESS) {
+      ElMessage.error('确认推理结果失败')
+      return
+    }
+
+    sessionStorage.removeItem('thumbnails')
+    router.push('/inference-demo')
+  } catch (error) {
+    console.log('用户取消重新推理')
+  }
 }
 
 // 获取当前时间
@@ -164,37 +242,6 @@ const handleMouseUp = (button) => {
   buttonStates.value[button] = '悬浮'
 }
 
-onMounted(() => {
-//   initCharts()
-  // 模拟数据更新
-//   setInterval(updateData, 1000)
-  ip = sessionStorage.getItem('ip')
-
-  // 更新时间
-  Common.updateTime(currentTime)
-  setInterval(() => Common.updateTime(currentTime), 1000)
-
-  console.log("sessionStorage.getItem('currentInferenceStatus'): ", sessionStorage.getItem('currentInferenceStatus'))
-  if (currentInferenceStatus === 'finished') {
-    progress.value = 100
-  }
-  const savedThumbnails = sessionStorage.getItem('thumbnails')
-  console.log("savedThumbnails: ", savedThumbnails)
-  if (savedThumbnails) {
-    thumbnails.value = JSON.parse(savedThumbnails)
-  }
-  console.log("thumbnails.value.length: ", thumbnails.value.length)
-  // 设置视频播放路径
-  if(thumbnails.value.length === 1) {
-      console.log("thumbnails.value[0].original: ", thumbnails.value[0].original)
-      var videoPlayer = document.getElementById('videoPlayer');
-      
-      if(videoPlayer){
-        console.log("videoPlayer: ", videoPlayer)
-        videoPlayer.src = thumbnails.value[0].original;
-      }
-  }
-})
 </script>
 
 <template>
@@ -228,40 +275,38 @@ onMounted(() => {
       <!-- 内容区域 -->
       <div class="content-area">
         <!-- 进度条 -->
-        <div class="progress-section">
-          <div class="progress-bar">
-            <div class="progress" :style="{ width: progress + '%' }"></div>
-          </div>
+        <div class="progress-container">
+          <span style="margin-right: 10px;">推理进度：</span> 
+          <el-progress 
+            :percentage="progress" 
+            :show-text="false"
+            :stroke-width="8"
+            style="width: 30%; text-align: left;">
+          </el-progress>
           <div class="progress-text">{{ progress.toFixed(2) }}%</div>
         </div>
         
-        <!-- 缩略图区域 -->
-        <!-- <div class="thumbnail-area" v-if="showPictureArea">
-          <div class="select-all">
-            <input type="checkbox" id="selectAll" v-model="selectAll">
-            <label for="selectAll">全选</label>
-          </div> -->
-          
-          <!-- <div class="thumbnails">
-            <div class="thumbnail-item" v-for="(item, index) in thumbnails" :key="index">
-              <input type="checkbox" :id="'thumb' + index" v-model="item.selected">
-              <label :for="'thumb' + index">
-                <img :src="item.src" :alt="'缩略图' + index">
-              </label>
-            </div>
-          </div> -->
-        <!-- </div> -->
+        <!-- 多选器区域 -->
+        <div class="selection-area">
+          <div class="header-row">
+            <el-checkbox :indeterminate="isIndeterminate" v-model="selectAllTypes" class="select-all-checkbox" @change="handleSelectAllChange">
+              全选
+            </el-checkbox>
+            <el-button type="primary" size="small" @click="handleFilterInferenceResult" class="filter-button">筛选</el-button>
+          </div>
+          <el-checkbox-group v-model="selectedItems" @change="handleSelectedItemsChange" class="checkbox-group">
+            <el-checkbox v-for="item in detectResult" :key="item" :value="item" class="single-checkbox">
+              {{ item }}
+            </el-checkbox>
+          </el-checkbox-group>
+        </div>
 
         <div class="video-area">
           <video id="videoPlayer" controls width="100%" style="max-width: 800px; margin: 0 auto; display: block;">
           </video>
         </div>
-        <!-- 导出按钮 -->
-        <!-- <div class="export-button">
-          <button @click="exportImages">导出</button>
-        </div> -->
-        <div class="reinference-button">
-          <el-button @click="reInference" :disabled="currentInferenceStatus !== 'finished'">重新开始推理</el-button>
+        <div class="reinference-button" style="display: flex; gap: 10px; justify-content: center;">
+          <el-button type="primary" @click="confirmInferenceResult">确认结果</el-button>
         </div>
       </div>
     </div>
@@ -318,21 +363,6 @@ onMounted(() => {
   width: 60px;
   height: auto;
 }
-/* .sidebar-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 20px;
-  cursor: pointer;
-  color: white;
-} */
-
-/* .sidebar-button img {
-  width: 40px;
-  height: 40px;
-  margin-bottom: 5px;
-} */
-
 
 .progress-bar {
   flex: 1;
@@ -386,7 +416,7 @@ onMounted(() => {
   margin-top: 20px;
   text-align: center;
 }
-.reinference-button button,
+
 .export-button button {
   padding: 8px 20px;
   background-color: #4a6baf;
@@ -415,7 +445,6 @@ onMounted(() => {
   margin-right: 10px;
 }
 
-
 .confirm-button {
   width: 120px;
   height: 40px;
@@ -437,8 +466,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
 }
-
-
 
 /* 内容区域样式 */
 .content-area {
@@ -510,5 +537,64 @@ onMounted(() => {
 
 .username {
   color: #333;
+}
+
+.selection-area {
+  margin: 15px 0;
+  margin-left: 20px;
+}
+
+.select-all-checkbox {
+  display: block;
+  text-align: left;
+  margin-bottom: 1px;
+  margin-right: 10px;
+}
+
+.checkbox-group {
+  text-align: left;
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.single-checkbox {
+  margin-left: 0;
+  margin: 4px 0;
+  white-space: nowrap;
+}
+
+.button-spacer {
+  margin: 1px 0;
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.select-all-checkbox {
+  margin-right: 10px;
+  margin-bottom: 0; /* 移除底部边距 */
+  line-height: 32px; /* 与按钮高度匹配 */
+}
+
+.filter-button {
+  margin-left: 10px;
+  height: 32px;
+}
+
+.progress-container {
+  display: flex;
+  align-items: center;
+  margin: 10px 0;
+  margin-left: 20px; /* 添加左边距 */
+}
+
+.progress-text {
+  margin-left: 10px;
+  min-width: 60px;
 }
 </style>

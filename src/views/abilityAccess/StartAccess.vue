@@ -1,59 +1,28 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import * as Common from '../../utils/common.js'
-
-const accessResult = ref(null) // 初始化ref为null
-
-let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
-
-// 确保sessionStorage读取失败时保持null
-onMounted(() => {
-  const storedResult = sessionStorage.getItem('accessResult')
-  if (storedResult) {
-    try {
-      const parsed = JSON.parse(storedResult)
-      accessResult.value = parsed ? parsed : null
-    } catch (e) {
-      // console.error('解析评估结果失败:', e)
-      accessResult.value = null
-    }
-  }
-})
 import { useRouter } from 'vue-router'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
-// 路由
+
 const router = useRouter()
-// 返回主页
 const goToHome = () => {
   router.push('/')
 }
 
+let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 let currentAccessStatus = sessionStorage.getItem('currentAccessStatus ') //notask无任务 accessing评估中 finished已完成
 
-let noTaskNum = 0;
+const accessResult = ref(null) // 初始化ref为null
+
 // 进度条数据
 const progress = ref(0)
 const loading = ref(false)
-
-// 全选状态
-const selectAll = ref(false)
-
 
 const showPictureArea = ref(false)
 
 // 缩略图数据
 const thumbnails = ref([])
-
-// 弹窗相关状态
-const dialogVisible = ref(false)
-const currentImageUrl = ref('')
-
-// 显示大图
-const showOriginalImage = (imageUrl) => {
-  currentImageUrl.value = imageUrl
-  dialogVisible.value = true
-}
 
 const reAccess = async () => {
   try {
@@ -87,7 +56,7 @@ const handleAccessHeartbeat = (data) => {
   
   currentAccessStatus = data.params.status
   
-  if (data.params.status === 'notask') {
+  if (data.params.status === 'unconfirmed') {
     currentAccessStatus = 'finished'
     progress.value = 100
     accessResult.value = data.params.result // 保存评估结果数据
@@ -101,30 +70,37 @@ const handleAccessHeartbeat = (data) => {
   console.log("currentAccessStatus: ", currentAccessStatus)
 }
 
-// const handleEvaluationResult = (data) => {
-//   console.log('收到评估结果', data)
-//   if (data.operation === 'val_finish') {
-//     const { score, rankList } = data.params
-    
-//     // 处理排行榜数据
-//     const tableData = rankList.map(item => ({
-//       weightName: item.weightName,
-//       accountName: item.accountName,
-//       score: item.score
-//     }))
-    
-//     // 更新UI显示评估结果
-//     evaluationScore.value = score
-//     rankingList.value = tableData
-//     showResultTable.value = true
-//   }
-// }
+const getValResult = async () => {
+  const requestData =  {
+    operation: 'get_val_result',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+  }
+  
+  const response = await Common.sendRequest(requestData, '请求能力评估结果')
+  if (response.status !== ERR_CODE.SUCCESS) {
+    ElMessage.error('获取推理状态失败') 
+    return
+  }
+  
+  // TOOD: 展示结果 
+}
 
 onMounted(async () => {
+  Common.updateTime(currentTime)
+  setInterval(() => Common.updateTime(currentTime), 1000)
+  
   const storedResult = sessionStorage.getItem('accessResult')
-  if (storedResult && currentAccessStatus !== 'notask') {
-    accessResult.value = JSON.parse(storedResult)
+  if (storedResult) {
+    try {
+      const parsed = JSON.parse(storedResult)
+      accessResult.value = parsed ? parsed : null
+    } catch (e) {
+      // console.error('解析评估结果失败:', e)
+      accessResult.value = null
+    }
   }
+  
   // 从sessionStorage恢复thumbnails数据
   currentAccessStatus = sessionStorage.getItem('currentAccessStatus')
   console.log("onMounted currentAccessStatus: ", currentAccessStatus)
@@ -152,22 +128,15 @@ onMounted(async () => {
     } 
   })
 
-  // 更新时间
-  Common.updateTime(currentTime)
-  setInterval(() => Common.updateTime(currentTime), 1000)
+  if (localStorage.getItem('isAbilityAccessStateDone') === 'true') {
+    getValResult()
+  }
 })
 
 onBeforeUnmount(() => {
   
-  
 })
-const goToModelTraining = () => {
-  router.push('/model-training')
-}
-const goToInferenceDemo = () => {
-  router.push('/inference-demo')
-}
-
+  
 // 获取当前时间
 const currentTime = ref('')
 
@@ -199,13 +168,6 @@ const handleMouseUp = (button) => {
   buttonStates.value[button] = '悬浮'
 }
 
-onMounted(() => {
-  //initCharts()
-
-  // 更新时间
-  Common.updateTime(currentTime)
-  setInterval(() => Common.updateTime(currentTime), 1000)
-})
 </script>
 
 <template>
@@ -330,20 +292,6 @@ onMounted(() => {
   width: 60px;
   height: auto;
 }
-/* .sidebar-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 20px;
-  cursor: pointer;
-  color: white;
-} */
-
-/* .sidebar-button img {
-  width: 40px;
-  height: 40px;
-  margin-bottom: 5px;
-} */
 
 .progress-bar {
   flex: 1;
@@ -451,7 +399,6 @@ onMounted(() => {
   margin-right: 10px;
 }
 
-
 .confirm-button {
   width: 120px;
   height: 40px;
@@ -473,8 +420,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
 }
-
-
 
 /* 内容区域样式 */
 .content-area {

@@ -1,11 +1,13 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Common from '../../utils/common.js'
+import { ERR_CODE } from '../../utils/constants.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
+let ip = sessionStorage.getItem('ip')
 
 // 路由
 const router = useRouter()
@@ -14,21 +16,60 @@ const goToHome = () => {
   router.push('/')
 }
 
-let currentInferenceStatus = sessionStorage.getItem('currentInferenceStatus') //notask无任务 inferencing推理中 finished已完成
-let ip = sessionStorage.getItem('ip')
 let noTaskNum = 0;
+
 // 进度条数据
 const progress = ref(0)
 const loading = ref(false)
 
-// 全选状态
-const selectAll = ref(false)
-
-
-const showPictureArea = ref(false)
+// 导出图片使用，暂时不做 
+// const selectAllPics = ref(false)
 
 // 缩略图数据
 const thumbnails = ref([])
+const showPictureArea = ref(false)
+const detectResult = ref([]) 
+const selectAllTypes = ref(false)
+const selectedItems = ref([])
+const isIndeterminate = computed(() => {
+  return selectedItems.value.length > 0 && selectedItems.value.length < detectResult.length
+});
+
+const handleSelectAllChange = (val) => {
+  selectedItems.value = val ? [...detectResult.value] : []
+}
+
+const handleSelectedItemsChange = () => {
+  selectAllTypes.value = selectedItems.value.length === detectResult.value.length
+}
+
+const handleFilterInferenceResult = async () => {
+  const requestData = {
+    operation: 'filter_inference_result',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+    params: {
+      label_list: selectedItems.value 
+    } 
+  }
+
+  const response = await wsManager.sendMessage(requestData, '推理结果目标类型筛选')
+  if (response.status !== ERR_CODE.SUCCESS) {
+    ElMessage.error('推理结果目标类型筛选')
+    return
+  }
+
+  const { params } = response
+  const baseUrl = `http://${ip}:${params.port}${params.gateway}`
+  thumbnails.value = params.filelist.map(file => ({
+    id: file.name,
+    name: file.name,
+    src: `${baseUrl}/${file.thumb}`,
+    original: `${baseUrl}/${file.original_rel}`,
+    selected: false
+  }))
+  sessionStorage.setItem('thumbnails', JSON.stringify(thumbnails.value))
+}
 
 // 弹窗相关状态
 const dialogVisible = ref(false)
@@ -92,20 +133,57 @@ const exportImages = async () => {
   }
 }
 
-const reInference = async () => {
+const getInferenceResult = async () => {
+  const requestData = {
+    operation: 'get_inference_result',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+  }
+  
+  const response = await wsManager.sendMessage(requestData, '获取推理状态')
+  if (response.status !== ERR_CODE.SUCCESS) {
+    ElMessage.error('获取推理状态失败') 
+    return
+  }
+  
+  // 更新缩略图数据
+  const result = response.params.result
+  const baseUrl = `http://${ip}:${result.thumbnail.port}${result.thumbnail.gateway}`
+  thumbnails.value = result.thumbnail.filelist.map(file => ({
+    id: file.name,
+    name: file.name,
+    src: `${baseUrl}/${file.thumb}`,
+    original: `${baseUrl}/${file.original_rel}`,
+    selected: false
+  }))
+  sessionStorage.setItem('thumbnails', JSON.stringify(thumbnails.value))
+
+  detectResult.value = Object.keys(result.detect_result);  
+
+  // 显示缩略图区域
+  showPictureArea.value = true
+}
+
+const confirmInferenceResult = async () => {
   try {
-    await ElMessageBox.confirm('是否放弃本次推理结果，重新进行推理？', '提示', {
+    await ElMessageBox.confirm('是否确认本次推理结果？', '', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning'
     })
-    
-    currentInferenceStatus = 'notask'
-    sessionStorage.setItem('currentInferenceStatus', currentInferenceStatus)
-    sessionStorage.removeItem('thumbnails')
-    sessionStorage.removeItem('videoOrPhotos')
-    ElMessage.success('已重置推理状态')
 
+    const requestData = {
+      operation: 'confirm_inferencing',
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || '',
+    }
+
+    const response = await wsManager.sendMessage(requestData, '确认推理结果')
+    if (response.status !== ERR_CODE.SUCCESS) {
+      ElMessage.error('确认推理结果失败')
+      return
+    }
+
+    sessionStorage.removeItem('thumbnails')
     router.push('/inference-demo')
   } catch (error) {
     console.log('用户取消重新推理')
@@ -114,19 +192,15 @@ const reInference = async () => {
 
 // 监听推理心跳更新进度
 const handleInferenceHeartbeat = (data) => {
-  console.log('收到推理心跳', data)
-  sessionStorage.setItem('videoOrPhotos', 'photos')
+  // console.log('收到推理心跳', data)
   if (data.params.percent === -1) {
     loading.value = true
     return
   }
+  
   loading.value = false
   progress.value = data.params.percent * 100
-  // console.log("percent: ", data.params.percent)
-  // 处理推理完成状态
-  // console.log("noTaskNum: ", noTaskNum)
-  if (data.params.status === 'notask' && noTaskNum < 3) {
-    currentInferenceStatus = 'finished'
+  if (data.params.status === 'unconfirmed' && noTaskNum < 3) {
     noTaskNum++;
     progress.value = 100
     const result = data.params.result
@@ -141,35 +215,35 @@ const handleInferenceHeartbeat = (data) => {
       selected: false
     }))
     sessionStorage.setItem('thumbnails', JSON.stringify(thumbnails.value))
+  
+    detectResult.value = Object.keys(result.detect_result);  
     
     // 显示缩略图区域
     showPictureArea.value = true
+    
     // 移除心跳监听
     if (wsManager.ws) {
       wsManager.ws.removeEventListener('message', handleInferenceHeartbeat)
     }
-    
   } else if (data.params.status === 'inferencing') {
     noTaskNum = 0
-    currentInferenceStatus = 'inferencing'
   }
-  sessionStorage.setItem('currentInferenceStatus', currentInferenceStatus)
 }
 
 onMounted(async () => {
+  ip = sessionStorage.getItem('ip')
+  
   // 从sessionStorage恢复thumbnails数据
-  currentInferenceStatus = sessionStorage.getItem('currentInferenceStatus')
-  console.log("onMounted currentInferenceStatus: ", currentInferenceStatus)
-  if (currentInferenceStatus === 'finished') {
+  if (localStorage.getItem('isInferenceStateDone') === 'true') {
+    getInferenceResult()
     progress.value = 100
   }
+  
   const savedThumbnails = sessionStorage.getItem('thumbnails')
-  console.log("savedThumbnails: ", savedThumbnails)
   if (savedThumbnails) {
     thumbnails.value = JSON.parse(savedThumbnails)
     showPictureArea.value = thumbnails.value.length > 0
   }
-  console.log("thumbnails.value", thumbnails.value)
   
   // 确保WebSocket连接已建立
   if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
@@ -190,15 +264,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  
-  
 })
-const goToModelTraining = () => {
-  router.push('/model-training')
-}
-const goToInferenceDemo = () => {
-  router.push('/inference-demo')
-}
 
 // 获取当前时间
 const currentTime = ref('')
@@ -231,14 +297,6 @@ const handleMouseUp = (button) => {
   buttonStates.value[button] = '悬浮'
 }
 
-onMounted(() => {
-  ip = sessionStorage.getItem('ip')
-  // initCharts()
-  
-  // 更新时间
-  Common.updateTime(currentTime)
-  setInterval(() => Common.updateTime(currentTime), 1000)
-})
 </script>
 
 <template>
@@ -272,35 +330,50 @@ onMounted(() => {
       <!-- 内容区域 -->
       <div class="content-area">
         <!-- 进度条 -->
-        <div class="progress-section">
-          <div class="progress-bar">
-            <div class="progress" :style="{ width: progress + '%' }"></div>
-          </div>
+        <div class="progress-container">
+          <span style="margin-right: 10px;">推理进度：</span> 
+          <el-progress 
+            :percentage="progress" 
+            :show-text="false"
+            :stroke-width="8"
+            style="width: 30%; text-align: left;">
+          </el-progress>
           <div class="progress-text">{{ progress.toFixed(2) }}%</div>
+        </div>
+        
+        <div class="selection-area">
+          <div class="header-row">
+            <el-checkbox :indeterminate="isIndeterminate" v-model="selectAllTypes" class="select-all-checkbox" @change="handleSelectAllChange">
+              全选
+            </el-checkbox>
+            <el-button type="primary" size="small" @click="handleFilterInferenceResult" class="filter-button">筛选</el-button>
+          </div>
+          <el-checkbox-group v-model="selectedItems" @change="handleSelectedItemsChange" class="checkbox-group">
+            <el-checkbox v-for="item in detectResult" :key="item" :value="item" class="single-checkbox">
+              {{ item }}
+            </el-checkbox>
+          </el-checkbox-group>
         </div>
         
         <!-- 缩略图区域 -->
         <div class="thumbnail-area" v-if="showPictureArea">
-          <div class="select-all">
-            <input type="checkbox" id="selectAll" v-model="selectAll">
-            <label for="selectAll">全选</label>
-          </div>
           <div class="thumbnails">
             <div class="thumbnail-item" v-for="(item, index) in thumbnails" :key="index" @dblclick="showOriginalImage(item.original)">
-              <input type="checkbox" :id="'thumb' + index" v-model="item.selected">
               <label :for="'thumb' + index">
                 <img :src="item.src" :alt="'缩略图' + index">
               </label>
+              <!-- 用于导出功能，暂时不做  -->
+              <!-- <input type="checkbox" :id="'thumb' + index" v-model="item.selected"> -->
             </div>
           </div>
+          <!-- 用于导出功能，暂时不做  -->
+          <!-- <div class="select-all">
+            <input type="checkbox" id="selectAllPics" v-model="selectAllPics">
+            <label for="selectAllPics">全选</label>
+          </div> -->
         </div>
-        <!-- 导出按钮 -->
-        <!--暂时隐藏导出按钮-->
-        <!-- <div class="export-button">
-          <button @click="exportImages">导出</button>
-        </div> -->
-        <div class="reinference-button">
-          <el-button @click="reInference" :disabled="currentInferenceStatus !== 'finished'">重新开始推理</el-button>
+        <div class="reinference-button" style="display: flex; gap: 10px; justify-content: center;">
+          <el-button type="primary" @click="confirmInferenceResult">确认结果</el-button>
         </div>
         <!-- 大图弹窗 -->
         <div class="image-dialog" v-if="dialogVisible" @click="dialogVisible = false">
@@ -314,7 +387,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-
 .progress-section {
   margin: 0 auto 20px;
   width: 40%;
@@ -378,9 +450,6 @@ onMounted(() => {
   margin-bottom: 5px;
 } */
 
-
-
-
 .progress-bar {
   flex: 1;
   height: 20px;
@@ -433,7 +502,7 @@ onMounted(() => {
   margin-top: 20px;
   text-align: center;
 }
-.reinference-button button,
+
 .export-button button {
   padding: 8px 20px;
   background-color: #4a6baf;
@@ -583,4 +652,64 @@ onMounted(() => {
 .username {
   color: #333;
 }
+
+.selection-area {
+  margin: 15px 0;
+  margin-left: 20px;
+}
+
+.select-all-checkbox {
+  display: block;
+  text-align: left;
+  margin-bottom: 1px;
+  margin-right: 10px;
+}
+
+.checkbox-group {
+  text-align: left;
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.single-checkbox {
+  margin-left: 0;
+  margin: 4px 0;
+  white-space: nowrap;
+}
+
+.button-spacer {
+  margin: 1px 0;
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.select-all-checkbox {
+  margin-right: 10px;
+  margin-bottom: 0; /* 移除底部边距 */
+  line-height: 32px; /* 与按钮高度匹配 */
+}
+
+.filter-button {
+  margin-left: 10px;
+  height: 32px;
+}
+
+.progress-container {
+  display: flex;
+  align-items: center;
+  margin: 10px 0;
+  margin-left: 20px; /* 添加左边距 */
+}
+
+.progress-text {
+  margin-left: 10px;
+  min-width: 60px;
+}
+
 </style>

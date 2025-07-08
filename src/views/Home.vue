@@ -42,32 +42,29 @@ const BUTTON_OP_MAP = {
   'abilityAssess': { destination: 4, targetPath: '/ability-access' },
 }
 
+const getInferenceState = async () => {
+  const requestData = {
+    operation: 'get_inference_state',
+    uid: localStorage.getItem('uid') || '',
+    authToken: localStorage.getItem('authToken') || '',
+  }
+
+  const response = await wsManager.sendMessage(requestData, '获取推理状态')
+  if (response.status !== ERR_CODE.SUCCESS) {
+    ElMessage.error('获取推理状态失败') 
+    return
+  }
+}
+
 // 鼠标事件处理, 首页点击按钮特殊，单独处理
 const handleMouseUp = async (button) => {
   MouseEvent.onUpButton(buttonStates.value, button)
 
   if (button === 'trainManage') {
-    // 如果是训练管理按钮，检查训练状态
-    // const trainingStatus = sessionStorage.getItem('trainingStatus')
-    // if (trainingStatus === 'training' || trainingStatus === 'finished') {
-      router.push('/training')
-    //   return
-    // }
+    router.push('/training')
   } else if (button === 'modelInference') {
-    // 如果是模型推理按钮，检查推理状态
-    const inferenceStatus = sessionStorage.getItem('currentInferenceStatus')
-    const videoOrPhotos = sessionStorage.getItem('videoOrPhotos')
-    console.log("inferenceStatus", inferenceStatus)
-    console.log("videoOrPhotos", videoOrPhotos)
-    if (inferenceStatus === 'inferencing' || inferenceStatus === 'finished') {
-      if (videoOrPhotos && videoOrPhotos == 'video') {
-        router.push('/start-inference')
-        return
-      } else if (videoOrPhotos && videoOrPhotos == 'photos') {
-        router.push('/start-pictures-inference')
-        return
-      } 
-    }
+    await getInferenceState()   
+    router.push('/inference-demo')
   } else if (button === 'abilityAssess') {
     const accessStatus = sessionStorage.getItem('currentAccessStatus')
     if (accessStatus === 'accessing' || accessStatus === 'finished') {
@@ -244,7 +241,6 @@ const handleLogin = async () => {
   try {
     // 构建请求数据
     const requestData = {
-      requestID: Date.now().toString(),
       operation: 'user_login',
       uid: loginForm.username,
       params: {
@@ -303,7 +299,6 @@ const handleLogout = async () => {
     localStorage.setItem("username", '')
 
     const requestData = {
-      requestID: Date.now().toString(),
       operation: 'user_logout',
       uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || ''
@@ -341,7 +336,6 @@ const submitRegister = async () => {
   
   try {
     const requestData = {
-      requestID: Date.now().toString(),
       operation: 'user_register',
       uid: localStorage.getItem('uid') || '',
       params: {
@@ -373,7 +367,7 @@ const getPersonalSettings = async () => {
     }
     
     const response = await wsManager.sendMessage(requestData, '获取个人设置')
-    personSettings = response.params 
+    personSettings.value = response.params 
     personSettingsCache.value = cloneDeep(personSettings.value)
     personalSettingsDialogVisible.value = true
   } catch (error) {
@@ -724,12 +718,12 @@ onMounted(async () => {
           <h3>系统信息</h3>
           <div class="setting-item">
             <div class="setting-row">
-              <h4>系统名称</h4>
-              <span>{{ personSettingsCache.sysInfo.name }}</span>
+              <h4>版本号</h4>
+              <span>{{ personSettingsCache.SysInfo.Version }}</span>
             </div>
             <div class="setting-row">
-              <h4>版本号</h4>
-              <span>{{ personSettingsCache.sysInfo.version }}</span>
+              <h4>描述信息</h4>
+              <span>{{ personSettingsCache.SysInfo.Desription }}</span>
             </div>
           </div>
         </div>
@@ -739,7 +733,7 @@ onMounted(async () => {
           <div class="setting-item">
             <div class="setting-row">
               <h4>视频格式化采样间隔</h4>
-              <el-input v-model.number="personSettingsCache.dataArea.frame_interval"
+              <el-input v-model.number="personSettingsCache.DataArea.frame_interval"
                 type="number"
                 class="setting-input" 
                 min="1"
@@ -755,9 +749,9 @@ onMounted(async () => {
           <div class="setting-item">
             <div class="setting-row">
               <h4>审核页面标签字体</h4>
-              <el-select v-model="personSettingsCache.labelArea.audit_font" class="setting-select" placeholder="请选择">
+              <el-select v-model="personSettingsCache.LabelArea.audit_font" class="setting-select" placeholder="请选择">
                 <el-option
-                  v-for="item in personSettingsCache.labelArea.audit_font_options"
+                  v-for="item in personSettingsCache.LabelArea.audit_font_options"
                   :key="item.value"
                   :label="item.label"
                   :value="item.value">
@@ -766,7 +760,7 @@ onMounted(async () => {
             </div> 
             <div class="setting-row">
               <h4>字体大小</h4>
-              <el-input v-model.number="personSettingsCache.labelArea.audit_fontsize"
+              <el-input v-model.number="personSettingsCache.LabelArea.audit_fontsize"
                 type="number"
                 class="setting-input" 
                 min="1"
@@ -1281,7 +1275,7 @@ input[type="password"] {
 }
 .setting-row h4 {
   margin: 0 20px 0 0; /* 只保留右间距 */
-  min-width: 200px;
+  min-width: 60px;
   line-height: 1.5;
 }
 .setting-row span {

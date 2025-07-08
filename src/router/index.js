@@ -38,7 +38,7 @@ const router = createRouter({
     {
       path: '/inference-demo',
       name: 'inferenceDemo',
-      component: () => import('../views/training/inferenceDemo.vue')
+      component: () => import('../views/training/InferenceDemo.vue')
     },
     {
       path: '/start-inference',

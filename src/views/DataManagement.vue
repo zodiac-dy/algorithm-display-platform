@@ -28,7 +28,7 @@ const startPos = ref({ x: 0, y: 0 });
 const handleWheel = (e) => {
   e.preventDefault()
   if (e.deltaY < 0) {
-    scale.value = Math.min(scale.value + 0.1, 3)
+    scale.value = Math.min(scale.value + 0.1, 10)
   } else {
     scale.value = Math.max(scale.value - 0.1, 0.5)
   }
@@ -135,6 +135,14 @@ const datasetFiles = ref([])
 // 数据集列表
 const datasets = ref([])
 
+const AUDIT_ST_SHOW_MAP = {
+  1: { text: '确认', color: '#67C23A' },
+  2: { text: '打回', color: '#F56C6C' },
+  3: { text: '置零', color: '#909399' },
+  4: { text: '丢弃', color: '#E6A23C' },
+  5: { text: '未处理', color: '#909399' },
+}
+
 const openFileSelector = () => {
   importDialogVisible.value = true
   uploadFiles.value = []
@@ -166,7 +174,6 @@ const uploadDataset = async () => {
     totalSize = uploadFiles.value.reduce((sum, fileInfo) => sum + (fileInfo.file?.size || fileInfo.size), 0);
     
     const requestData = {
-      requestID: Date.now().toString(),
       operation: 'rawdataimport',
       uid: localStorage.getItem('uid') || '',
       params: {
@@ -271,7 +278,7 @@ const uploadFile = async (file, sessionId, port, gateway) => {
 }
 
 //导入子进程，在页面上对应按钮为导入进程
-const labelTaskImportProcess = async () => {
+const labelTaskImportProcess = async (taskId) => {
   try {
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
@@ -300,6 +307,7 @@ const labelTaskImportProcess = async () => {
         params: {
           name: file.name,
           size: file.size,
+          task_id: taskId,
         }
       };
       
@@ -325,7 +333,7 @@ const labelTaskImportProcess = async () => {
       };
       
       response = await wsManager.sendMessage(uploadRequestData, '导入子进程完成');
-      if (response.status !== 1) {
+      if (response.status !== ERR_CODE.SUCCESS) {
         ElMessage.error('请求后端回复异常')
         return; 
       }
@@ -654,7 +662,7 @@ const completeSubpackage = async () => {
       response = await wsManager.sendMessage(requestData, '任务完成封包')
     }
 
-    if (response.status !== 1) {
+    if (response.status !== ERR_CODE.SUCCESS) {
       ElMessage.error(response.message || '任务封包失败');
       return
     }
@@ -880,15 +888,19 @@ const handleImageReview = async (op) => {
     
     // 根据操作类型更新图片状态
     const response = await wsManager.sendMessage(requestData, '处理图片审核操作');
-    if (response.status !== 1) {
+    if (response.status !== ERR_CODE.SUCCESS) {
       ElMessage.error('请求后端回复异常')
       return
     }
     
     // 更新数据，当前图片索引+1
     currentImage.status = auditData.status;
-    if (reviewData.value.currentImageIndex < reviewData.value.images.length - 1) {
-      reviewData.value.currentImageIndex++
+    let curIndex = reviewData.value.currentImageIndex  
+    if (curIndex < reviewData.value.images.length - 1) {
+      curIndex++ 
+      reviewData.value.currentImageIndex = curIndex 
+      reviewData.value.progress = Math.floor((curIndex / (reviewData.value.images.length - 1)) * 100)
+      resetZoom()
     }
   } catch (error) {
     console.error('xxx失败:', error)
@@ -916,13 +928,12 @@ const reqAuditContent = async (task, process) => {
     }
 
     let response = await wsManager.sendMessage(requestData, '请求审核内容')
-    if (response.status !== 1) {
+    if (response.status !== ERR_CODE.SUCCESS) {
       ElMessage.error('请求后端回复异常')
       return
-    } else {
-      ElMessage.success('正在生成审核内容')
     }
 
+    ElMessage.success('正在生成审核内容')
     isPageDMDisabled.value = true
     isAuditProcessVisible.value = true 
     auditProcess.value = 0 
@@ -960,6 +971,7 @@ const handleAuditContentGenerateDone = async (response) => {
         name: file.name,
         thumbUrl: `${baseUrl}/${file.thumb}`,
         originalUrl: `${baseUrl}/${file.original}`,
+        auditStatus: file.audit_status
       }))
     }
   
@@ -996,8 +1008,9 @@ const handleReviewAction = async (action) => {
           process_id: reviewData.value.processId
         }
         response = await wsManager.sendMessage(requestData, '审核暂离');
-        if (response.status !== 1) {
+        if (response.status !== ERR_CODE.SUCCESS) {
           ElMessage.error('请求审核暂离详情失败')
+          return
         }
         
         updateTaskDetails(null, response)
@@ -1014,8 +1027,9 @@ const handleReviewAction = async (action) => {
         isPageDMDisabled.value = true 
         response = await wsManager.sendMessage(requestData, '重新派发');
         isPageDMDisabled.value = false 
-        if (response.status !== 1) {
+        if (response.status !== ERR_CODE.SUCCESS) {
           ElMessage.error('请求标注任务详情失败')
+          return
         }
         
         await ElMessageBox.alert(`重新派发完成，请及时取走文件，文件路径为：${response.params.process_url}`, '提示', {
@@ -1033,8 +1047,9 @@ const handleReviewAction = async (action) => {
         }
         
         response = await wsManager.sendMessage(requestData, '子进程完成并封包');
-        if (response.status !== 1) {
+        if (response.status !== ERR_CODE.SUCCESS) {
           ElMessage.error('请求子进程完成并封包失败')
+          return
         }
         
         ElMessage.success('请求子进程完成并封包成功')
@@ -1288,19 +1303,20 @@ const startFilter = async () => {
     const response = await wsManager.sendMessage(requestData, '开始筛选');
     currentDataset.value.status = 'autofiltering';
 
-    if (response.status === ERR_CODE.SUCCESS) {
-      const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
-      baseUrl.value = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
-      allFiles.value = response.params.filelist.map(file => ({
-        ...file,
-        url: `${baseUrl.value}/${file.thumb}`,
-      }));
-      // console.log("baseUrl.value :", baseUrl.value)
-      // console.log("allFiles.value :", allFiles.value)
-      ElMessage.success('筛选请求已发送');
-    } else {
+    if (response.status !== ERR_CODE.SUCCESS) {
       ElMessage.error('筛选请求失败');
-    }
+      return
+    } 
+    
+    const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
+    baseUrl.value = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
+    allFiles.value = response.params.filelist.map(file => ({
+      ...file,
+      url: `${baseUrl.value}/${file.thumb}`,
+    }));
+    // console.log("baseUrl.value :", baseUrl.value)
+    // console.log("allFiles.value :", allFiles.value)
+    ElMessage.success('筛选请求已发送');
   } catch (error) {
     console.error('筛选请求出错:', error);
     ElMessage.error('筛选请求出错');
@@ -1311,7 +1327,6 @@ const viewOriginalData = async () => {
   contextMenuCtrl.value.visible = false
   try {
     const response = await wsManager.send({
-      requestID: Date.now().toString(),
       operation: 'filter',
       uid: 'user-id',
       params: { id: currentDataset.value.datasetId },
@@ -1351,37 +1366,37 @@ const startAutoFilter = async () => {
   try {
     isAutoFiltering.value = true;
     const requestData = {
-      requestID: Date.now().toString(),
       operation: 'autofilter',
       uid: localStorage.getItem('uid') || '',
       params: { id: currentDataset.value.datasetId },
       authToken: localStorage.getItem('authToken') || ''
     }
     const response = await wsManager.sendMessage(requestData);
+    if (response.status !== ERR_CODE.SUCCESS) {
+      ElMessage.error('自动筛选失败');
+      return
+    }
+    
     const serverIp = await fetch('/config.xml').then(res => res.text()).then(str => (new DOMParser()).parseFromString(str, 'text/xml').querySelector('ip').textContent);
     baseUrl.value = `http://${serverIp}:${response.params.port}${response.params.gateway}`;
     // alert(response.status)
-    if (response.status === ERR_CODE.SUCCESS) {
-      allFiles.value = response.params.filelist.unfiltered.map(file => ({
-        ...file,
-        url: `${baseUrl.value}/${file.thumb}`
-      }));
-      filteredFiles.value = response.params.filelist.filtered.map(file => ({
-        ...file,
-        url: `${baseUrl.value}/${file.thumb}`
-      }));
-      // 更新进度条及数据集状态
-      const dataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId);
-      if (dataset) {
-        autoFilterProgress.value = 100;
-        // dataset.status = 'autofiltered'; // 设置状态为已筛选完成
-        currentDataset.value.status = 'autofiltered'; // 更新当前数据集状态
-      }
-      console.log("dataset.status :", dataset.status)
-      ElMessage.success('自动筛选完成');
-    } else {
-      ElMessage.error('自动筛选失败');
+    allFiles.value = response.params.filelist.unfiltered.map(file => ({
+      ...file,
+      url: `${baseUrl.value}/${file.thumb}`
+    }));
+    filteredFiles.value = response.params.filelist.filtered.map(file => ({
+      ...file,
+      url: `${baseUrl.value}/${file.thumb}`
+    }));
+    // 更新进度条及数据集状态
+    const dataset = datasets.value.find(d => d.datasetId === currentDataset.value.datasetId);
+    if (dataset) {
+      autoFilterProgress.value = 100;
+      // dataset.status = 'autofiltered'; // 设置状态为已筛选完成
+      currentDataset.value.status = 'autofiltered'; // 更新当前数据集状态
     }
+    console.log("dataset.status :", dataset.status)
+    ElMessage.success('自动筛选完成');
   } catch (error) {
     console.error('自动筛选出错:', error);
     ElMessage.error('自动筛选出错');
@@ -1393,7 +1408,6 @@ const startAutoFilter = async () => {
 const confirmFilter = async () => {
   try {
     const requestData = {
-      requestID: Date.now().toString(),
       operation: 'filtered',
       uid: localStorage.getItem('uid') || '',
       params: {
@@ -1626,7 +1640,6 @@ const goToDataAnnotation = () => {
       </div>
       
       <div class="filter-dialog-footer">
-        <button class="cancel-button" @click="cancelFilter">取消</button>
         <button class="confirm-button" @click="confirmFilter">确定</button>
       </div>
     </div>
@@ -1804,7 +1817,7 @@ const goToDataAnnotation = () => {
         </div>
         
         <div class="right-panel">
-          <button class="import-process-button" @click="labelTaskImportProcess">进程导入</button>
+          <button class="import-process-button" @click="labelTaskImportProcess(task.id)">进程导入</button>
           <div class="process-list" style="max-height: 400px; overflow-y: auto;">
             <div v-for="(process, index) in processes" :key="index" class="process-item">
               <div class="process-name">{{ process.name }}</div>
@@ -1880,7 +1893,7 @@ const goToDataAnnotation = () => {
                  :class="{ 'active': index === reviewData.currentImageIndex, 'processed': image.status !== 'pending' }"
                  @click="selectImage(index)">
               <img :src="image.thumbUrl" alt="缩略图">
-              <div class="thumbnail-status">{{ image.status !== 'pending' ? '已经处理的' : '未处理的' }}</div>
+              <div class="thumbnail-status" :style="{ color: AUDIT_ST_SHOW_MAP[image.auditStatus]?.color }">{{ AUDIT_ST_SHOW_MAP[image.auditStatus]?.text }}</div> 
             </div>
           </div>
           

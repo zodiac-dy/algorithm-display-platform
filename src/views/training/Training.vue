@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import { wsManager } from '../../utils/websocket'
@@ -12,13 +12,9 @@ let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中�
 // 路由
 const router = useRouter()
 let noTaskCount = 0 // 无任务计数器
-const goToModelTraining = () => {
-  router.push('/model-training')
-}
-const goToInferenceDemo = () => {
-  router.push('/inference-demo')
-}
+
 const loading = ref(false)
+
 // 获取当前时间
 const currentTime = ref('')
 
@@ -49,14 +45,10 @@ const handleMouseDown = (button) => {
 const handleMouseUp = (button) => {
   buttonStates.value[button] = '悬浮'
 }
+
 // 训练状态和进度数据
-let trainingStatus = sessionStorage.getItem('trainingStatus') // training/notask/finished
 const trainingProgress = ref(0)
-const trainingInfo = ref({
-  algorithm: '目标识别检测算法',
-  dataset: '航行器数据集',
-  weights: '预训练智能体文件',
-})
+
 const MAX_HISTORY_LENGTH = 100000000 // 最大历史数据长度
 const lossData = ref([]) // 损失数据
 const historyData = ref([]) // 历史数据队列
@@ -205,14 +197,12 @@ const handleConfirm = async () => {
     return    
   }
 
-  trainingStatus = 'notask'
   if (confirm('确认完成以后，进入任务列表可查看详细信息')) {
     router.push('/model-training')
   }
   historyData.value = [] // 清空历史数据
   lossData.value = [] // 清空损失数据
   sessionStorage.removeItem('trainingHistory') // 清除sessionStorage中的历史数据
-  sessionStorage.setItem('trainingStatus', trainingStatus) // 保存当前训练状态到sessionStorage
 }
 
 // 返回主页
@@ -223,21 +213,18 @@ const goToHome = () => {
 // 处理训练心跳响应
 const handleTrainHeartbeat = (response) => {
   if (response.operation === 'trainheartbeat') {
-    trainingStatus = response.params.status
-    
     if(noTaskCount >= 5) {
       return // 超过5次无任务，不再处理
     }
 
     // 特殊处理：当状态为notask时，进度设为100%
-    if (response.params.status === 'notask' && noTaskCount < 5) {
+    if (response.params.status === 'unconfirmed' && noTaskCount < 5) {
       noTaskCount++
       // 清除定时器和事件监听
       if (wsManager.ws) {
         wsManager.ws.removeEventListener('message', handleTrainHeartbeat)
       }
       trainingProgress.value = 100
-      trainingStatus = 'finished'
       return
     } else if (response.params.status !== 'notask') {
       if (typeof response.params.percent === 'number') {
@@ -271,8 +258,6 @@ const handleTrainHeartbeat = (response) => {
     
     // 保存到sessionStorage
     sessionStorage.setItem('trainingHistory', JSON.stringify(historyData.value))
-    // 保存当前训练状态到sessionStorage
-    sessionStorage.setItem('trainingStatus', trainingStatus)
   }
 }
 
@@ -348,8 +333,6 @@ onBeforeUnmount(() => {
   if (totalLossChart) {
     totalLossChart.dispose()
   }
-  
-
 })
 </script>
 

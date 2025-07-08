@@ -1,6 +1,23 @@
 import { logger } from './logger'
 import { ERR_CODE } from '../utils/constants.js'
 
+// 生成requestID的函数
+const genRequestId = (() => {
+  let lastTimestamp = 0;
+  let sequence = 0;
+  return () => {
+    const timestamp = Date.now();
+    
+    if (timestamp !== lastTimestamp) {
+      lastTimestamp = timestamp;
+      sequence = 0;
+    }
+    
+    sequence++;
+    return timestamp * 10 + sequence;
+  };
+})();
+
 class WebSocketManager extends EventTarget {
   constructor() {
     super();
@@ -11,6 +28,7 @@ class WebSocketManager extends EventTarget {
     this.reconnectInterval = 3000
     this.messageQueue = []
     this.messageCallbacks = new Map()
+    this.genReqId = genRequestId
   }
 
   async connect() {
@@ -77,8 +95,7 @@ class WebSocketManager extends EventTarget {
     // console.log('WebSocket connection state:', this.ws?.readyState)
     // console.log('Current message queue:', this.messageQueue.length)
     return new Promise((resolve, reject) => {
-      let requestID = message.requestID || Date.now().toString()
-      message.requestID = requestID
+      message.requestID = this.genReqId() 
       message.timestamp = Date.now()
 
       if (this.token) {
@@ -110,9 +127,8 @@ class WebSocketManager extends EventTarget {
           resolve(response)
         };
         
-        this.messageCallbacks.set(requestID, wrappedResolve)
+        this.messageCallbacks.set(message.requestID, wrappedResolve)
         this.ws.send(JSON.stringify(message))
-        // alert("send")
       } else {
         // 定义一个包装后的 resolve 函数，用于打印返回值数据结构
         const wrappedResolve = (response) => {

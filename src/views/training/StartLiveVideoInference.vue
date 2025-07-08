@@ -4,22 +4,47 @@ import { useRouter } from 'vue-router'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as Common from '../../utils/common.js'
+import { ERR_CODE } from '../../utils/constants.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 let ip = sessionStorage.getItem('ip')
+
+let noTaskNum = 0;
+
 // 路由
 const router = useRouter()
-// 返回主页
-const goToHome = () => {
-  router.push('/')
-}
+
 // 进度条数据
 const progress = ref(0)
 const loading = ref(true) // 初始化为加载状态
+
+// 视频路径数据
+const thumbnails = ref([])
+
 // 视频流
 const liveVideoGateway = ref('noTask');
 const liveVideoPort = ref('');
 const weightID = ref('')
+
+// 获取当前时间
+const currentTime = ref('')
+
+// 按钮状态
+const buttonStates = ref({
+  modelTraining: 'normal',
+  inferenceDemo: 'normal',
+  home: '正常',
+  user: '正常',
+  nextStep: 'normal',
+  prevStep: 'normal',
+  startTrain: 'normal'
+})
+
+// 返回主页
+const goToHome = () => {
+  router.push('/')
+}
+
 const loadConfig = async () => {
   try {
     const response = await fetch('/config.xml');
@@ -37,37 +62,17 @@ const loadConfig = async () => {
   }
 };
 
-
-let currentInferenceStatus = 'notask' //notask无任务 inferencing推理中 finished已完成
-
-let noTaskNum = 0;
-// 全选状态
-const selectAll = ref(false)
-
-
-const showPictureArea = ref(false)
-
-// 视频路径数据
-const thumbnails = ref([])
-
 // 监听推理心跳更新进度
 const handleInferenceHeartbeat = (data) => {
-  console.log('收到推理心跳', data)
-  sessionStorage.setItem('videoOrPhotos', 'video')
+  // console.log('收到推理心跳', data)
   if (data.params.percent === -1) {
     loading.value = true
     return
   }
-  // console.log('收到推a.ding.value = true
-  //   return
-  // }
   loading.value = false
   progress.value = data.params.percent * 100
-  // console.log("percent: ", data.params.percent)
-  // 处理推理完成状态
-  // console.log("noTaskNum: ", noTaskNum)
-  if (data.params.status === 'notask' && noTaskNum < 3) {
-    currentInferenceStatus = 'finished'
+
+  if (data.params.status === 'unconfirmed' && noTaskNum < 3) {
     noTaskNum++;
     progress.value = 100
     const result = data.params.result
@@ -94,33 +99,22 @@ const handleInferenceHeartbeat = (data) => {
     
   } else if (data.params.status === 'inferencing') {
     noTaskNum = 0
-    currentInferenceStatus = 'inferencing'
-  }
-  sessionStorage.setItem('currentInferenceStatus', currentInferenceStatus)
-}
-
-const reInference = async () => {
-  try {
-    await ElMessageBox.confirm('是否放弃本次推理结果，重新进行推理？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
-    
-    currentInferenceStatus = 'notask'
-    sessionStorage.setItem('currentInferenceStatus', currentInferenceStatus)
-    sessionStorage.removeItem('thumbnails')
-    sessionStorage.removeItem('videoOrPhotos')
-    
-    ElMessage.success('已重置推理状态')
-
-    router.push('/inference-demo')
-  } catch (error) {
-    console.log('用户取消重新推理')
   }
 }
 
 onMounted(async () => {
+  ip = sessionStorage.getItem('ip')
+  loadConfig();
+  // initCharts()
+
+  // 打印视频请求的src after loadConfig completes
+  loadConfig().then(() => {
+    const videoSrc = `http://${ip}:${liveVideoPort.value}${liveVideoGateway.value}/${weightID.value}`
+    console.log('视频请求的src:', videoSrc)
+  }).catch(err => {
+    console.error('Failed to load config:', err)
+  })
+  
   // 确保WebSocket连接已建立
   if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
     await wsManager.connect()
@@ -137,10 +131,6 @@ onMounted(async () => {
   // 更新时间
   Common.updateTime(currentTime)
   setInterval(() => Common.updateTime(currentTime), 1000)
-
-  // // 打印视频请求的src
-  // const videoSrc = `http://${this.ip}:${this.liveVideoPort}/${this.liveVideoGateway}/${this.weightID}`
-  // console.log('视频请求的src:', videoSrc)
 })
 
 onBeforeUnmount(() => {
@@ -148,26 +138,6 @@ onBeforeUnmount(() => {
   if (wsManager.ws) {
     wsManager.ws.removeEventListener('message', handleInferenceHeartbeat)
   }
-})
-const goToModelTraining = () => {
-  router.push('/model-training')
-}
-const goToInferenceDemo = () => {
-  router.push('/inference-demo')
-}
-
-// 获取当前时间
-const currentTime = ref('')
-
-// 按钮状态
-const buttonStates = ref({
-  modelTraining: 'normal',
-  inferenceDemo: 'normal',
-  home: '正常',
-  user: '正常',
-  nextStep: 'normal',
-  prevStep: 'normal',
-  startTrain: 'normal'
 })
 
 // 视频加载完成处理
@@ -197,24 +167,6 @@ const handleMouseDown = (button) => {
 const handleMouseUp = (button) => {
   buttonStates.value[button] = '悬浮'
 }
-
-onMounted(() => {
-  ip = sessionStorage.getItem('ip')
-  loadConfig();
-  // initCharts()
-
-  // 更新时间
-  Common.updateTime(currentTime)
-  setInterval(() => Common.updateTime(currentTime), 1000)
-
-  // 打印视频请求的src after loadConfig completes
-  loadConfig().then(() => {
-    const videoSrc = `http://${ip}:${liveVideoPort.value}${liveVideoGateway.value}/${weightID.value}`
-    console.log('视频请求的src:', videoSrc)
-  }).catch(err => {
-    console.error('Failed to load config:', err)
-  })
-})
 </script>
 
 <template>
@@ -281,16 +233,14 @@ onMounted(() => {
         <!-- <div class="export-button">
           <button @click="exportImages">导出</button>
         </div> -->
-        <!-- <div class="reinference-button">
-          <el-button @click="reInference" :disabled="currentInferenceStatus !== 'finished'">重新开始推理</el-button>
+        <!-- <div class="reinference-button" style="display: flex; gap: 10px;">
+          <el-button @click="confirmInferenceResult">确认结果</el-button>
         </div> -->
       </div>
     </div>
-  
 </template>
 
 <style scoped>
-
 
 .progress-bar {
   width: 40%;
@@ -333,21 +283,6 @@ onMounted(() => {
   width: 60px;
   height: auto;
 }
-/* .sidebar-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 20px;
-  cursor: pointer;
-  color: white;
-} */
-
-/* .sidebar-button img {
-  width: 40px;
-  height: 40px;
-  margin-bottom: 5px;
-} */
-
 
 .progress-section {
   margin: 0 auto 20px;
@@ -437,7 +372,6 @@ onMounted(() => {
   margin-right: 10px;
 }
 
-
 .confirm-button {
   width: 120px;
   height: 40px;
@@ -459,8 +393,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
 }
-
-
 
 /* 内容区域样式 */
 .content-area {
