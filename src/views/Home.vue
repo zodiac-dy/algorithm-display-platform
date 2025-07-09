@@ -51,7 +51,7 @@ const getInferenceState = async () => {
 
   const response = await wsManager.sendMessage(requestData, '获取推理状态')
   if (response.status !== ERR_CODE.SUCCESS) {
-    ElMessage.error('获取推理状态失败') 
+    // ElMessage.error('获取推理状态失败') 
     return
   }
 }

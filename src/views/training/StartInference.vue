@@ -35,17 +35,25 @@ const selectAllTypes = ref(false)
 const selectedItems = ref([])
 const isIndeterminate = computed(() => {
   return selectedItems.value.length > 0 && selectedItems.value.length < detectResult.length;
-});
+})
+const hasNoValidItems = computed(() => {
+  return detectResult.value.length === 0
+})
 
 const handleSelectAllChange = (val) => {
   selectedItems.value = val ? [...detectResult.value] : [];
-};
+}
 
 const handleSelectedItemsChange = () => {
   selectAllTypes.value = selectedItems.value.length === detectResult.value.length
-};
+}
 
 const handleFilterInferenceResult = async () => {
+  if (selectedItems.value.length === 0) {
+    ElMessage.error('请至少选择一个目标类型进行筛选');
+    return;
+  }
+
   const requestData = {
     operation: 'filter_inference_result',
     uid: localStorage.getItem('uid') || '',
@@ -355,10 +363,14 @@ const handleMouseUp = (button) => {
         <!-- 多选器区域 -->
         <div class="selection-area">
           <div class="header-row">
-            <el-checkbox :indeterminate="isIndeterminate" v-model="selectAllTypes" class="select-all-checkbox" @change="handleSelectAllChange">
+            <el-checkbox :indeterminate="isIndeterminate" v-model="selectAllTypes" class="select-all-checkbox" :disabled="hasNoValidItems"
+              @change="handleSelectAllChange">
               全选
             </el-checkbox>
-            <el-button type="primary" size="small" @click="handleFilterInferenceResult" class="filter-button">筛选</el-button>
+            <el-button type="primary" size="small" class="filter-button" :disabled="hasNoValidItems"
+              @click="handleFilterInferenceResult">
+              筛选
+            </el-button>
           </div>
           <el-checkbox-group v-model="selectedItems" @change="handleSelectedItemsChange" class="checkbox-group">
             <el-checkbox v-for="item in detectResult" :key="item" :value="item" class="single-checkbox">
