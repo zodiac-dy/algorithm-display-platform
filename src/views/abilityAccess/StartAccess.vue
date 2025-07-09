@@ -4,6 +4,7 @@ import * as Common from '../../utils/common.js'
 import { useRouter } from 'vue-router'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { ERR_CODE } from '../../utils/constants.js'
 
 const router = useRouter()
 const goToHome = () => {
@@ -12,6 +13,7 @@ const goToHome = () => {
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 let currentAccessStatus = sessionStorage.getItem('currentAccessStatus ') //notask无任务 accessing评估中 finished已完成
+let accessStatus = '' 
 
 const accessResult = ref(null) // 初始化ref为null
 
@@ -24,38 +26,68 @@ const showPictureArea = ref(false)
 // 缩略图数据
 const thumbnails = ref([])
 
-const reAccess = async () => {
+const confirmAccess = async () => {
   try {
-    await ElMessageBox.confirm('是否重新进行评估？', '提示', {
+    await ElMessageBox.confirm('是否确认评估结果？', '', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning'
     })
     
+    const requestData = {
+      operation: 'confirm_validating',
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || '',
+    }
+
+    const response = await wsManager.sendMessage(requestData, '确认评估结果')
+    if (response.status !== ERR_CODE.SUCCESS) {
+      ElMessage.error('确认评估结果失败')
+      return
+    }
     currentAccessStatus = 'notask'
     sessionStorage.setItem('currentAccessStatus', currentAccessStatus)
     sessionStorage.removeItem('accessResult')
     
-    ElMessage.success('已重置评估状态')
-
     router.push('/ability-access')
   } catch (error) {
-    console.log('评估操作错误', error)
+    console.log('确认评估错误', error)
   }
 }
 
 // 监听推理心跳更新进度
-const handleAccessHeartbeat = (data) => {
-  console.log('收到评估心跳', data)
+const handleAccessHeartbeat = async (data) => {
+  if (data.params.status === 'error') {
+    if (accessStatus !== 'error') {
+      accessStatus = 'error' 
+      let boxAttr = { confirmButtonText: '确定', showClose: false}
+      ElMessageBox.alert('评估过程出错，点击确定返回评估首页', '', boxAttr).then(async () => {
+        const requestData = {
+          operation: 'confirm_validating',
+          uid: localStorage.getItem('uid') || '',
+          authToken: localStorage.getItem('authToken') || '',
+          params: {},
+        }
+        
+        const response = await wsManager.sendMessage(requestData, "确认评估错误")
+        if (response.status !== ERR_CODE.SUCCESS) {
+          ElMessage.error("确认评估错误：", response.params.status)
+        }
+        
+        router.push('/ability-access')
+      })
+    }
+    return
+  } 
+
   if (data.params.percent === -1) {
     loading.value = true
     return
   }
+
   loading.value = false
   progress.value = data.params.percent * 100
-  
   currentAccessStatus = data.params.status
-  
+
   if (data.params.status === 'unconfirmed') {
     currentAccessStatus = 'finished'
     progress.value = 100
@@ -67,7 +99,7 @@ const handleAccessHeartbeat = (data) => {
     }
   } 
   sessionStorage.setItem('currentAccessStatus', currentAccessStatus)
-  console.log("currentAccessStatus: ", currentAccessStatus)
+  // console.log("currentAccessStatus: ", currentAccessStatus)
 }
 
 const getValResult = async () => {
@@ -77,13 +109,16 @@ const getValResult = async () => {
     authToken: localStorage.getItem('authToken') || '',
   }
   
-  const response = await Common.sendRequest(requestData, '请求能力评估结果')
+  const response = await wsManager.sendMessage(requestData, '获取能力评估结果')
   if (response.status !== ERR_CODE.SUCCESS) {
-    ElMessage.error('获取推理状态失败') 
+    ElMessage.error('获取能力评估结果') 
     return
   }
   
-  // TOOD: 展示结果 
+  currentAccessStatus = 'finished'
+  progress.value = 100
+  accessResult.value = response.params.result // 保存评估结果数据
+  sessionStorage.setItem('accessResult', JSON.stringify(accessResult.value)) // 存入sessionStorage
 }
 
 onMounted(async () => {
@@ -103,17 +138,15 @@ onMounted(async () => {
   
   // 从sessionStorage恢复thumbnails数据
   currentAccessStatus = sessionStorage.getItem('currentAccessStatus')
-  console.log("onMounted currentAccessStatus: ", currentAccessStatus)
   if (currentAccessStatus === 'finished') {
     progress.value = 100
   }
+
   const savedThumbnails = sessionStorage.getItem('thumbnails')
-  console.log("savedThumbnails: ", savedThumbnails)
   if (savedThumbnails) {
     thumbnails.value = JSON.parse(savedThumbnails)
     showPictureArea.value = thumbnails.value.length > 0
   }
-  console.log("thumbnails.value", thumbnails.value)
   
   // 确保WebSocket连接已建立
   if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
@@ -201,11 +234,15 @@ const handleMouseUp = (button) => {
       <!-- 内容区域 -->
       <div class="content-area">
         <!-- 进度条 -->
-        <div class="progress-section">
-          <div class="progress-bar">
-            <div class="progress" :style="{ width: progress + '%' }"></div>
-          </div>
-          <div class="progress-text">{{ Math.round(progress) }}%</div>
+        <div class="progress-container">
+          <span style="margin-right: 10px;">推理进度：</span> 
+          <el-progress 
+            :percentage="progress" 
+            :show-text="false"
+            :stroke-width="8"
+            style="width: 30%; text-align: left;">
+          </el-progress>
+          <div class="progress-text">{{ progress.toFixed(2) }}%</div>
         </div>
         
         <!--评估结果-->
@@ -227,30 +264,16 @@ const handleMouseUp = (button) => {
               </tr>
             </tbody>
           </table>
+          <div class="reAccess-button">
+            <el-button type="primary" @click="confirmAccess" :disabled="currentAccessStatus !== 'finished'">确认评估结果</el-button>
+          </div>
         </div>
-        <!-- 导出按钮 -->
-        <!--暂时隐藏导出按钮-->
-        <!-- <div class="export-button">
-          <button @click="exportImages">导出</button>
-        </div> -->
-        <div class="reAccess-button">
-          <el-button @click="reAccess" :disabled="currentAccessStatus !== 'finished'">重新开始评估</el-button>
-        </div>
-        
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-
-.progress-section {
-  margin: 0 auto 20px;
-  width: 40%;
-  display: flex;
-  align-items: center;
-}
-
 .progress-bar {
   width: 40%;
   height: 20px;
@@ -338,25 +361,6 @@ const handleMouseUp = (button) => {
   height: auto;
   border: 1px solid #ddd;
   border-radius: 3px;
-}
-
-.reAccess-button,
-.export-button {
-  margin-top: 20px;
-  text-align: center;
-}
-.reAccess-button button,
-.export-button button {
-  padding: 8px 20px;
-  background-color: #4a6baf;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.export-button button:hover {
-  background-color: #3a5a9f;
 }
 
 /* 大图弹窗样式 */
@@ -500,5 +504,17 @@ const handleMouseUp = (button) => {
   box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
   margin-top: 15px;
   width: 60%;
+}
+
+.progress-container {
+  display: flex;
+  align-items: center;
+  margin: 10px 0;
+  margin-left: 20px; /* 添加左边距 */
+}
+
+.progress-text {
+  margin-left: 10px;
+  min-width: 60px;
 }
 </style>

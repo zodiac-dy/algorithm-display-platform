@@ -8,6 +8,7 @@ import { ERR_CODE } from '../../utils/constants.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 let ip = sessionStorage.getItem('ip')
+let inferenceStatus = '' 
 
 // 路由
 const router = useRouter()
@@ -24,6 +25,10 @@ const loading = ref(false)
 
 // 导出图片使用，暂时不做 
 // const selectAllPics = ref(false)
+
+// 筛选界面进度条显示状态，进度条数值 
+const isFilterProcessVisible = ref(false)
+const filterProcess = ref(0)
 
 // 缩略图数据
 const thumbnails = ref([])
@@ -59,16 +64,7 @@ const handleFilterInferenceResult = async () => {
     return
   }
 
-  const { params } = response
-  const baseUrl = `http://${ip}:${params.port}${params.gateway}`
-  thumbnails.value = params.filelist.map(file => ({
-    id: file.name,
-    name: file.name,
-    src: `${baseUrl}/${file.thumb}`,
-    original: `${baseUrl}/${file.original_rel}`,
-    selected: false
-  }))
-  sessionStorage.setItem('thumbnails', JSON.stringify(thumbnails.value))
+  isFilterProcessVisible.value = true
 }
 
 // 弹窗相关状态
@@ -190,8 +186,31 @@ const confirmInferenceResult = async () => {
   }
 }
 
-// 监听推理心跳更新进度
-const handleInferenceHeartbeat = (data) => {
+// 推理心跳
+const handleInferenceHeartbeat = async (data) => {
+  if (data.params.status === 'error') {
+    if (inferenceStatus != 'error') {
+      inferenceStatus = 'error'
+      let boxAttr = { confirmButtonText: '确定', showClose: false}
+      ElMessageBox.alert('推理过程出错，点击确定返回推理首页', '', boxAttr).then(async () => {
+        const requestData = {
+          operation: 'confirm_inferencing',
+          uid: localStorage.getItem('uid') || '',
+          authToken: localStorage.getItem('authToken') || '',
+          params: {},
+        }
+        
+        const response = await wsManager.sendMessage(requestData, "确认推理错误")
+        if (response.status !== ERR_CODE.SUCCESS) {
+          ElMessage.error("确认推理错误：", response.params.status)
+        }
+        
+        router.push('/inference-demo')
+      })
+    } 
+    return
+  } 
+
   // console.log('收到推理心跳', data)
   if (data.params.percent === -1) {
     loading.value = true
@@ -230,8 +249,46 @@ const handleInferenceHeartbeat = (data) => {
   }
 }
 
+// 筛选
+const handleFilterHeartbeat = (data) => {
+  const { params } = data 
+  if (params.status === 'filtering') {
+    filterProcess.value = params.percent * 100 
+  } else if (params.status === 'finish') {
+    isFilterProcessVisible.value = false
+    const result = params.result
+    const baseUrl = `http://${ip}:${result.port}${result.gateway}`
+    thumbnails.value = result.filelist.map(file => ({
+      id: file.name,
+      name: file.name,
+      src: `${baseUrl}/${file.thumb}`,
+      original: `${baseUrl}/${file.original_rel}`,
+      selected: false
+    }))
+    sessionStorage.setItem('thumbnails', JSON.stringify(thumbnails.value))
+  } else if (params.status === 'error') {
+    let boxAttr = { confirmButtonText: '确定', showClose: false}
+    ElMessageBox.alert('推理过程出错，点击确定返回推理首页', '', boxAttr).then(() => {})
+  }
+}  
+
+// 添加WebSocket消息监听
+const messageHandler = (event) => {
+  const response = JSON.parse(event.data)
+  // console.log('收到消息:', response.operation) 
+  if (response.operation === 'inferenceheartbeat') {
+    handleInferenceHeartbeat(response)
+  } else if (response.operation === 'filterheartbeat') {
+    handleFilterHeartbeat(response)
+  }
+}
+
 onMounted(async () => {
   ip = sessionStorage.getItem('ip')
+
+  // 更新时间
+  Common.updateTime(currentTime)
+  setInterval(() => Common.updateTime(currentTime), 1000)
   
   // 从sessionStorage恢复thumbnails数据
   if (localStorage.getItem('isInferenceStateDone') === 'true') {
@@ -249,21 +306,20 @@ onMounted(async () => {
   if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
     await wsManager.connect()
   }
-  
-  // 注册心跳监听
-  wsManager.ws.addEventListener('message', (event) => {
-    const data = JSON.parse(event.data)
-    if (data.operation === 'inferenceheartbeat') {
-      handleInferenceHeartbeat(data)
-    }
-  })
-
-  // 更新时间
-  Common.updateTime(currentTime)
-  setInterval(() => Common.updateTime(currentTime), 1000)
+ 
+  // 主动推送监听
+  if (wsManager.ws) {
+    wsManager.ws.addEventListener('message', messageHandler)
+    window._currentMessageHandler = messageHandler
+  }
 })
 
 onBeforeUnmount(() => {
+  // 移除WebSocket消息监听
+  if (wsManager.ws && window._currentMessageHandler) {
+    wsManager.ws.removeEventListener('message', window._currentMessageHandler)
+    delete window._currentMessageHandler
+  }
 })
 
 // 获取当前时间
@@ -382,18 +438,16 @@ const handleMouseUp = (button) => {
           </div>
         </div>
       </div>
+      
+      <el-dialog v-model="isFilterProcessVisible" class="tip-dialog-filter" :show-close="false" :close-on-click-modal="false">
+        <p>筛选中</p>
+        <el-progress :percentage="filterProcess"/>
+      </el-dialog>
     </div>
   </div>
 </template>
 
 <style scoped>
-.progress-section {
-  margin: 0 auto 20px;
-  width: 40%;
-  display: flex;
-  align-items: center;
-}
-
 .progress-bar {
   /* width: 40%; */
   height: 20px;
@@ -710,6 +764,17 @@ const handleMouseUp = (button) => {
 .progress-text {
   margin-left: 10px;
   min-width: 60px;
+}
+
+.tip-dialog-filter {
+  width: 50%;
+}
+
+.tip-dialog-filter .el-dialog__body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
 }
 
 </style>

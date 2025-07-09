@@ -8,10 +8,11 @@ import debounce from 'lodash.debounce'
 import { ERR_CODE } from '../../utils/constants.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
+let noTaskCount = 0 // 无任务计数器
+let trainStatus = '' 
 
 // 路由
 const router = useRouter()
-let noTaskCount = 0 // 无任务计数器
 
 const loading = ref(false)
 
@@ -211,54 +212,89 @@ const goToHome = () => {
 }
 
 // 处理训练心跳响应
-const handleTrainHeartbeat = (response) => {
-  if (response.operation === 'trainheartbeat') {
-    if(noTaskCount >= 5) {
-      return // 超过5次无任务，不再处理
-    }
-
-    // 特殊处理：当状态为notask时，进度设为100%
-    if (response.params.status === 'unconfirmed' && noTaskCount < 5) {
-      noTaskCount++
-      // 清除定时器和事件监听
-      if (wsManager.ws) {
-        wsManager.ws.removeEventListener('message', handleTrainHeartbeat)
-      }
-      trainingProgress.value = 100
-      return
-    } else if (response.params.status !== 'notask') {
-      if (typeof response.params.percent === 'number') {
-        trainingProgress.value = response.params.percent * 100;
-      }
-      noTaskCount = 0 // 重置计数器
-    }
-
-    if (response.params.loss !== -1) {
-      initCharts()
-      //页面取消loading状态
-      loading.value = false
-      // 更新损失数据
-      const newData = {
-        iteration: lossData.value.length,
-        loss: response.params.loss
-      }
-      lossData.value.push(newData)
-
-      // 保存到历史数据队列
-      historyData.value.push(newData)
-      if (historyData.value.length > MAX_HISTORY_LENGTH) {
-        historyData.value.shift()
-      }
-    } else {
-      // 如果没有新的损失数据，不更新图表
-      loading.value = true
-    }
-
-    epoch.value = response.params.epoch
-    
-    // 保存到sessionStorage
-    sessionStorage.setItem('trainingHistory', JSON.stringify(historyData.value))
+const handleTrainHeartbeat = async (response) => {
+  if (response.operation !== 'trainheartbeat') {
+    return
   }
+
+  if (noTaskCount >= 5) {
+    return // 超过5次无任务，不再处理
+  }
+
+  const { params } = response
+  if (params.status === 'error') {
+    if (trainStatus !== 'error') {
+      trainStatus = 'error'
+      let boxAttr = { confirmButtonText: '确定', showClose: false}
+      ElMessageBox.alert('训练过程出错，点击确定返回训练首页', '', boxAttr).then(async () => {
+        const requestData = {
+          operation: 'confirm_training',
+          uid: localStorage.getItem('uid') || '',
+          authToken: localStorage.getItem('authToken') || '',
+          params: {},
+        }
+        
+        const response = await wsManager.sendMessage(requestData, "确认训练错误")
+        if (response.status !== ERR_CODE.SUCCESS) {
+          ElMessage.error("确认训练错误：", response.params.status)
+        }
+        
+        router.push('/model-training')
+      })
+    }  
+    return
+  } 
+
+  if (params.status === 'notask') {
+    // 清除定时器和事件监听
+    if (wsManager.ws) {
+      wsManager.ws.removeEventListener('message', handleTrainHeartbeat)
+    }
+    trainingProgress.value = 100
+    return
+  }
+
+  // 特殊处理：当状态为notask时，进度设为100%
+  if (params.status === 'unconfirmed' && noTaskCount < 5) {
+    noTaskCount++
+    // 清除定时器和事件监听
+    if (wsManager.ws) {
+      wsManager.ws.removeEventListener('message', handleTrainHeartbeat)
+    }
+    trainingProgress.value = 100
+    return
+  } else if (params.status !== 'notask') {
+    if (typeof params.percent === 'number') {
+      trainingProgress.value = params.percent * 100;
+    }
+    noTaskCount = 0 // 重置计数器
+  }
+
+  if (params.loss !== -1) {
+    initCharts()
+    //页面取消loading状态
+    loading.value = false
+    // 更新损失数据
+    const newData = {
+      iteration: lossData.value.length,
+      loss: params.loss
+    }
+    lossData.value.push(newData)
+
+    // 保存到历史数据队列
+    historyData.value.push(newData)
+    if (historyData.value.length > MAX_HISTORY_LENGTH) {
+      historyData.value.shift()
+    }
+  } else {
+    // 如果没有新的损失数据，不更新图表
+    loading.value = true
+  }
+
+  epoch.value = params.epoch
+  
+  // 保存到sessionStorage
+  sessionStorage.setItem('trainingHistory', JSON.stringify(historyData.value))
 }
 
 // 创建Web Worker

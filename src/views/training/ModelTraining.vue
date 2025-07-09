@@ -10,14 +10,12 @@ import { ERR_CODE } from '../../utils/constants.js'
 const router = useRouter()
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
-
 let count = 0
 
 // 获取当前时间
 const currentTime = ref('')
 
-function handleSubmit(next) {
-     
+function handleSubmit(next) {
   console.log('点击按钮')
   //模拟异步请求    
   handleStartTrain().then(() => {
@@ -521,7 +519,13 @@ const handleAlgorithmChange = async () => {
       authToken: localStorage.getItem('authToken') || ''
     }
     // console.log(paramRequestData)
-    const paramResponse = await wsManager.sendMessage(paramRequestData)
+    const paramResponse = await wsManager.sendMessage(paramRequestData, '请求参数列表')
+    if (paramResponse.status === 1) {
+      paramSchemeList.value = [
+        ...paramResponse.params.paramrecommendList.map(item => ({...item, isCustom: false})),
+        ...paramResponse.params.paramcustomList.map(item => ({...item, isCustom: true}))
+      ]
+    }
     
     // 获取用户列表
     const userRequestData = {
@@ -532,17 +536,10 @@ const handleAlgorithmChange = async () => {
       uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || ''
     }
-    // console.log(userRequestData)
-    const userResponse = await wsManager.sendMessage(userRequestData)
+    const userResponse = await wsManager.sendMessage(userRequestData, '获取用户列表')
+
     const weightRequestData = genWeightListRequest() 
     const weightResponse = await wsManager.sendMessage(weightRequestData)
-    
-    if (paramResponse.status === 1) {
-      paramSchemeList.value = [
-        ...paramResponse.params.paramrecommendList.map(item => ({...item, isCustom: false})),
-        ...paramResponse.params.paramcustomList.map(item => ({...item, isCustom: true}))
-      ]
-    }
 
     if (userResponse.status === 1 && !userResponse.isNull) {
       weightCreator.value = ''

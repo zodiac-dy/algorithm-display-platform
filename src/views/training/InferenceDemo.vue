@@ -62,7 +62,6 @@ const buttonStates = ref({
 
 // 权重设置相关
 const weightType = ref('')
-const networkScaleOptions = ref([])
 // 权重选项
 const weightOptions = [
   { value: 'preset', label: '预设权重' },
@@ -1767,11 +1766,6 @@ onBeforeUnmount(() => {
 
 }
 
-.weight-selection-container{
-  width: 60%;
-  margin-right: 10%;
-}
-
 /* 步骤区域样式 */
 .steps-area {
   display: flex;
@@ -1973,12 +1967,6 @@ onBeforeUnmount(() => {
   gap: 10px;
   margin-bottom: 20px;
   margin-right: 10%;
-}
-
-.weight-filter-area {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 15px;
 }
 
 .weight-creator,

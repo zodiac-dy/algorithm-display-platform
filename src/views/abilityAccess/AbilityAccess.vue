@@ -36,6 +36,18 @@ let weightID = ref('')
 // 智能体说明
 const algorithmScene = ref('')
 
+// 权重设置相关
+const weightType = ref('')
+const weightOptions = [
+  { value: 'preset', label: '预设权重' },
+  { value: 'user', label: '用户创建权重',
+    children: [
+      { value: 'completed', label: '已完成' },
+      { value: 'incompleted', label: '未完成' }
+    ]
+  },
+];
+
 // 构建权重请求数据 
 const genWeightListRequest = () => {
   const algorithmId = algorithmList.value.find(item => item.name === selectedAlgorithm.value)?.id
@@ -123,6 +135,48 @@ const getAlgorithmList = async () => {
     console.error('获取算法列表失败:', error)
   }
 }
+
+// 添加处理函数
+const handleWeightTypeChange = async (selectedValues) => {
+  try {
+    const requestData = genWeightListRequest()
+    if (!requestData) {
+      return
+    }
+
+    weightType.value = selectedValues[0] 
+    if (selectedValues[0] === 'preset') {
+      requestData.params.type = selectedValues[0]
+      const response = await wsManager.sendMessage(requestData, '预设权重')
+      if (response.status !== ERR_CODE.SUCCESS || response.isNull) {
+        ElMessage.error('设置权重类别失败')
+        return
+      }
+      updateWeightList(response)
+    
+    } else if (selectedValues[0] === 'user') {
+      requestData.params.type = selectedValues[1]
+      if (selectedValues[1] !== 'completed' && selectedValues[1] !== 'incompleted') {
+        ElMessage.error('未找到对应的算法ID');
+        return;
+      }
+
+      const response = await wsManager.sendMessage(requestData, '预设权重')
+      if (response.status !== ERR_CODE.SUCCESS || response.isNull) {
+        ElMessage.error('设置权重类别失败')
+        return
+      }
+      weightType.value = selectedValues[1] 
+      updateWeightList(response)
+
+    } else {
+      ElMessage.error('非法选项');
+      return;
+    }
+  } catch (error) {
+    console.error('处理权重类型选择时出错:', error);
+  }
+};
 
 // 处理算法选择
 const handleAlgorithmChange = async () => {
@@ -247,7 +301,7 @@ const getAbilityAccessState = async () => {
   if (response.params.state === 0) {
     getAlgorithmList() // 获取算法列表
   } 
-  else if (response.params.state === 1) {
+  else if (response.params.state === 1 || response.params.state === 2) {
     let tipContent = '能力评估正在进行中，点击确定跳转到能力评估运行页面'
     if (response.params.state === 2) {
       tipContent = '能力评估已完成，点击确定跳转到评估结果展示页面'
@@ -321,7 +375,8 @@ const handleStartEvaluate = async () => {
       authToken: localStorage.getItem('authToken') || '',
       params: {
         algorithmID: algorithmID.value,
-        weightID: weightID.value
+        weightID: weightID.value,
+        weightType: weightType.value,
       },
     }
     
@@ -445,8 +500,18 @@ const filteredWeightList = computed(() => {
             <div class="weight-selection">
               <!-- 智能体筛选区域 -->
               <div class="weight-filter-area">
+                <div class="weight-type filter-row">
+                  <span>权重类型：</span>
+                  <el-cascader 
+                    v-model="weightType"
+                    :options="weightOptions"
+                    @change="handleWeightTypeChange"
+                    clearable
+                  ></el-cascader>
+                </div>
+                
                 <!-- 智能体创建用户 -->
-                <div class="weight-creator">
+                <div class="weight-creator filter-row">
                   <span>智能体创建用户：</span>
                   <select v-model="weightCreator" @change="handleWeightCreatorChange">
                     <option value="">全部用户</option>
@@ -455,7 +520,7 @@ const filteredWeightList = computed(() => {
                 </div>
                 
                 <!-- 时间排序 -->
-                <div class="time-sort">
+                <div class="time-sort filter-row">
                   <span>时间排序方式：</span>
                   <select v-model="timeSort" @change="handleTimeSortChange">
                     <option value="latest">时间正序</option>
@@ -962,8 +1027,20 @@ const filteredWeightList = computed(() => {
 }
 
 .weight-filter-area {
-  display: flex;
   margin-bottom: 15px;
+  margin-right: 10%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.weight-filter-area span {
+  min-width: 100px;
+  display: inline-block;
+}
+
+.weight-filter-area .el-select {
+  width: 200px;
 }
 
 .weight-creator,
@@ -982,6 +1059,11 @@ const filteredWeightList = computed(() => {
 .weight-info {
   font-size: 14px;
   color: #666;
+}
+
+.weight-type {
+  display: flex;
+  align-items: center;
 }
 
 /* 内容区域样式 */
@@ -1031,12 +1113,9 @@ const filteredWeightList = computed(() => {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   height: auto;
 }
+
 .weight-selection {
-  background-color: white;
-  border-radius: 5px;
-  padding: 20px;
-  /* box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); */
-  height: auto;
+  margin-bottom: 20px;
 }
 
 /* 算法设置步骤样式 */
@@ -1099,5 +1178,15 @@ const filteredWeightList = computed(() => {
 .el-switch {
   margin-left: 40%;
   height: 25px;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+}
+
+.filter-row > span {
+  min-width: 120px;
+  text-align: left;
 }
 </style>

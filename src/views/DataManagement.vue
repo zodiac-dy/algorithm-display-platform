@@ -1789,14 +1789,13 @@ const goToDataAnnotation = () => {
           </div>
           
           <div class="action-buttons">
-            <!-- <button class="action-button" @click="temporaryLeave">暂离</button> -->
-            <button class="action-button" @click="distributeTask" :disabled="taskData.status !== 0" :style="{ backgroundColor: taskData.status !== 0 ? '#cccccc' : '#4a6baf' }">派发</button>
-            <button class="action-button" @click="completeSubpackage" :disabled="taskData.status !== 1" :style="{ backgroundColor: taskData.status !== 1 ? '#cccccc' : '#4a6baf' }">完成封包</button>
+            <el-button type="primary" :disabled="taskData.status !== 0" @click="distributeTask">派发</el-button>
+            <el-button type="primary" :disabled="taskData.status !== 1" @click="completeSubpackage">完成封包</el-button>
           </div>
         </div>
         
         <div class="right-panel">
-          <button class="import-process-button" @click="labelTaskImportProcess(task.id)">进程导入</button>
+          <el-button type="primary" @click="labelTaskImportProcess(taskData.id)">进程导入</el-button>
           <div class="process-list" style="max-height: 400px; overflow-y: auto;">
             <div v-for="(process, index) in processes" :key="index" class="process-item">
               <div class="process-name">{{ process.name }}</div>
@@ -1808,12 +1807,12 @@ const goToDataAnnotation = () => {
                   <div class="distributing-progress" :style="{ width: process.distributing / process.total * 100 + '%', 'background-color': '#409EFF' }" :title="'派发中：' + process.distributing"></div>
                   <div class="others-progress" :style="{ width: process.others / process.total * 100 + '%', 'background-color': '#FF6347' }" :title="'未审核：' + process.others"></div>
                 </div>
-                <button class="review-button" @click="reqAuditContent(taskData, process)" :disabled="process.status !== Constant.TASK_STATUS.DOING" :style="{ backgroundColor: (process.status != Constant.TASK_STATUS.DOING) ? '#cccccc' : '#4a6baf' }">审核</button>
+                <el-button type="primary" class="review-button" @click="reqAuditContent(taskData, process)" :disabled="process.status !== Constant.TASK_STATUS.DOING">审核</el-button>
               </div>
             </div>
           </div>
 
-          <el-dialog v-model="isAuditProcessVisible" :width="'50%'" class="tip-dialog" :show-close="false" :close-on-click-modal="false">
+          <el-dialog v-model="isAuditProcessVisible" class="tip-dialog" :show-close="false" :close-on-click-modal="false">
             <p>审核内容生成中</p>
             <el-progress :percentage="auditProcess"/>
           </el-dialog>
@@ -2557,7 +2556,11 @@ const goToDataAnnotation = () => {
   /* width: 90%; */
   margin-left: 10px;
 }
-.review-button,
+
+.review-button {
+  margin-left: 10px;
+}
+
 .import-process-button {
   background-color: #4a6baf;
   color: white;
@@ -2707,7 +2710,9 @@ const goToDataAnnotation = () => {
 }
 
 .thumbnail.active {
-  border-color: #4a6baf;
+  border-color: #e74413;
+  border-width: 3px; /* 增加边框宽度 */
+  box-shadow: 0 0 5px rgba(74, 107, 175, 0.5); /* 可选：添加阴影增强效果 */
 }
 
 .thumbnail.processed {
@@ -2786,6 +2791,10 @@ const goToDataAnnotation = () => {
 
 .avatar > div:not(:last-child) {
   border-right: 1px solid var(--el-border-color);
+}
+
+.tip-dialog {
+  width: 50%;
 }
 
 .tip-dialog .el-dialog__body {
