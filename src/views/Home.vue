@@ -712,16 +712,29 @@ onMounted(async () => {
       </div>
       
       <div class="settings-content">
-        <div v-if="activeSettingTab === 'sysInfo'">
+        <div v-if="activeSettingTab === 'sysInfo'" style="height: 100%; display: flex; flex-direction: column;">
           <h3>系统信息</h3>
-          <div class="setting-item">
-            <div class="setting-row">
-              <h4>版本号</h4>
-              <span>{{ personSettingsCache.SysInfo.Version }}</span>
+          <div class="setting-item" style="display: flex; flex-direction: column; justify-content: space-between; flex-grow: 1;">
+            <div>
+              <div class="setting-row">
+                <h4>版本号</h4>
+                <span>{{ personSettingsCache.SysInfo.Version }}</span>
+              </div>
+              <!-- <div class="setting-row">
+                <h4>描述信息</h4>
+                <span v-html="personSettingsCache.SysInfo.Desription.replace(/\n/g, '<br>')"></span>
+              </div> -->
+              <div class="setting-row">
+                <h4>描述信息</h4>
+                <span v-html="personSettingsCache.SysInfo.Desription.replace(/\n/g, '<br>')" 
+                      style="background-color: #f5f5f5; padding: 8px; display: inline-block; border-radius: 4px;
+                             max-height: 100px; overflow-y: auto; width: 100%;">
+                </span>
+              </div>
             </div>
-            <div class="setting-row">
-              <h4>描述信息</h4>
-              <span>{{ personSettingsCache.SysInfo.Desription }}</span>
+            <div class="image-row" style="display: flex; gap: 20px; margin-top: auto; justify-content: center;">
+              <img src="/pic/icons/logo_yaoguang.jpg" style="width: 15%;" />
+              <img src="/pic/icons/logo_navi.jpg" style="width: 15%;" />
             </div>
           </div>
         </div>

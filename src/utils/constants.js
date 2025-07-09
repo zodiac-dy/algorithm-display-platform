@@ -17,5 +17,6 @@ export const ENV_TEST_MODE = false
 export const ERR_CODE = {
   SUCCESS: 1,
   AUTO_LIMIT: -1, // 权限不足
+  PROCESS_TASK_NOT_MATCH: -10, // 进程和任务不匹配 
   NOT_LOGIN: -114514, // 未登录 
 } 

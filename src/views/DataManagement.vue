@@ -308,6 +308,7 @@ const labelTaskImportProcess = async (taskId) => {
       const { port, gateway, session_id: sessionId } = response.params;
       session_id = sessionId;
       await uploadFile(file, session_id, port, gateway);
+      ElMessage.success('开始上传文件完成');
       
       // 上传完成后，等待后端确认完成
       const uploadRequestData = {
@@ -321,7 +322,11 @@ const labelTaskImportProcess = async (taskId) => {
       
       response = await wsManager.sendMessage(uploadRequestData, '导入子进程完成');
       if (response.status !== ERR_CODE.SUCCESS) {
-        ElMessage.error('请求后端回复异常')
+        if (response.status === ERR_CODE.PROCESS_TASK_NOT_MATCH) {
+          ElMessage.error('当前正在导入的子进程不是此任务的子进程')
+        } else {
+          ElMessage.error('请求后端回复异常')
+        } 
         return; 
       }
       
