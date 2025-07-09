@@ -581,7 +581,7 @@ const handleNextStep = async () => {
         return
       }
     } else {
-      if (!selectedWeight.value || networkScale.value === '') {
+      if (!selectedWeight.value || selectedWeight.value === '') {
         ElMessage.error('请先选择智能体')
         return
       }

@@ -260,27 +260,15 @@ const handleVideoChange = (event) => {
 // 上传文件
 const uploadDataset = async () => {
   const now = Date.now();
-  // 2秒内重复点击则忽略
   if (now - lastClickTime.value < 1000) return;
   lastClickTime.value = now;
-  // const files = document.getElementById('fileInput').files;
-  // console.log(files)
-  // console.log("=======")
-  // console.log(uploadFiles.value)
-
   if (uploadFiles.value.length === 0) {
     ElMessage.warning('请先选择文件');
     return;
   }
-  // console.log(uploadFiles.url)
-  // console.log("---")
-  // console.log("inference uploadFiles", uploadFiles)
 
   // 直接使用上传的文件对象
   const fileObjects = uploadFiles.value;
-
-// console.log(fileObjects)
-
   try {
     // 计算总大小
     totalSize = uploadFiles.value.reduce((sum, fileInfo) => sum + (fileInfo.file?.size || fileInfo.size), 0);
@@ -300,12 +288,8 @@ const uploadDataset = async () => {
       },
       authToken: localStorage.getItem('authToken') || ''
     }
-    console.log("requestData", requestData)
     // 发送rawdataimport请求获取端口和网关信息
-    const response = await wsManager.sendMessage(requestData);
-    
-    console.log("response", response)
-    
+    const response = await wsManager.sendMessage(requestData, '上传本地文件');
     if (response.status === 1) {
       const port = response.params.port; // 获取端口
       const gateway = response.params.gateway; // 获取网关
@@ -325,22 +309,15 @@ const uploadDataset = async () => {
     
       // 保存handler引用以便后续移除
       window._currentMessageHandler = messageHandler;
-    
-    
+
       // 开始上传所有文件
       ElMessage.success('开始上传文件...');
       await Promise.all(fileObjects.map(file => 
         uploadFile(file, session_id, port, gateway)
       ));
-      // await Promise.all(uploadFiles.value.map(fileInfo => 
-      //   uploadFile(fileInfo.file || fileInfo, session_id, port, gateway)
-      // ));
-    
+
       ElMessage.success('所有文件上传完成');
     }
-
-
-    
   } catch (error) {
     console.error('上传出错:', error);
     ElMessage.error('上传失败');
@@ -348,8 +325,6 @@ const uploadDataset = async () => {
 }
 
 const uploadFile = async (file, sessionId, port, gateway) => {
-  
-  
   const CHUNK_SIZE = 1024 * 1024; // 1MB
   
   // 使用动态地址建立新的WebSocket连接
@@ -361,24 +336,12 @@ const uploadFile = async (file, sessionId, port, gateway) => {
   });
   
   let fileUploaded = 0;
-  
   try {
-    // 确保file是有效的File对象
-    // if (!file.arrayBuffer) {
-    //   throw new Error('无效的文件对象111');
-    // }
-    // console(111111)
-    // 统一处理两种文件对象结构
     const fileObj = file.file || file;
-    // console.log("inference fileObj", fileObj)
-    // console.log(file)
-    // 验证文件对象是否支持arrayBuffer方法
     if (!fileObj.arrayBuffer) {
       throw new Error('文件对象不支持arrayBuffer方法');
     }
     
-    // console.log(fileObj)
-
     const requestData = {
       session_id: sessionId,
       name: fileObj.name,
