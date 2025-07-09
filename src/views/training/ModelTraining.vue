@@ -261,6 +261,7 @@ const handleWeightTypeChange = async (selectedValues) => {
         label: item,
         value: item
       }))
+      weightList.value = []
 
       isWeightTypeNone.value = true 
     } else {
@@ -561,21 +562,30 @@ const lastClickTime = ref(0);
 // 处理下一步按钮点击
 const handleNextStep = async () => {
   const now = Date.now();
-  // 2秒内重复点击则忽略
   if (now - lastClickTime.value < 1000) return;
   lastClickTime.value = now;
-  console.log("点击按钮handleNextStep")
   if (currentStep.value === 1) {
     if (!selectedAlgorithm.value) {
       ElMessage.error('请先选择算法')
       return
     }
+
     if (!selectedParamScheme.value) {
       ElMessage.error('请先选择参数方案')
       return
     }
-    // console.log("selectedWeight.value", selectedWeight.value)
-    // console.log("selectedParamScheme.value", weightList.value)
+    
+    if (isWeightTypeNone.value) {
+      if (!networkScale.value || networkScale.value === '') {
+        ElMessage.error('请先选择网络规模')
+        return
+      }
+    } else {
+      if (!selectedWeight.value || networkScale.value === '') {
+        ElMessage.error('请先选择智能体')
+        return
+      }
+    }
 
     try {
       if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
