@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { wsManager } from '../utils/websocket'
@@ -109,7 +109,6 @@ const reviewData = ref({
   processId: 1,
   currentImageIndex: 0,
   imageTotal: 0, // 图片总数
-  progress: 0
 })
 
 // 右键菜单显示状态
@@ -148,13 +147,11 @@ const openFileSelector = () => {
   uploadFiles.value = []
 }
 
-function handleSubmit(next) {
-     
-  console.log('点击自动筛选按钮')
-  //模拟异步请求    
+function handleSubmit(next) {
+  // console.log('点击自动筛选按钮')
   startAutoFilter().then(() => {
-  next()
-})
+    next()
+  })
 }
 
 // 上传文件
@@ -228,7 +225,7 @@ const uploadFile = async (file, sessionId, port, gateway) => {
   try {
     // 确保file是有效的File对象
     if (!file.arrayBuffer) {
-      throw new Error('无效的文件对象111');
+      throw new Error('无效的文件对象');
     }
 
     // 验证文件对象是否支持arrayBuffer方法
@@ -254,16 +251,6 @@ const uploadFile = async (file, sessionId, port, gateway) => {
       dataWs.send(await chunk.arrayBuffer());
       fileUploaded += chunk.size;
       uploadedSize += chunk.size;
-      
-      // 下面添加对元素是否存在的检查，避免出现空指针错误。
-      // const progress = (uploadedSize / totalSize * 100).toFixed(1);
-      // const progressBar = document.querySelector('.upload-progress-bar');
-      // if (progressBar) {
-      //   progressBar.style.width = `${progress}%`;
-      // } else {
-      //   console.error('进度条元素未找到'); 
-      // }
-      
       offset += chunk.size;
     }
   } catch (error) {
@@ -862,12 +849,27 @@ const handleConfirmSelection = async () => {
   }
 }
 
+const updateScrollPosition = () => {
+  const container = document.querySelector('.thumbnails-container');
+  const thumbnail = document.querySelectorAll('.thumbnail')[reviewData.value.currentImageIndex];
+  if (container && thumbnail) {
+    const containerWidth = container.offsetWidth;
+    const thumbnailLeft = thumbnail.offsetLeft;
+    const thumbnailWidth = thumbnail.offsetWidth;
+    container.scrollTo({
+      left: thumbnailLeft - (containerWidth / 2) + (thumbnailWidth / 2),
+      behavior: 'smooth'
+    });
+  }
+}
+
 // 处理缩略图点击事件
 const selectImage = (index) => {
   reviewData.value.currentImageIndex = index
-  // 根据当前选中图片的索引更新进度条位置
-  reviewData.value.progress = Math.floor((index / (reviewData.value.images.length - 1)) * 100)
   resetZoom()
+  nextTick(() => {
+    updateScrollPosition()
+  });
 }
 
 // 处理图片审核操作
@@ -895,29 +897,26 @@ const handleImageReview = async (op) => {
     // 根据操作类型更新图片状态
     const response = await wsManager.sendMessage(requestData, '处理图片审核操作');
     if (response.status !== ERR_CODE.SUCCESS) {
-      ElMessage.error('请求后端回复异常')
+      ElMessage.error('请求图片审核失败')
       return
     }
-    
+
     // 更新数据，当前图片索引+1
     currentImage.status = auditData.status;
-    let curIndex = reviewData.value.currentImageIndex  
-    if (curIndex < reviewData.value.images.length - 1) {
-      curIndex++ 
-      reviewData.value.currentImageIndex = curIndex 
-      reviewData.value.progress = Math.floor((curIndex / (reviewData.value.images.length - 1)) * 100)
+    currentImage.auditStatus = auditData.action;
+    if (reviewData.value.currentImageIndex < reviewData.value.images.length - 1) {
+      reviewData.value.currentImageIndex++ 
       resetZoom()
+
+      // 计算并设置缩略图滚动位置
+      nextTick(() => {
+        updateScrollPosition()
+      });
     }
   } catch (error) {
-    console.error('xxx失败:', error)
-    ElMessage.error('xxx失败')
+    console.error('审核图片失败:', error)
+    ElMessage.error('审核图片失败')
   } 
-}
-
-// 更新进度条位置
-const updateProgressPosition = (position) => {
-  // 根据进度条位置更新当前图片索引
-  reviewData.value.currentImageIndex = Math.floor(position / 100 * (reviewData.value.images.length - 1))
 }
 
 // 请求显示审核内容
@@ -935,15 +934,13 @@ const reqAuditContent = async (task, process) => {
 
     let response = await wsManager.sendMessage(requestData, '请求审核内容')
     if (response.status !== ERR_CODE.SUCCESS) {
-      ElMessage.error('请求后端回复异常')
+      ElMessage.error('请求审核内容失败')
       return
     }
 
-    ElMessage.success('正在生成审核内容')
     isPageDMDisabled.value = true
     isAuditProcessVisible.value = true 
     auditProcess.value = 0 
-
   } catch (error) {
     console.error('请求审核出错:', error);
     ElMessage.error('请求审核失败')
@@ -972,7 +969,6 @@ const handleAuditContentGenerateDone = async (response) => {
       processId: process_id,
       imageTotal: process_total, // 意思为图片总数
       currentImageIndex: 0,
-      progress: 0,
       images : process_image_list.map(file => ({
         name: file.name,
         thumbUrl: `${baseUrl}/${file.thumb}`,
@@ -1321,32 +1317,6 @@ const startFilter = async () => {
       ...file,
       url: `${baseUrl.value}/${file.thumb}`,
     }));
-    // console.log("baseUrl.value :", baseUrl.value)
-    // console.log("allFiles.value :", allFiles.value)
-    ElMessage.success('筛选请求已发送');
-  } catch (error) {
-    console.error('筛选请求出错:', error);
-    ElMessage.error('筛选请求出错');
-  }
-};
-
-const viewOriginalData = async () => {
-  contextMenuCtrl.value.visible = false
-  try {
-    const response = await wsManager.send({
-      operation: 'filter',
-      uid: 'user-id',
-      params: { id: currentDataset.value.datasetId },
-      authToken: 'token'
-    });
-    
-    if (response.status !== ERR_CODE.SUCCESS) {
-      ElMessage.error('筛选请求失败');
-      return
-    }
-
-    allFiles.value = response.params;
-    filterDialogVisible.value = true;
     ElMessage.success('筛选请求已发送');
   } catch (error) {
     console.error('筛选请求出错:', error);
@@ -1819,7 +1789,7 @@ const goToDataAnnotation = () => {
           </div>
           
           <div class="action-buttons">
-            <button class="action-button" @click="temporaryLeave">暂离</button>
+            <!-- <button class="action-button" @click="temporaryLeave">暂离</button> -->
             <button class="action-button" @click="distributeTask" :disabled="taskData.status !== 0" :style="{ backgroundColor: taskData.status !== 0 ? '#cccccc' : '#4a6baf' }">派发</button>
             <button class="action-button" @click="completeSubpackage" :disabled="taskData.status !== 1" :style="{ backgroundColor: taskData.status !== 1 ? '#cccccc' : '#4a6baf' }">完成封包</button>
           </div>
@@ -1904,15 +1874,6 @@ const goToDataAnnotation = () => {
               <img :src="image.thumbUrl" alt="缩略图">
               <div class="thumbnail-status" :style="{ color: AUDIT_ST_SHOW_MAP[image.auditStatus]?.color }">{{ AUDIT_ST_SHOW_MAP[image.auditStatus]?.text }}</div> 
             </div>
-          </div>
-          
-          <!-- 进度条 -->
-          <div class="progress-slider-container">
-            <input type="range" class="progress-slider" 
-                   v-model="reviewData.progress" 
-                   @input="updateProgressPosition(reviewData.progress)" 
-                   min="0" max="100" step="1">
-            <!-- <div class="progress-text">{{ reviewData.progress }}%</div>s -->
           </div>
         </div>
         
@@ -2769,34 +2730,6 @@ const goToDataAnnotation = () => {
   font-size: 12px;
   padding: 2px 4px;
   text-align: center;
-}
-
-/* 进度条 */
-.progress-slider-container {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.progress-slider {
-  flex: 1;
-  height: 8px;
-  -webkit-appearance: none;
-  appearance: none;
-  background: #e0e0e0;
-  border-radius: 4px;
-  outline: none;
-}
-
-.progress-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  background: #4a6baf;
-  border-radius: 50%;
-  cursor: pointer;
 }
 
 /* 底部按钮区 */
