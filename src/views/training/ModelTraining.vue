@@ -624,16 +624,6 @@ const handleStartTrain = async () => {
   const algorithmId = algorithmList.value.find(item => item.name === selectedAlgorithm.value)?.id
   const paramId = paramSchemeList.value.find(item => item.id === selectedParamScheme.value)?.id
   const weightId = weightList.value.find(item => item.id === selectedWeight.value)?.id
-
-  // console.log('selectedAlgorithm.value:', selectedAlgorithm.value)
-  // console.log('selectedParamScheme.value:', selectedParamScheme.value)
-  // console.log('selectedWeight.value:', selectedWeight.value)
-  // console.log('algorithmList.value:', algorithmList.value)
-  // console.log('paramSchemeList.value:', paramSchemeList.value)
-  // console.log('weightList.value:', weightList.value)
-  // console.log('algorithmId:', algorithmId)
-  // console.log('paramId:', paramId)
-  // console.log('weightId:', weightId)
   try {
     if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
       await wsManager.connect()
@@ -654,14 +644,13 @@ const handleStartTrain = async () => {
       }
     }
 
-    // console.log('requestData:', requestData)
     const response = await wsManager.sendMessage(requestData, '开始训练')
     if (response.status !== ERR_CODE.SUCCESS) {
-      ElMessage.error('后端无法访问：' + response.state)
+      ElMessage.error('开始训练失败')
       return
     }
+
     router.push('/training')
-  
   } catch (error) {
     console.error('开始训练失败:', error)
     ElMessage.error('开始训练失败')

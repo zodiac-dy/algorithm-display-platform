@@ -345,6 +345,7 @@ const submitRegister = async () => {
     const response = await wsManager.sendMessage(requestData, '注册新用户')
     if (response.status === ERR_CODE.SUCCESS) {
       ElMessage.success('注册新用户成功')
+      closeRegisterDialog()
     } else {
       ElMessage.error('注册新用户失败, 错误码：' + response.status)
     }
@@ -683,9 +684,6 @@ onMounted(async () => {
           <div class="remember-password" style="display: flex; align-items: center; margin-top: 15px;">
             <input type="checkbox" id="remember" v-model="loginForm.rememberPassword" style="margin-left: 5px; margin-right: 5px;">
             <label for="remember">记住密码</label>
-          </div>
-          <div class="submit-register-button">
-            <button @click="handleRegister">注册</button>
           </div>
         </div>
         
