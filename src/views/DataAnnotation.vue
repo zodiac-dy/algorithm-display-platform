@@ -337,10 +337,13 @@ const handleUpload = async () => {
       },
       authToken: 'string'
     })
-    if (response.status === ERR_CODE.SUCCESS) {
-      annotationTasks.value = response.params
-      ElMessage.success('创建任务成功')
+    if (response.status !== ERR_CODE.SUCCESS) {
+      ElMessage.success('创建任务失败')
+      return
     }
+
+    annotationTasks.value = response.params
+    ElMessage.success('创建任务成功')
   } catch (error) {
     console.error('创建任务失败:', error)
     ElMessage.error('创建任务失败')
@@ -384,7 +387,6 @@ const handleStartLabelProcess = async (row) => {
     isPageDisabled.value = false 
     isLabelTipDialogDisabled.value = false 
     if (response.status === ERR_CODE.SUCCESS) {
-      // 更新本地标注任务列表数据
       updateAnnotationTaskData(response, true)
     }
   } catch (error) {
@@ -421,14 +423,15 @@ const handleConfirmDeleteLabelProcess = async () => {
   }
   
   const response = await wsManager.sendMessage(requestData, '删除标注子进程')
-  if (response.status === ERR_CODE.SUCCESS) {
-    ElMessage.success('删除标注子进程成功');
-    updateAnnotationTaskData(response, true) 
-    // console.log('删除标注子进程成功', taskList.value) 
-  } else {
+  if (response.status !== ERR_CODE.SUCCESS) {
     console.error('确认删除标注子进程失败:', error)
     ElMessage.error('确认删除标注子进程失败')
+    return
   }
+
+  ElMessage.success('删除标注子进程成功');
+  updateAnnotationTaskData(response, true) 
+  // console.log('删除标注子进程成功', taskList.value) 
 }
 
 // 标注子进程封包
@@ -449,14 +452,17 @@ const handleCompleteLabelProcess = async (row) => {
     } 
 
     let response = await wsManager.sendMessage(requestData, '封包');
-    if (response.status === ERR_CODE.SUCCESS) {
-      // 更新本地标注任务列表数据
-      updateAnnotationTaskData(response, true);
-      ElMessageBox.alert('封包成功', '提示', {
-        confirmButtonText: '确定',
-        callback: () => {}
-      });
+    if (response.status !== ERR_CODE.SUCCESS) {
+      ElMessage.error('封包失败')
+      return
     }
+
+    // 更新本地标注任务列表数据
+    updateAnnotationTaskData(response, true);
+    ElMessageBox.alert('封包成功', '提示', {
+      confirmButtonText: '确定',
+      callback: () => {}
+    });
   } catch (error) {
     console.error('封包失败:', error)
     ElMessage.error('封包失败')

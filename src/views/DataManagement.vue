@@ -498,13 +498,14 @@ const handleGetTaskDetail = async (row) => {
       response = await wsManager.sendMessage(requestData, '获取标注任务详情')
     } 
 
-    if (response.status === ERR_CODE.SUCCESS) {
-      updateTaskDetails(row, response)
-      taskDetailDialogVisible.value = true
-      // console.log('请求任务列表详情数据', taskList.value) 
-    } else {
+    if (response.status !== ERR_CODE.SUCCESS) {
       ElMessage.error('请求标注任务详情失败')
+      return
     }
+
+    updateTaskDetails(row, response)
+    taskDetailDialogVisible.value = true
+    // console.log('请求任务列表详情数据', taskList.value) 
   } catch (error) {
     console.error('请求标注任务详情失败:', error)
     ElMessage.error('请求标注任务详情失败')
@@ -559,13 +560,14 @@ const handleConfirmDeleteTask = async () => {
   }
 
   const response = await wsManager.sendMessage(requestData, '删除标注任务')
-  if (response.status === ERR_CODE.SUCCESS) {
-    ElMessage.success('删除标注任务成功');
-    updateTaskList(response, true) 
-    // console.log('删除标注任务成功', taskList.value) 
-  } else {
+  if (response.status !== ERR_CODE.SUCCESS) {
     ElMessage.error('删除标注任务失败')
+    return
   }
+
+  ElMessage.success('删除标注任务成功');
+  updateTaskList(response, true) 
+  // console.log('删除标注任务成功', taskList.value) 
 }
 
 // 派发任务 
@@ -603,28 +605,30 @@ const distributeTask = async () => {
       response = await wsManager.sendMessage(requestData, '派发任务')
     }
 
-    if (response.status === ERR_CODE.SUCCESS) {
-      await ElMessageBox.alert(`进程已成功派发，请及时取走文件，文件路径为：${response.params.process_url}`, '提示', {
-        confirmButtonText: '确定'
-      });
-      
-      const requestData = {
-        operation: 'labeltask_info',
-        uid: localStorage.getItem('uid') || '',
-        authToken: localStorage.getItem('authToken') || '',
-        params: { task_id: taskData.value.id }
-      };
-      
-      response = await wsManager.sendMessage(requestData, '获取标注任务详情');
-      if (response.status === ERR_CODE.SUCCESS) {
-        updateTaskDetails(null, response)
-        // console.log('请求任务列表详情数据', taskList.value) 
-      } else {
-        ElMessage.error('请求标注任务详情失败')
-      }
-    } else {
+    if (response.status !== ERR_CODE.SUCCESS) {
       ElMessage.error(response.message || '任务派发失败');
+      return
     }
+
+    await ElMessageBox.alert(`进程已成功派发，请及时取走文件，文件路径为：${response.params.process_url}`, '提示', {
+      confirmButtonText: '确定'
+    });
+
+    const requestData = {
+      operation: 'labeltask_info',
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || '',
+      params: { task_id: taskData.value.id }
+    };
+    
+    response = await wsManager.sendMessage(requestData, '获取标注任务详情');
+    if (response.status !== ERR_CODE.SUCCESS) {
+      ElMessage.error('请求标注任务详情失败')
+      return
+    }
+    
+    updateTaskDetails(null, response)
+    // console.log('请求任务列表详情数据', taskList.value) 
   } catch (error) {
     console.error('任务派发出错:', error);
     ElMessage.error('任务派发失败');
@@ -746,17 +750,18 @@ const handleCreate = async () => {
       response = await wsManager.sendMessage(requestData, '获取数据包')
     }
     
-    if (response.status === ERR_CODE.SUCCESS) {
-      dataPackageList.value = response.params.map(pkg => ({
-        id: pkg.id,
-        size: pkg.size,
-        attribute: pkg.attribute,
-        lastModified: pkg.last_modified
-      }))
-      dataPackageDialogVisible.value = true
-    } else {
+    if (response.status !== ERR_CODE.SUCCESS) {
       ElMessage.error('获取数据包失败')
+      return
     }
+
+    dataPackageList.value = response.params.map(pkg => ({
+      id: pkg.id,
+      size: pkg.size,
+      attribute: pkg.attribute,
+      lastModified: pkg.last_modified
+    }))
+    dataPackageDialogVisible.value = true
   } catch (error) {
     console.error('获取数据包出错:', error)
     ElMessage.error('获取数据包失败')
@@ -843,13 +848,14 @@ const handleConfirmSelection = async () => {
       response = await wsManager.sendMessage(requestData, '创建标注任务')
     }
 
-    if (response.status === ERR_CODE.SUCCESS) {
-      updateTaskList(response)
-      dataPackageDialogVisible.value = false
-      ElMessage.success('创建标注任务成功')
-    } else {
+    if (response.status !== ERR_CODE.SUCCESS) {
       ElMessage.error('创建标注任务失败')
+      return 
     }
+
+    updateTaskList(response)
+    dataPackageDialogVisible.value = false
+    ElMessage.success('创建标注任务成功')
   } catch (error) {
     console.error('创建标注任务出错:', error)
     ElMessage.error('创建标注任务失败')
@@ -1108,13 +1114,14 @@ const getAnnotationList = async () => {
       response = await wsManager.sendMessage(requestData, '获取标注任务列表')
     }
     
-    if (response.status === ERR_CODE.SUCCESS) {
-      updateTaskList(response)
-      taskListDialogVisible.value = true
-      // console.log('任务列表数据', taskList.value) 
-    } else {
+    if (response.status !== ERR_CODE.SUCCESS) {
       ElMessage.error('请求标注任务列表失败')
+      return
     }
+
+    updateTaskList(response)
+    taskListDialogVisible.value = true
+    // console.log('任务列表数据', taskList.value) 
   } catch (error) {
     console.error('请求标注任务列表失败:', error)
     ElMessage.error('请求标注任务列表失败')
@@ -1333,13 +1340,14 @@ const viewOriginalData = async () => {
       authToken: 'token'
     });
     
-    if (response.status === ERR_CODE.SUCCESS) {
-      allFiles.value = response.params;
-      filterDialogVisible.value = true;
-      ElMessage.success('筛选请求已发送');
-    } else {
+    if (response.status !== ERR_CODE.SUCCESS) {
       ElMessage.error('筛选请求失败');
+      return
     }
+
+    allFiles.value = response.params;
+    filterDialogVisible.value = true;
+    ElMessage.success('筛选请求已发送');
   } catch (error) {
     console.error('筛选请求出错:', error);
     ElMessage.error('筛选请求出错');
@@ -1426,12 +1434,13 @@ const confirmFilter = async () => {
       authToken: localStorage.getItem('authToken') || ''
     }
     const response = await wsManager.sendMessage(requestData, '确定筛选结果');
-    if (response.status === ERR_CODE.SUCCESS) {
-      ElMessage.success('筛选结果已保存');
-      filterDialogVisible.value = false;
-    } else {
+    if (response.status !== ERR_CODE.SUCCESS) {
       ElMessage.error('筛选结果保存失败');
+      return 
     }
+
+    ElMessage.success('筛选结果已保存');
+    filterDialogVisible.value = false;
   } catch (error) {
     console.error('筛选结果保存出错:', error);
     ElMessage.error('筛选结果保存出错');

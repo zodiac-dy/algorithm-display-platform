@@ -266,21 +266,19 @@ const handleLogin = async () => {
       data: response
     })
 
-    // console.log(logger.getStoredLogs(response.operation))
-
     // 处理响应
-    if (response.status === ERR_CODE.SUCCESS) {
-      // 登录成功
-      closeLoginDialog()
-      // 保存用户名和token到localStorage
-      localStorage.setItem("username", loginForm.username)
-      localStorage.setItem("uid", response.uid)
-      localStorage.setItem("authToken", response.authToken)
-      localStorage.setItem("isAdmin", response.params.charactor === '0')
-    } else {
-      // 登录失败
+    if (response.status !== ERR_CODE.SUCCESS) {
       errorMessage.value = '密码错误，请重新输入！'
+      return 
     }
+
+    // 登录成功
+    closeLoginDialog()
+    // 保存用户名和token到localStorage
+    localStorage.setItem("username", loginForm.username)
+    localStorage.setItem("uid", response.uid)
+    localStorage.setItem("authToken", response.authToken)
+    localStorage.setItem("isAdmin", response.params.charactor === '0')
   } catch (error) {
     await logger.logError(error)
     console.error('登录请求失败:', error)
