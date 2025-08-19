@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted , onBeforeUnmount} from 'vue'
+import { ref, onMounted, onBeforeUnmount, nextTick} from 'vue'
 import { useRouter } from 'vue-router'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -137,10 +137,12 @@ const handleWeightTypeChange = async (selectedValues) => {
   try {
     const requestData = genWeightListRequest()
     if (!requestData) {
+      nextTick(() => {
+        weightType.value = null
+      })
       return
     }
 
-    weightType.value = selectedValues[0] 
     if (selectedValues[0] === 'preset') {
       requestData.params.type = selectedValues[0]
       const response = await wsManager.sendMessage(requestData, '预设权重')
@@ -148,6 +150,8 @@ const handleWeightTypeChange = async (selectedValues) => {
         ElMessage.error('设置权重类别失败')
         return
       }
+
+      weightType.value = selectedValues[0]
       updateWeightList(response)
     
     } else if (selectedValues[0] === 'user') {
@@ -157,6 +161,7 @@ const handleWeightTypeChange = async (selectedValues) => {
         return;
       }
 
+      weightType.value = selectedValues[0]
       const response = await wsManager.sendMessage(requestData, '预设权重')
       if (response.status !== ERR_CODE.SUCCESS || response.isNull) {
         ElMessage.error('设置权重类别失败')
@@ -414,47 +419,44 @@ const getAlgorithmList = async () => {
 
 // 处理算法选择
 const handleAlgorithmChange = async () => {
-  if (selectedAlgorithm.value) {
-    const algorithm = algorithmList.value.find(item => item.name === selectedAlgorithm.value)
-    const algorithmId = algorithm?.id
-    algorithmID.value = algorithmId
-    if (algorithmId) {
-      algorithmScene.value = algorithm.describe || ''
-      showSchemeSelection.value = true
-      try {
-        if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
-          await wsManager.connect()
-        }
-        
-        // 获取用户列表
-        const userRequestData = {
-          operation: 'get_weight_user_list',
-          params: {
-            algorithmID: algorithmId
-          },
-          uid: localStorage.getItem('uid') || '',
-          authToken: localStorage.getItem('authToken') || ''
-        }
-        
-        // 获取智能体列表
-        const userResponse = await wsManager.sendMessage(userRequestData, '获取用户列表')
-        if (userResponse.status === 1 && !userResponse.isNull) {
-          weightCreator.value = ''
-          // 使用响应式数据更新用户列表
-          userList.value = userResponse.params.userList
-        }
-        
-        const weightRequestData = genWeightListRequest() 
-        const weightResponse = await wsManager.sendMessage(weightRequestData, '预设权重')
-        if (weightResponse.status === ERR_CODE.SUCCESS) {
-          updateWeightList(weightResponse)
-        }
-        
-      } catch (error) {
-        console.error('获取数据失败:', error)
-        ElMessage.error('获取数据失败')
-      }
+  if (!selectedAlgorithm.value) {
+    return
+  }
+  
+  const algorithm = algorithmList.value.find(item => item.name === selectedAlgorithm.value)
+  const algorithmId = algorithm?.id
+  algorithmID.value = algorithmId
+  if (!algorithmId) {
+    return
+  }
+  
+  algorithmScene.value = algorithm.describe || ''
+  showSchemeSelection.value = true
+  try {
+    if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
+      await wsManager.connect()
     }
+    
+    // 获取用户列表
+    const userRequestData = {
+      operation: 'get_weight_user_list',
+      params: {
+        algorithmID: algorithmId
+      },
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || ''
+    }
+    const userResponse = await wsManager.sendMessage(userRequestData, '获取用户列表')
+    if (userResponse.status === 1 && !userResponse.isNull) {
+      weightCreator.value = ''
+      userList.value = userResponse.params.userList
+    }
+
+    weightList.value = []
+    weightType.value = null
+  } catch (error) {
+    console.error('获取数据失败:', error)
+    ElMessage.error('获取数据失败')
   }
 }
 
@@ -1106,7 +1108,7 @@ onBeforeUnmount(() => {
                   </div>
                   
                   <!-- 智能体创建用户 -->
-                  <div class="weight-creator filter-row">
+                  <div v-if="weightType === 'preset' || weightType === 'user'" class="weight-creator filter-row">
                     <span>智能体创建用户：</span>
                     <select v-model="weightCreator" @change="handleWeightCreatorChange">
                       <option value="">全部用户</option>
@@ -1115,7 +1117,7 @@ onBeforeUnmount(() => {
                   </div>
                   
                   <!-- 时间排序 -->
-                  <div class="time-sort filter-row">
+                  <div v-if="weightType === 'preset' || weightType === 'user'" class="time-sort filter-row">
                     <span>时间排序方式：</span>
                     <select v-model="timeSort" @change="handleTimeSortChange">
                       <option value="latest">时间正序</option>

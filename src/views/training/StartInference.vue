@@ -384,7 +384,7 @@ const handleMouseUp = (button) => {
           </video>
         </div>
         <div class="reinference-button" style="display: flex; gap: 10px; justify-content: center;">
-          <el-button type="primary" @click="confirmInferenceResult">确认结果</el-button>
+          <el-button type="primary" @click="confirmInferenceResult" :disabled="progress !== 100">确认结果</el-button>
         </div>
       </div>
       

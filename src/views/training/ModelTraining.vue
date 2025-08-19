@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, onMounted , onBeforeUnmount} from 'vue'
+import { ref, reactive, onMounted , onBeforeUnmount, nextTick} from 'vue'
 import { useRouter } from 'vue-router'
 import { wsManager } from '../../utils/websocket'
 import { ElMessage, ElMessageBox} from 'element-plus'
@@ -220,11 +220,13 @@ const handleWeightTypeChange = async (selectedValues) => {
   try {
     const requestData = genWeightListRequest()
     if (!requestData) {
+      nextTick(() => {
+        weightType.value = null
+      })
       return
     }
     
     isWeightTypeNone.value = false 
-    weightType.value = selectedValues[0] 
     if (selectedValues[0] === 'preset') {
       requestData.params.type = selectedValues[0]
       const response = await wsManager.sendMessage(requestData, '预设权重')
@@ -232,6 +234,8 @@ const handleWeightTypeChange = async (selectedValues) => {
         ElMessage.error('设置权重类别失败')
         return
       }
+
+      weightType.value = selectedValues[0]
       updateWeightList(response)
     
     } else if (selectedValues[0] === 'user') {
@@ -241,6 +245,7 @@ const handleWeightTypeChange = async (selectedValues) => {
         return;
       }
       
+      weightType.value = selectedValues[0]
       const response = await wsManager.sendMessage(requestData, '用户自定义权重')
       if (response.status !== ERR_CODE.SUCCESS || response.isNull) {
         ElMessage.error('设置权重类别失败')
@@ -538,20 +543,13 @@ const handleAlgorithmChange = async () => {
       authToken: localStorage.getItem('authToken') || ''
     }
     const userResponse = await wsManager.sendMessage(userRequestData, '获取用户列表')
-
-    const weightRequestData = genWeightListRequest() 
-    const weightResponse = await wsManager.sendMessage(weightRequestData)
-
     if (userResponse.status === 1 && !userResponse.isNull) {
       weightCreator.value = ''
-      // 使用响应式数据更新用户列表
       userList.value = userResponse.params.userList
     }
-    
-    if (weightResponse.status === 1) {
-      updateWeightList(weightResponse) 
-    }
-    
+
+    weightList.value = []
+    weightType.value = null
   } catch (error) {
     console.error('获取数据失败:', error)
     ElMessage.error('获取数据失败')
@@ -993,7 +991,7 @@ onMounted(() => {
                   </div>
                   
                   <!-- 智能体创建用户 -->
-                  <div class="weight-creator filter-row">
+                  <div v-if="weightType === 'preset' || weightType === 'user'" class="weight-creator filter-row">
                     <span>智能体创建用户：</span>
                     <select v-model="weightCreator" @change="handleWeightCreatorChange">
                       <option value="">全部用户</option>
@@ -1002,7 +1000,7 @@ onMounted(() => {
                   </div>
                   
                   <!-- 时间排序 -->
-                  <div class="time-sort filter-row">
+                  <div v-if="weightType === 'preset' || weightType === 'user'" class="time-sort filter-row">
                     <span>时间排序方式：</span>
                     <select v-model="timeSort" @change="handleTimeSortChange">
                       <option value="latest">时间正序</option>
