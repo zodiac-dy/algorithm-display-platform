@@ -60,11 +60,8 @@ const getInferenceState = async () => {
 const handleMouseUp = async (button) => {
   MouseEvent.onUpButton(buttonStates.value, button)
 
-  if (button === 'trainManage') {
-    router.push('/training')
-  } else if (button === 'modelInference') {
+  if (button === 'modelInference') {
     await getInferenceState()   
-    router.push('/inference-demo')
   } else if (button === 'abilityAssess') {
     const accessStatus = sessionStorage.getItem('currentAccessStatus')
     if (accessStatus === 'accessing' || accessStatus === 'finished') {
@@ -109,11 +106,11 @@ const handleMouseUp = async (button) => {
     // 根据返回状态处理跳转, 1=允许跳转, 0=需要登录, 2=权限不足
     if (response.status === ERR_CODE.SUCCESS) {
       router.push(button_op.targetPath)
-    } else if (response.status === ERR_CODE.NOT_LOGIN){
+    } else if (response.status === ERR_CODE.NOT_LOGIN) {
       if(confirm('您尚未登录，请登录后再操作')) {
         this.$router.push('/relogin?relogin=true')
       }
-    } else if (response.status === ERR_CODE.AUTO_LIMIT){
+    } else if (response.status === ERR_CODE.AUTO_LIMIT) {
       alert(`当前操作权限不足`)
     }
   } catch (error) {
@@ -506,7 +503,6 @@ const handleDeleteUser = async (row) => {
     }
   };
   
-  console.log("requestData=", requestData)
   const response = await wsManager.sendMessage(requestData, '删除用户')
   if (response.status !== ERR_CODE.SUCCESS) {
     ElMessage.error('删除用户失败')
@@ -718,10 +714,6 @@ onMounted(async () => {
                 <h4>版本号</h4>
                 <span>{{ personSettingsCache.SysInfo.Version }}</span>
               </div>
-              <!-- <div class="setting-row">
-                <h4>描述信息</h4>
-                <span v-html="personSettingsCache.SysInfo.Desription.replace(/\n/g, '<br>')"></span>
-              </div> -->
               <div class="setting-row">
                 <h4>描述信息</h4>
                 <span v-html="personSettingsCache.SysInfo.Desription.replace(/\n/g, '<br>')" 

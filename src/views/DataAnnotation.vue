@@ -48,8 +48,8 @@ const calculateHash = async (file) => {
 }
 
 const uploadFile = async (file, sessionId, port, gateway) => {
-  console.log("file", file)
-  console.log("file.arrayBuffer()", file.arrayBuffer())
+  console.log("uploadFile, file:", file)
+  // console.log("file.arrayBuffer()", file.arrayBuffer())
   const CHUNK_SIZE = 1024 * 1024; // 1MB
   
   // 使用动态地址建立新的WebSocket连接
@@ -71,7 +71,6 @@ const uploadFile = async (file, sessionId, port, gateway) => {
     if (!fileObj.arrayBuffer) {
       throw new Error('文件对象不支持arrayBuffer方法');
     }
-    // console.log(fileObj)
 
     const requestData = {
       session_id: sessionId,
@@ -90,16 +89,6 @@ const uploadFile = async (file, sessionId, port, gateway) => {
       dataWs.send(await chunk.arrayBuffer());
       fileUploaded += chunk.size;
       uploadedSize += chunk.size;
-      
-      // 下面添加对元素是否存在的检查，避免出现空指针错误。
-      // const progress = (uploadedSize / totalSize * 100).toFixed(1);
-      // const progressBar = document.querySelector('.upload-progress-bar');
-      // if (progressBar) {
-      //   progressBar.style.width = `${progress}%`;
-      // } else {
-      //   console.error('进度条元素未找到'); 
-      // }
-      
       offset += chunk.size;
     }
   } catch (error) {

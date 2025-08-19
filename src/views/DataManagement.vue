@@ -354,8 +354,8 @@ const generateVideoThumbnail = async (file) => {
     const video = document.createElement('video');
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    canvas.width = 160;
-    canvas.height = 90;
+    canvas.width = 128;
+    canvas.height = 72;
     
     video.src = URL.createObjectURL(file);
     video.onloadedmetadata = () => {
@@ -381,6 +381,28 @@ const generateVideoThumbnail = async (file) => {
   });
 };
 
+const generateImageThumbnail = async (file) => {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => {
+      const maxWidth = 128 // 缩略图最大宽度
+      const maxHeight = 72 // 缩略图最大高度
+      const scale = Math.min(maxWidth / img.width, maxHeight / img.height)
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width * scale 
+      canvas.height = img.height * scale
+
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      
+      canvas.toBlob(blob => {
+        resolve(URL.createObjectURL(blob))
+      }, 'image/jpeg', 0.1) // 质量压缩到10%
+    }
+    img.src = URL.createObjectURL(new Blob([file], { type: file.type }))
+  })
+}
+
 const handleFileSelect = (event) => {
   const files = Array.from(event.target.files)
   addFilesToUpload(files) 
@@ -400,7 +422,9 @@ const addFilesToUpload = async (files) => {
   
   selectedFiles.value = await Promise.all(validFiles.map(async (file) => {
     if (file.type.startsWith('video/')) {
-      file.thumbnail = await generateVideoThumbnail(file);
+      file.thumbnail = await generateVideoThumbnail(file)
+    } else {
+      file.thumbnail = await generateImageThumbnail(file)
     }
     return {
       file,
@@ -408,8 +432,8 @@ const addFilesToUpload = async (files) => {
       size: file.size,
       type: file.type,
       url: URL.createObjectURL(file)
-    };
-  }));
+    }
+  }))
   uploadFiles.value = validFiles
   // console.log(addFilesToUpload[0].url)
 }
@@ -1429,14 +1453,6 @@ const goToHome = () => {
   router.push('/')
 }
 
-const goToDataManagement = () => {
-  router.push('/data-management')
-} 
-
-const goToDataAnnotation = () => {
-  router.push('/data-annotation')
-}
-
 </script>
 
 <template>
@@ -1728,8 +1744,7 @@ const goToDataAnnotation = () => {
           <div class="file-items" style="display: flex; flex-wrap: wrap; gap: 10px;">
             <div v-for="(file, index) in uploadFiles" :key="index" class="file-item" style="width: calc((100% - 20px) / 3); box-sizing: border-box;">
               <div class="file-preview">
-                <img v-if="file.type.startsWith('image/')" :src="selectedFiles.length > 0 ? selectedFiles[index].url : file.url" alt="预览" />
-                <canvas v-else-if="file.type.startsWith('video/')" class="video-thumbnail" width="160" height="90" :style="{ backgroundImage: 'url(' + file.thumbnail + ')', backgroundSize: 'contain', backgroundPosition: 'center' }"></canvas>
+                <canvas class="preview-thumbnail" width="128" height="72" :style="{ backgroundImage: 'url(' + file.thumbnail + ')', backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }"></canvas>
               </div>
               <div class="file-info">
                 <div class="file-name">{{ file.name }}</div>
@@ -2440,10 +2455,9 @@ const goToDataAnnotation = () => {
   border-bottom: 1px solid #ebeef5;
 }
 
-
 .file-preview {
-  width: 160px;
-  height: 90px;
+  width: 128px;
+  height: 72px;
   margin-right: 15px;
   border-radius: 4px;
   overflow: hidden;
