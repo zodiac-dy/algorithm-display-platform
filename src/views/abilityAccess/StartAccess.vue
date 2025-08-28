@@ -234,8 +234,8 @@ const handleMouseUp = (button) => {
       <!-- 内容区域 -->
       <div class="content-area">
         <!-- 进度条 -->
-        <div class="progress-container">
-          <span style="margin-right: 10px;">推理进度：</span> 
+        <div class="progress-container" style="margin-left: 20px;">
+          <span style="margin-right: 10px;">评估进度：</span> 
           <el-progress 
             :percentage="progress" 
             :show-text="false"
@@ -246,8 +246,7 @@ const handleMouseUp = (button) => {
         </div>
         
         <!--评估结果-->
-        <div class="access-result" v-if="accessResult" style="background: #f8f9fa; border-radius: 8px; padding: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin: 15px auto 0; max-width: 1000px;">
-          <div class="total-score" v-if="accessResult?.score !== undefined" style="font-size: 18px; font-weight: bold; color: #2c3e50; margin-bottom: 12px;">本次综合评分为: {{ accessResult?.score.toFixed(2) }} 分</div>
+        <div class="access-result" v-if="accessResult" style="background: #f8f9fa; border-radius: 8px; padding: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin: 15px 0 0 20px; max-width: 90%;">
           <table class="rank-table" v-if="(accessResult?.rankList?.length || 0) > 0" style="width: 100%; border-collapse: collapse; background: white; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); table-layout: fixed;">
             <thead>
               <tr style="font-weight: bold; color: #4a4a4a;">
@@ -258,14 +257,15 @@ const handleMouseUp = (button) => {
             </thead>
             <tbody>
               <tr v-for="(item, index) in (accessResult?.rankList || [])" :key="index + item.weightName + item.accountName" style="border-top: 1px solid #f0f0f0;">
-                <td style="padding: 12px;">{{ item.weightName }}</td>
-                <td style="padding: 12px;">{{ item.accountName }}</td>
-                <td style="padding: 12px;"><span v-if="item?.score !== undefined">{{ item.score }} 分</span></td>
+                <td style="text-align: left; padding: 12px;">{{ item.weightName }}</td>
+                <td style="text-align: left; padding: 12px;">{{ item.accountName }}</td>
+                <td style="text-align: left; padding: 12px;"><span v-if="item?.score !== undefined">{{ item.score }} 分</span></td>
               </tr>
             </tbody>
           </table>
-          <div class="reAccess-button">
-            <el-button type="primary" @click="confirmAccess" :disabled="currentAccessStatus !== 'finished'">确认评估结果</el-button>
+          <div class="reAccess-button" style="margin-top: 20px; text-align: right;">
+              <div class="total-score" v-if="accessResult?.score !== undefined" style="font-size: 18px; font-weight: bold; color: #2c3e50; margin-bottom: 12px; text-align: right;">本次综合评分为: {{ accessResult?.score.toFixed(2) }} 分</div>
+              <el-button type="primary" @click="confirmAccess" :disabled="currentAccessStatus !== 'finished'">确认评估结果</el-button>
           </div>
         </div>
       </div>

@@ -251,6 +251,7 @@ const handleWeightTypeChange = async (selectedValues) => {
         ElMessage.error('设置权重类别失败')
         return
       }
+
       weightType.value = selectedValues[1] 
       updateWeightList(response)
     
@@ -268,6 +269,7 @@ const handleWeightTypeChange = async (selectedValues) => {
       }))
       weightList.value = []
 
+      weightType.value = selectedValues[0]
       isWeightTypeNone.value = true 
     } else {
       ElMessage.error('非法选项');
@@ -550,6 +552,7 @@ const handleAlgorithmChange = async () => {
 
     weightList.value = []
     weightType.value = null
+    networkScale.value = null
   } catch (error) {
     console.error('获取数据失败:', error)
     ElMessage.error('获取数据失败')
@@ -971,12 +974,7 @@ onMounted(() => {
                   <!-- 权重设置 -->
                   <div class="weight-type filter-row">
                     <span>权重类型：</span>
-                    <el-cascader 
-                      v-model="weightType"
-                      :options="weightOptions"
-                      @change="handleWeightTypeChange"
-                      clearable
-                    ></el-cascader>
+                    <el-cascader v-model="weightType" :options="weightOptions" @change="handleWeightTypeChange" clearable></el-cascader>
                     <div v-if="isWeightTypeNone" class="weight-radio">
                       <span>单选选项：</span>
                       <el-select v-model="networkScale" placeholder="请选择">

@@ -8,7 +8,7 @@ import { ERR_CODE } from '../../utils/constants.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 let ip = sessionStorage.getItem('ip')
-let inferenceStatus = '' 
+let hasInferenceError = false 
 
 // 路由
 const router = useRouter()
@@ -29,6 +29,7 @@ const loading = ref(false)
 // 筛选界面进度条显示状态，进度条数值 
 const isFilterProcessVisible = ref(false)
 const filterProcess = ref(0)
+let hasFilterError = false
 
 // 缩略图数据
 const thumbnails = ref([])
@@ -198,8 +199,8 @@ const confirmInferenceResult = async () => {
 // 推理心跳
 const handleInferenceHeartbeat = async (data) => {
   if (data.params.status === 'error') {
-    if (inferenceStatus != 'error') {
-      inferenceStatus = 'error'
+    if (!hasInferenceError) {
+      hasInferenceError = true 
       let boxAttr = { confirmButtonText: '确定', showClose: false}
       ElMessageBox.alert('推理过程出错，点击确定返回推理首页', '', boxAttr).then(async () => {
         const requestData = {
@@ -213,7 +214,8 @@ const handleInferenceHeartbeat = async (data) => {
         if (response.status !== ERR_CODE.SUCCESS) {
           ElMessage.error("确认推理错误：", response.params.status)
         }
-        
+
+        hasInferenceError = false 
         router.push('/inference-demo')
       })
     } 
@@ -276,10 +278,28 @@ const handleFilterHeartbeat = (data) => {
     }))
     sessionStorage.setItem('thumbnails', JSON.stringify(thumbnails.value))
   } else if (params.status === 'error') {
-    let boxAttr = { confirmButtonText: '确定', showClose: false}
-    ElMessageBox.alert('推理过程出错，点击确定返回推理首页', '', boxAttr).then(() => {})
+    if (!hasFilterError) {
+      hasFilterError = true
+      let boxAttr = { confirmButtonText: '确定', showClose: false}
+      ElMessageBox.alert('推理过程出错，点击确定返回推理首页', '', boxAttr).then(() => {
+        const requestData = {
+          operation: 'confirm_inferencing',
+          uid: localStorage.getItem('uid') || '',
+          authToken: localStorage.getItem('authToken') || '',
+          params: {},
+        }
+
+        const response = await wsManager.sendMessage(requestData, "确认推理错误")
+        if (response.status !== ERR_CODE.SUCCESS) {
+          ElMessage.error("确认推理错误：", response.params.status)
+        }
+
+        hasFilterError = false 
+        router.push('/inference-demo')
+      })
+    }
   }
-}  
+}
 
 // 添加WebSocket消息监听
 const messageHandler = (event) => {

@@ -9,7 +9,7 @@ import { ERR_CODE } from '../../utils/constants.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 let noTaskCount = 0 // 无任务计数器
-let trainStatus = '' 
+let hasTrainError = false 
 
 // 路由
 const router = useRouter()
@@ -223,8 +223,8 @@ const handleTrainHeartbeat = async (response) => {
 
   const { params } = response
   if (params.status === 'error') {
-    if (trainStatus !== 'error') {
-      trainStatus = 'error'
+    if (!hasTrainError) {
+      hasTrainError = true 
       let boxAttr = { confirmButtonText: '确定', showClose: false}
       ElMessageBox.alert('训练过程出错，点击确定返回训练首页', '', boxAttr).then(async () => {
         const requestData = {
@@ -238,7 +238,8 @@ const handleTrainHeartbeat = async (response) => {
         if (response.status !== ERR_CODE.SUCCESS) {
           ElMessage.error("确认训练错误：", response.params.status)
         }
-        
+
+        hasTrainError = false 
         router.push('/model-training')
       })
     }  
