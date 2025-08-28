@@ -231,7 +231,7 @@ const handleFilterHeartbeat = async (data) => {
     if (!hasFilterError) {
       hasFilterError = true
       let boxAttr = { confirmButtonText: '确定', showClose: false}
-      ElMessageBox.alert('推理过程出错，点击确定返回推理首页', '', boxAttr).then(() => {
+      ElMessageBox.alert('推理过程出错，点击确定返回推理首页', '', boxAttr).then(async () => {
         const requestData = {
           operation: 'confirm_inferencing',
           uid: localStorage.getItem('uid') || '',
