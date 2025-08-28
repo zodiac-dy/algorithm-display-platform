@@ -460,7 +460,7 @@ const handleAlgorithmChange = async () => {
   }
 }
 
-// 处理智能体创建用户选择变化
+// 处理权重创建用户选择变化
 const handleWeightCreatorChange = async () => {
   getAlgoWeightlist()
 }
@@ -1107,9 +1107,9 @@ onBeforeUnmount(() => {
                     ></el-cascader>
                   </div>
                   
-                  <!-- 智能体创建用户 -->
+                  <!-- 权重创建用户 -->
                   <div v-if="weightType === 'preset' || weightType === 'user'" class="weight-creator filter-row">
-                    <span>智能体创建用户：</span>
+                    <span>权重创建用户：</span>
                     <select v-model="weightCreator" @change="handleWeightCreatorChange">
                       <option value="">全部用户</option>
                       <option v-for="user in userList" :value="user.name" :key="user.uid">{{ user.name }}</option>
@@ -1136,9 +1136,9 @@ onBeforeUnmount(() => {
                       </div>
                       <el-switch v-model="weight.isPrivate" inline-prompt active-text="私有" inactive-text="公共" @change="handleWeightVisibilityChange(weight)" />
                     </el-row>
-                    <div class="weight-info">
-                      <div>智能体创建用户：{{ weight.creator }}</div>
-                      <div>创建创建日期：{{ weight.date }}</div>
+                    <div class="weight-info" style="text-align: left;">
+                      <div>权重创建用户：{{ weight.creator }}</div>
+                      <div>权重创建日期：{{ weight.date }}</div>
                       <div>得分：{{ weight.score }}</div>
                     </div>
                   </div>
