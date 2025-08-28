@@ -182,17 +182,17 @@ const ROLE_OPTIONS = ref([
 const personalSettingsDialogVisible = ref(false)
 const activeSettingTab = ref('sysInfo')
 const personalSettingTabs = [
-  { key: 'sysInfo', label: '系统信息' },
-  { key: 'dataArea', label: '数据管理' },
-  { key: 'labelArea', label: '数据标注' },
-  { key: 'trainArea', label: '模型训练' },
-  { key: 'inferenceArea', label: '模型推理' },
-  { key: 'valArea', label: '能力评估' },
+  { key: 'SysInfo', label: '系统信息' },
+  { key: 'DataArea', label: '数据管理' },
+  { key: 'LabelArea', label: '数据标注' },
+  { key: 'TrainArea', label: '模型训练' },
+  { key: 'InferenceArea', label: '模型推理' },
+  { key: 'ValArea', label: '能力评估' },
 ];
 const personSettings = ref({
-  sysInfo: { name: '瑶光', version: '0.0.1' },
-  dataArea: { frame_interval: 1 },
-  labelArea: { 
+  SysInfo: { name: '瑶光', version: '0.0.1' },
+  DataArea: { frame_interval: 1 },
+  LabelArea: { 
     audit_font: '中文', 
     audit_font_options: [
       { value: '中文', label: '中文' },
@@ -706,7 +706,7 @@ onMounted(async () => {
       </div>
       
       <div class="settings-content">
-        <div v-if="activeSettingTab === 'sysInfo'" style="height: 100%; display: flex; flex-direction: column;">
+        <div v-if="activeSettingTab === 'SysInfo'" style="height: 100%; display: flex; flex-direction: column;">
           <h3>系统信息</h3>
           <div class="setting-item" style="display: flex; flex-direction: column; justify-content: space-between; flex-grow: 1;">
             <div>
@@ -729,7 +729,7 @@ onMounted(async () => {
           </div>
         </div>
         
-        <div v-else-if="activeSettingTab === 'dataArea'">
+        <div v-else-if="activeSettingTab === 'DataArea'">
           <h3>数据管理</h3>
           <div class="setting-item">
             <div class="setting-row">
@@ -745,10 +745,11 @@ onMounted(async () => {
           </div>
         </div>
         
-        <div v-else-if="activeSettingTab === 'labelArea'">
+        <div v-else-if="activeSettingTab === 'LabelArea'">
           <h3>数据标注</h3>
           <div class="setting-item">
-            <div class="setting-row">
+            <!-- 字体选择暂时不要 -->
+            <!-- <div class="setting-row">
               <h4>审核页面标签字体</h4>
               <el-select v-model="personSettingsCache.LabelArea.audit_font" class="setting-select" placeholder="请选择">
                 <el-option
@@ -771,18 +772,18 @@ onMounted(async () => {
           </div>
         </div>
         
-        <div v-else-if="activeSettingTab === 'trainArea'">
+        <div v-else-if="activeSettingTab === 'TrainArea'">
           <h3>模型训练</h3>
           <!-- 通知设置内容 -->
         </div>
         
-        <div v-else-if="activeSettingTab === 'inferenceArea'">
+        <div v-else-if="activeSettingTab === 'InferenceArea'">
           <h3>模型推理</h3>
           <!-- 通知设置内容 -->
         </div>
         
         <!-- 修正条件判断，原代码错误使用了 'labelArea'，应改为 'valArea' -->
-        <div v-else-if="activeSettingTab === 'valArea'">
+        <div v-else-if="activeSettingTab === 'ValArea'">
           <h3>能力评估</h3>
           <!-- 通知设置内容 -->
         </div>
