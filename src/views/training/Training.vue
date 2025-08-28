@@ -9,12 +9,19 @@ import { ERR_CODE } from '../../utils/constants.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 let noTaskCount = 0 // 无任务计数器
+let hasPreTrainError = false 
 let hasTrainError = false 
 
 // 路由
 const router = useRouter()
 
+// Web Worker
+const worker = ref(null)
+
 const loading = ref(false)
+const isPreTrainProcessVisible = ref(false)
+const preTrainStage = ref('')
+const preTrainProcess = ref(0)
 
 // 获取当前时间
 const currentTime = ref('')
@@ -212,11 +219,28 @@ const goToHome = () => {
 }
 
 // 处理训练心跳响应
-const handleTrainHeartbeat = async (response) => {
-  if (response.operation !== 'trainheartbeat') {
-    return
+const handlePreTrainHeartbeat = async (response) => {
+  const { params } = response
+  if (params.status === 'error') {
+    if (!hasPreTrainError) {
+      hasPreTrainError = true 
+      let boxAttr = { confirmButtonText: '确定', showClose: false}
+      ElMessageBox.alert('预训练过程出错，点击确定返回训练首页', '', boxAttr).then(() => {
+        hasTrainError = false 
+        router.push('/model-training')
+      })
+    }  
+  } else if (params.status === "running") {
+    isPreTrainProcessVisible.value = true 
+    preTrainStage.value = params.stage 
+    preTrainProcess.value = params.percent.toFixed(2)
+  } else if (params.status === "finish") {
+    isPreTrainProcessVisible.value = false 
   }
+}
 
+// 处理训练心跳响应
+const handleTrainHeartbeat = async (response) => {
   if (noTaskCount >= 5) {
     return // 超过5次无任务，不再处理
   }
@@ -249,7 +273,7 @@ const handleTrainHeartbeat = async (response) => {
   if (params.status === 'notask') {
     // 清除定时器和事件监听
     if (wsManager.ws) {
-      wsManager.ws.removeEventListener('message', handleTrainHeartbeat)
+      wsManager.ws.removeEventListener('message', postMessage)
     }
     trainingProgress.value = 100
     return
@@ -260,7 +284,7 @@ const handleTrainHeartbeat = async (response) => {
     noTaskCount++
     // 清除定时器和事件监听
     if (wsManager.ws) {
-      wsManager.ws.removeEventListener('message', handleTrainHeartbeat)
+      wsManager.ws.removeEventListener('message', postMessage)
     }
     trainingProgress.value = 100
     return
@@ -298,8 +322,22 @@ const handleTrainHeartbeat = async (response) => {
   sessionStorage.setItem('trainingHistory', JSON.stringify(historyData.value))
 }
 
-// 创建Web Worker
-const worker = ref(null)
+// 添加WebSocket消息监听
+const messageHandler = (response) => {
+  console.log('收到心跳消息2:', response) 
+  if (response.operation === 'pretrainheartbeat') {
+    handlePreTrainHeartbeat(response)
+  } else if (response.operation === 'trainheartbeat') {
+    handleTrainHeartbeat(response)
+  }
+}
+
+// 添加WebSocket消息监听, 将消息转发给Worker处理
+const postMessage = (event) => {
+  const response = JSON.parse(event.data)
+  console.log('收到心跳消息1:', response) 
+  worker.value.postMessage(response)
+}
 
 // 初始化WebSocket连接
 const initWebSocket = async () => {
@@ -308,22 +346,13 @@ const initWebSocket = async () => {
     worker.value = new Worker(new URL('../../workers/heartbeatWorker.js', import.meta.url))
     
     // 监听Worker消息
-    worker.value.onmessage = (event) => {
-      const response = event.data
-      // console.log('收到心跳响应:', response) // 打印心跳响应
-      handleTrainHeartbeat(response)
-    }
+    worker.value.onmessage = messageHandler 
     
     if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
       await wsManager.connect()
     }
     
-    // 添加消息监听
-    wsManager.ws.addEventListener('message', (event) => {
-      const response = JSON.parse(event.data)
-      // 将消息转发给Worker处理
-      worker.value.postMessage(response)
-    })
+    wsManager.ws.addEventListener('message', postMessage)
     
     // 开始心跳监听
     heartbeatInterval = setInterval(() => {
@@ -343,7 +372,6 @@ const initWebSocket = async () => {
 onMounted(() => {
   // 从sessionStorage加载历史数据
   const savedHistory = sessionStorage.getItem('trainingHistory')
-  console.log(savedHistory)
   if (savedHistory) {
     historyData.value = JSON.parse(savedHistory)
     lossData.value = [...historyData.value]
@@ -357,7 +385,7 @@ onBeforeUnmount(() => {
   // 清理定时器和事件监听
   if (heartbeatInterval) clearInterval(heartbeatInterval)
   if (wsManager.ws) {
-    wsManager.ws.removeEventListener('message', handleTrainHeartbeat)
+    wsManager.ws.removeEventListener('message', postMessage)
   }
   
   // 清理Worker
@@ -444,6 +472,12 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
+
+      <el-dialog v-model="isPreTrainProcessVisible" class="tip-dialog" :show-close="false" :close-on-click-modal="false">
+        <p>预训练准备中</p>
+        <p>当前阶段：{{ preTrainStage }}</p>
+        <el-progress :percentage="preTrainProcess"/>
+      </el-dialog>
     </div>
   </div>
 </template>
@@ -659,4 +693,16 @@ onBeforeUnmount(() => {
 .totalLossChart {
   height: 800px;
 }
+
+.tip-dialog {
+  width: 50%;
+}
+
+.tip-dialog .el-dialog__body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+}
+
 </style>
