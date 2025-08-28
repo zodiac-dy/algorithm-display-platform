@@ -759,7 +759,7 @@ onMounted(async () => {
                   :value="item.value">
                 </el-option>
               </el-select>
-            </div> 
+            </div>  -->
             <div class="setting-row">
               <h4>字体大小</h4>
               <el-input v-model.number="personSettingsCache.LabelArea.audit_fontsize"
