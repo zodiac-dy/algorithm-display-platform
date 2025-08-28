@@ -196,7 +196,7 @@ const handleInferenceHeartbeat = async (data) => {
 }
 
 // 监听筛选心跳更新进度
-const handleFilterHeartbeat = (data) => {
+const handleFilterHeartbeat = async (data) => {
   const { params } = data 
   if (params.status === 'filtering') {
     // 检查 params.percent 是否为有效数字且在 0~100 之间

@@ -261,7 +261,7 @@ const handleInferenceHeartbeat = async (data) => {
 }
 
 // 筛选
-const handleFilterHeartbeat = (data) => {
+const handleFilterHeartbeat = async (data) => {
   const { params } = data 
   if (params.status === 'filtering') {
     filterProcess.value = params.percent * 100 
