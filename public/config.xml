@@ -2,7 +2,7 @@
 <config>
   <name>瑶光</name>
   <server>
-    <ip>192.168.1.18</ip>
+    <ip>127.0.0.1</ip>
     <port>8000</port>
     <gateway>projectimmi</gateway>
     <liveVideoPort>8002</liveVideoPort>
