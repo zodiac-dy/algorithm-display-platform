@@ -9,7 +9,6 @@ import { ERR_CODE } from '../../utils/constants.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 let noTaskCount = 0 // 无任务计数器
-let hasPreTrainError = false 
 let hasTrainError = false 
 
 // 路由
@@ -19,9 +18,6 @@ const router = useRouter()
 const worker = ref(null)
 
 const loading = ref(false)
-const isPreTrainProcessVisible = ref(false)
-const preTrainStage = ref('')
-const preTrainProcess = ref(0)
 
 // 获取当前时间
 const currentTime = ref('')
@@ -219,27 +215,6 @@ const goToHome = () => {
 }
 
 // 处理训练心跳响应
-const handlePreTrainHeartbeat = async (response) => {
-  const { params } = response
-  if (params.status === 'error') {
-    if (!hasPreTrainError) {
-      hasPreTrainError = true 
-      let boxAttr = { confirmButtonText: '确定', showClose: false}
-      ElMessageBox.alert('预训练过程出错，点击确定返回训练首页', '', boxAttr).then(() => {
-        hasTrainError = false 
-        router.push('/model-training')
-      })
-    }  
-  } else if (params.status === "running") {
-    isPreTrainProcessVisible.value = true 
-    preTrainStage.value = params.stage 
-    preTrainProcess.value = params.percent.toFixed(2)
-  } else if (params.status === "finish") {
-    isPreTrainProcessVisible.value = false 
-  }
-}
-
-// 处理训练心跳响应
 const handleTrainHeartbeat = async (response) => {
   if (noTaskCount >= 5) {
     return // 超过5次无任务，不再处理
@@ -323,11 +298,9 @@ const handleTrainHeartbeat = async (response) => {
 }
 
 // 添加WebSocket消息监听
-const messageHandler = (response) => {
-  console.log('收到心跳消息2:', response) 
-  if (response.operation === 'pretrainheartbeat') {
-    handlePreTrainHeartbeat(response)
-  } else if (response.operation === 'trainheartbeat') {
+const messageHandler = (event) => {
+  const response = event.data 
+  if (response.operation === 'trainheartbeat') {
     handleTrainHeartbeat(response)
   }
 }
@@ -335,7 +308,6 @@ const messageHandler = (response) => {
 // 添加WebSocket消息监听, 将消息转发给Worker处理
 const postMessage = (event) => {
   const response = JSON.parse(event.data)
-  console.log('收到心跳消息1:', response) 
   worker.value.postMessage(response)
 }
 
@@ -472,12 +444,6 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-
-      <el-dialog v-model="isPreTrainProcessVisible" class="tip-dialog" :show-close="false" :close-on-click-modal="false">
-        <p>预训练准备中</p>
-        <p>当前阶段：{{ preTrainStage }}</p>
-        <el-progress :percentage="preTrainProcess"/>
-      </el-dialog>
     </div>
   </div>
 </template>

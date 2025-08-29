@@ -79,9 +79,14 @@ const showSchemeSelection = ref(false)
 // 新参数表单数据
 const newParam = reactive({
   epoch: '',
-  config: '',
   batch_size: ''
 })
+
+// 预训练弹窗
+const isPreTrainProcessVisible = ref(false)
+const preTrainStage = ref('')
+const preTrainProcess = ref(0)
+let hasPreTrainError = false
 
 // 提交新参数
 const submitNewParam = async () => {
@@ -97,9 +102,10 @@ const submitNewParam = async () => {
       params: {
         isNew: true,
         paramID: -1,
+        name: newParam.name,
+        describe: newParam.description,
         paramContent: {
           epoch: newParam.epoch,
-          config: newParam.config,
           batch_size: newParam.batch_size
         },
         algorithmID: algorithmId
@@ -129,7 +135,6 @@ const submitNewParam = async () => {
       name: '',
       description: '',
       epoch: '',
-      config: '',
       batch_size: ''
       })
     }
@@ -631,7 +636,7 @@ const handleStartTrain = async () => {
     }
     
     const requestData = {
-      operation: 'start_train',
+      operation: 'start_pretrain',
       uid: localStorage.getItem('uid') || '',
       authToken: localStorage.getItem('authToken') || '',
       params: {
@@ -651,7 +656,6 @@ const handleStartTrain = async () => {
       return
     }
 
-    router.push('/training')
   } catch (error) {
     console.error('开始训练失败:', error)
     ElMessage.error('开始训练失败')
@@ -749,6 +753,60 @@ const initWebSocket = async () => {
   }
 }
 
+const handleDataHeartbeat = (response) => {
+  // 转换数据格式
+  datasets.value = response.params.map(item => ({
+    datasetId: item.id,
+    name: item.id,
+    status: item.status,
+    progress: item.progress,
+    lastModified: item.last_modified,
+    size: item.size,
+    attribute: item.attribute
+  }))
+
+  // 检查当前数据集ID是否匹配
+  if (currentDataset.value && filterDialogVisible.value) {
+    const matchedDataset = response.params.find(item => item.id === currentDataset.value.datasetId)
+    if (matchedDataset && matchedDataset.status === 'autofiltering') {
+      autoFilterProgress.value = matchedDataset.progress
+    }
+  }
+}
+
+// 处理训练心跳响应
+const handlePreTrainHeartbeat = async (response) => {
+  const { params } = response
+  if (params.status === 'error') {
+    if (!hasPreTrainError) {
+      hasPreTrainError = true 
+      let boxAttr = { confirmButtonText: '确定', showClose: false}
+      ElMessageBox.alert('预训练过程出错，点击确定返回训练首页', '', boxAttr).then(() => {
+        hasTrainError = false 
+        router.push('/model-training')
+      })
+    }  
+  } else if (params.status === "running") {
+    isPreTrainProcessVisible.value = true 
+    preTrainStage.value = params.stage 
+    preTrainProcess.value = params.percent.toFixed(2)
+  } else if (params.status === "finish") {
+    isPreTrainProcessVisible.value = false 
+    router.push('/training')
+  }
+}
+
+// 添加WebSocket消息监听
+const messageHandler = (event) => {
+  const response = JSON.parse(event.data)
+  if (response.operation === 'dataheartbeat') {
+    handleDataHeartbeat(response)
+  } else if (response.operation === 'pretrainheartbeat') {
+    console.log("收到心跳消息:", response) 
+    handlePreTrainHeartbeat(response)
+  }
+}
+
 onMounted(() => {
   // document.addEventListener('click', handleDocumentClick)
   initWebSocket()
@@ -756,31 +814,6 @@ onMounted(() => {
   // 获取训练状态
   getTrainState()
 
-  // 添加WebSocket消息监听
-  const messageHandler = (event) => {
-    const response = JSON.parse(event.data)
-    if (response.operation === 'dataheartbeat') {
-      // 转换数据格式
-      datasets.value = response.params.map(item => ({
-        datasetId: item.id,
-        name: item.id,
-        status: item.status,
-        progress: item.progress,
-        lastModified: item.last_modified,
-        size: item.size,
-        attribute: item.attribute
-      }))
-      
-      // 检查当前数据集ID是否匹配
-      if (currentDataset.value && filterDialogVisible.value) {
-        const matchedDataset = response.params.find(item => item.id === currentDataset.value.datasetId)
-        if (matchedDataset && matchedDataset.status === 'autofiltering') {
-          autoFilterProgress.value = matchedDataset.progress
-        }
-      }
-    }
-  }
-  
   if (wsManager.ws) {
     wsManager.ws.addEventListener('message', messageHandler)
   }
@@ -909,7 +942,7 @@ onMounted(() => {
                   <div class="param-scheme-item" v-for="scheme in paramSchemeList" :key="scheme.id">
                     <div class="param-scheme-header">
                       <input type="radio" :id="`scheme-${scheme.id}`" name="paramScheme" :value="scheme.id" v-model="selectedParamScheme">
-                      <label :for="`scheme-${scheme.id}`">参数方案{{ scheme.name }}</label>
+                      <label :for="`scheme-${scheme.id}`">{{ scheme.name }}</label>
                     </div>
                     <div class="param-scheme-desc">{{ scheme.describe }}</div>
                     <div class="param-scheme-detail" v-if="scheme.isCustom" @click="viewParamSchemeDetail(scheme.id)">查看详情</div>
@@ -923,31 +956,28 @@ onMounted(() => {
                   </div>
                   
                   <!-- 添加参数弹窗 -->
-                  <el-dialog class="param-dialog" v-model="showAddParamDialog" width="30%" title="添加参数">
+                  <el-dialog class="param-dialog" v-model="showAddParamDialog" width="30%" title="添加参数" :show-close="false" close-on-click-modal="false" close-on-press-escape="false">
                     <div class="dialog-content" style="padding: 20px;">
-                      <div class="dialog-body" style="display: flex; flex-direction: column; gap: 16px; width: 85%;">
+                      <div class="dialog-body" style="display: flex; flex-direction: column; gap: 16px; width: 100%;">
                         <div class="form-item" style="display: flex; align-items: center; gap: 8px;">
-                          <label style="width: 100px; text-align: right;">方案名称:</label>
-                          <input type="text" v-model="newParam.name" style="flex: 1; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px;">
+                          <label style="width: 100px; text-align: left;">方案名称</label>
+                          <!-- <input v-model="newParam.name" style="width: 200px; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px; text-align: left;"> -->
+                          <input v-model="newParam.name" style="width: 100%; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px; text-align: left;"></input>
                         </div>
                         <div class="form-item" style="display: flex; align-items: center; gap: 8px;">
-                          <label style="width: 100px; text-align: right;">方案描述:</label>
-                          <textarea v-model="newParam.description" style="flex: 1; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px; min-height: 80px;"></textarea>
+                          <label style="width: 100px; text-align: left;">方案描述</label>
+                          <input v-model="newParam.description" style="width: 100%; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px; min-height: 80px; text-align: left;"></input>
                         </div>
                         <div class="form-item" style="display: flex; align-items: center; gap: 8px;">
-                          <label style="width: 100px; text-align: right;">epoch:</label>
-                          <input type="number" v-model="newParam.epoch" style="flex: 1; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px;">
+                          <label style="width: 100px; text-align: left;">epoch</label>
+                          <input type="number" v-model="newParam.epoch" style="width: 100%; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px; text-align: left;">
                         </div>
                         <div class="form-item" style="display: flex; align-items: center; gap: 8px;">
-                          <label style="width: 100px; text-align: right;">config:</label>
-                          <input type="text" v-model="newParam.config" style="flex: 1; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px;">
-                        </div>
-                        <div class="form-item" style="display: flex; align-items: center; gap: 8px;">
-                          <label style="width: 100px; text-align: right;">batch_size:</label>
-                          <input type="number" v-model="newParam.batch_size" style="flex: 1; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px;">
+                          <label style="width: 100px; text-align: left;">batch_size</label>
+                          <input type="number" v-model="newParam.batch_size" style="width: 100%; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px; text-align: left;">
                         </div>
                       </div>
-                      <div class="dialog-footer" style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px;">
+                      <div class="dialog-footer" style="display: flex; justify-content: center; gap: 12px; margin-top: 30px;">
                         <button @click="showAddParamDialog = false" style="padding: 8px 16px; background: #f5f7fa; border: 1px solid #dcdfe6; border-radius: 4px;">取消</button>
                         <button @click="submitNewParam" style="padding: 8px 16px; background: #409eff; color: white; border: none; border-radius: 4px;">确定</button>
                       </div>
@@ -1073,6 +1103,12 @@ onMounted(() => {
                 开始训练
               </div>
             </div>
+
+            <el-dialog v-model="isPreTrainProcessVisible" class="tip-dialog" :show-close="false" :close-on-click-modal="false">
+              <p>预训练准备中</p>
+              <p>当前阶段：{{ preTrainStage }}</p>
+              <el-progress :percentage="preTrainProcess"/>
+            </el-dialog>
           </div>
         </div>  
       </div>
