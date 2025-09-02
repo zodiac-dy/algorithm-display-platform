@@ -20,6 +20,9 @@ const isPageDMDisabled = ref(false)
 // 数据导入弹窗显示状态
 const importDialogVisible = ref(false)
 
+// 控制导入按钮是否可用
+const isImportDisabled = ref(false)
+
 // 图片缩放、拖拽移动功能
 const scale = ref(1)
 const position = ref({ x: 0, y: 0 });
@@ -163,7 +166,7 @@ const uploadDataset = async () => {
   }
 
   // 直接使用上传的文件对象
-  const fileObjects = uploadFiles.value;
+  const fileObjects = uploadFiles.value
   // console.log(fileObjects)
 
   try {
@@ -186,24 +189,29 @@ const uploadDataset = async () => {
       authToken: localStorage.getItem('authToken') || ''
     }
 
-    // 发送rawdataimport请求获取端口和网关信息
-    const response = await wsManager.sendMessage(requestData, '上传文件');
+    if (isImportDisabled.value) {
+      return
+    }
+    isImportDisabled.value = true 
+
+    const response = await wsManager.sendMessage(requestData, '上传文件')
 
     // 保存端口和网关信息
-    const { port, gateway, session_id: sessionId } = response.params;
-    session_id = sessionId;
+    const { port, gateway, session_id: sessionId } = response.params
+    session_id = sessionId
 
     // 开始上传所有文件
-    ElMessage.success('开始上传文件...');
+    ElMessage.success('开始上传文件...')
     await Promise.all(fileObjects.map(file => 
         uploadFile(file, session_id, port, gateway)
     ));
     
-    ElMessage.success('所有文件上传完成');
-    importDialogVisible.value = false;
+    ElMessage.success('所有文件上传完成')
+    importDialogVisible.value = false
+    isImportDisabled.value = false 
   } catch (error) {
-    console.error('上传出错:', error);
-    ElMessage.error('上传失败');
+    console.error('上传出错:', error)
+    ElMessage.error('上传失败')
   }
 }
 
@@ -1765,7 +1773,7 @@ const goToHome = () => {
       <template #footer>
         <div class="dialog-footer">
           <el-button @click="importDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="uploadDataset">导入</el-button>
+          <el-button type="primary" @click="uploadDataset" :disabled="isImportDisabled">导入</el-button>
         </div>
       </template>
     </el-dialog>
