@@ -9,7 +9,7 @@ import { ERR_CODE } from '../../utils/constants.js'
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 let noTaskCount = 0 // 无任务计数器
-let hasTrainError = false 
+let hasTrainError = false
 
 // 路由
 const router = useRouter()
@@ -83,7 +83,11 @@ const initCharts = () => {
     tooltip: {
       trigger: 'axis',
       formatter: function(params) {
-        return `迭代次数: ${params[0].axisValue}<br/>损失值: ${params[0].value[1].toFixed(6)}`;
+        // 添加安全检查，避免对undefined调用toFixed方法
+        const lossValue = params[0] && params[0].value && params[0].value[1] !== undefined 
+          ? params[0].value[1].toFixed(6) 
+          : '0.000000';
+        return `迭代次数: ${params[0]?.axisValue || 0}<br/>损失值: ${lossValue}`;
       }
     },
     xAxis: { 
@@ -116,8 +120,15 @@ const initCharts = () => {
 
   // 修改setOption调用为防抖版本
   const debouncedSetOption = debounce((chart, option) => {
-    chart.setOption(option, true)
-  }, 300) // 300ms防抖
+    // 确保在主线程中更新图表
+    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+      try {
+        chart.setOption(option, true)
+      } catch (error) {
+        console.error('更新图表时发生错误:', error)
+      }
+    }
+  }, 1000) // 1000ms防抖
 
   requestAnimationFrame(() => {
     debouncedSetOption(totalLossChart, totalLossOption)
@@ -263,7 +274,8 @@ const handleTrainHeartbeat = async (response) => {
     }
     trainingProgress.value = 100
     return
-  } else if (params.status !== 'notask') {
+  }
+  else if (params.status !== 'notask') {
     if (typeof params.percent === 'number') {
       trainingProgress.value = params.percent * 100;
     }
@@ -271,8 +283,11 @@ const handleTrainHeartbeat = async (response) => {
   }
 
   if (params.loss !== -1) {
-    initCharts()
-    //页面取消loading状态
+    // 确保在主线程中初始化图表
+    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+      initCharts()
+    }
+
     loading.value = false
     // 更新损失数据
     const newData = {
@@ -286,7 +301,8 @@ const handleTrainHeartbeat = async (response) => {
     if (historyData.value.length > MAX_HISTORY_LENGTH) {
       historyData.value.shift()
     }
-  } else {
+  }
+  else {
     // 如果没有新的损失数据，不更新图表
     loading.value = true
   }
@@ -301,6 +317,7 @@ const handleTrainHeartbeat = async (response) => {
 const messageHandler = (event) => {
   const response = event.data 
   if (response.operation === 'trainheartbeat') {
+    console.log("收到训练心跳消息:", response) 
     handleTrainHeartbeat(response)
   }
 }
@@ -355,7 +372,10 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   // 清理定时器和事件监听
-  if (heartbeatInterval) clearInterval(heartbeatInterval)
+  if (heartbeatInterval) {
+    clearInterval(heartbeatInterval)
+  }
+  
   if (wsManager.ws) {
     wsManager.ws.removeEventListener('message', postMessage)
   }
@@ -406,8 +426,8 @@ onBeforeUnmount(() => {
         <!-- 训练进度 -->
         <div class="progress-section">
             <div class="progress-bar">
-                <div class="progress" :style="{ width: trainingProgress + '%' }">
-                  {{ trainingProgress.toFixed(2) }}%
+                <div class="progress" :style="{ width: (trainingProgress || 0) + '%' }">
+                  {{ trainingProgress?.toFixed(2) ?? '0.00' }}%
                 </div>
             </div>
         </div>
@@ -583,8 +603,6 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
 }
-
-
 
 /* 内容区域样式 */
 .content-area {

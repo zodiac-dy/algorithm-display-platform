@@ -10,7 +10,8 @@ import { ERR_CODE } from '../../utils/constants.js'
 const router = useRouter()
 
 let systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
-let count = 0
+let trainParamsCache = {}
+let hasSendStartTrain = false
 
 // 获取当前时间
 const currentTime = ref('')
@@ -649,37 +650,19 @@ const handleStartTrain = async () => {
         networkScale: networkScale.value,
       }
     }
+    trainParamsCache = requestData.params
 
-    const response = await wsManager.sendMessage(requestData, '开始训练')
+    const response = await wsManager.sendMessage(requestData, '开始预训练')
     if (response.status !== ERR_CODE.SUCCESS) {
-      ElMessage.error('开始训练失败')
+      ElMessage.error('开始预训练失败')
       return
     }
 
   } catch (error) {
-    console.error('开始训练失败:', error)
-    ElMessage.error('开始训练失败')
+    console.error('开始预训练失败:', error)
+    ElMessage.error('开始预训练失败')
   }
 }
-
-// // 过滤智能体列表
-// const filteredWeightList = computed(() => {
-//   let result = [...weightList.value]
-  
-//   // 按创建用户筛选
-//   if (weightCreator.value) {
-//     result = result.filter(item => item.creator === weightCreator.value)
-//   }
-  
-//   // 按时间排序
-//   if (timeSort.value === '时间正序') {
-//     result.sort((a, b) => new Date(a.date) - new Date(b.date))
-//   } else {
-//     result.sort((a, b) => new Date(b.date) - new Date(a.date))
-//   }
-  
-//   return result
-// })
 
 const getTrainState = async () => {
   const requestData = {
@@ -697,42 +680,26 @@ const getTrainState = async () => {
   // 如果是训练管理按钮，检查训练状态
   if (response.params.state === 0) {
     getAlgorithmList() // 获取算法列表
-  } 
-  else if (response.params.state === 1 ) {
-    ElMessageBox.alert(
-      `训练正在进行中，点击确定跳转到训练页面`,
-      '',
-      {
-        confirmButtonText: '确定',
-        showClose: false
-      }
-    ).then(() => {
+    return
+  }
+
+  let buttonAttr = { confirmButtonText: '确定', showClose: false}
+  if (response.params.state === 1 ) {
+    ElMessageBox.alert(`训练正在进行中，点击确定跳转到训练页面`, '', buttonAttr).then(() => {
       router.push('/training')
     })
   }
   else if (response.params.state === 2) {
-    ElMessageBox.alert(
-      `训练已完成，点击确定跳转到训练页面`,
-      '',
-      {
-        confirmButtonText: '确定',
-        showClose: false
-      }
-    ).then(() => {
+    ElMessageBox.alert(`训练已完成，点击确定跳转到训练页面`, '', buttonAttr).then(() => {
       router.push('/training')
     })
-  } else if (response.params.state === 3) {
-    ElMessageBox.alert(
-      `训练过程出现错误，确定返回创建页面`,
-      '',
-      {
-        confirmButtonText: '确定',
-        showClose: false
-      }
-    ).then(() => {
+  }
+  else if (response.params.state === 3) {
+    ElMessageBox.alert(`训练过程出现错误，确定返回创建页面`, '', buttonAttr).then(() => {
       router.push('/model-training')
     })
-  } else {
+  }
+  else {
     ElMessage.error('系统繁忙')
     router.push('/')
   }
@@ -786,13 +753,42 @@ const handlePreTrainHeartbeat = async (response) => {
         router.push('/model-training')
       })
     }  
-  } else if (params.status === "running") {
+  }
+  else if (params.status === "running") {
     isPreTrainProcessVisible.value = true 
     preTrainStage.value = params.stage 
-    preTrainProcess.value = params.percent.toFixed(2)
-  } else if (params.status === "finish") {
-    isPreTrainProcessVisible.value = false 
-    router.push('/training')
+    // 使用parseFloat确保preTrainProcess是数字类型而非字符串
+    preTrainProcess.value = parseFloat((params.percent * 100).toFixed(2))
+  }
+  else if (params.status === "finish") {
+    if (!hasSendStartTrain) {
+      hasSendStartTrain = true 
+    }
+
+    const requestData = {
+      operation: 'start_train',
+      uid: localStorage.getItem('uid') || '',
+      authToken: localStorage.getItem('authToken') || '',
+      params: trainParamsCache
+    }
+
+    try {
+      const response = await wsManager.sendMessage(requestData, '开始训练')
+      // 确保response存在且状态为SUCCESS才执行跳转
+      if (response && response.status === ERR_CODE.SUCCESS) {
+        if (Object.keys(trainParamsCache).length > 0) {
+          trainParamsCache = {}
+          isPreTrainProcessVisible.value = false 
+          router.push('/training')
+        }
+      } else {
+        console.error('开始训练失败，状态码:', response?.status)
+        ElMessage.error('开始训练失败')
+      }
+    } catch (error) {
+      console.error('开始训练时发生异常:', error)
+      ElMessage.error('开始训练过程中发生异常')
+    }
   }
 }
 
@@ -801,8 +797,9 @@ const messageHandler = (event) => {
   const response = JSON.parse(event.data)
   if (response.operation === 'dataheartbeat') {
     handleDataHeartbeat(response)
-  } else if (response.operation === 'pretrainheartbeat') {
-    console.log("收到心跳消息:", response) 
+  }
+  else if (response.operation === 'pretrainheartbeat') {
+    // console.log("收到预训练心跳消息:", response) 
     handlePreTrainHeartbeat(response)
   }
 }

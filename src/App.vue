@@ -3,7 +3,6 @@ import { useRouter } from 'vue-router'
 import { Plus } from '@element-plus/icons-vue'
 
 const handleButton = async() => {
-  console.log(1111111111111111)
   await new Promise(resolve => setTimeout(resolve, 10000)) // 添加10秒延迟
 }
 
