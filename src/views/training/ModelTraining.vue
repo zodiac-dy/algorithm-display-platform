@@ -761,10 +761,11 @@ const handlePreTrainHeartbeat = async (response) => {
     preTrainProcess.value = parseFloat((params.percent * 100).toFixed(2))
   }
   else if (params.status === "finish") {
-    if (!hasSendStartTrain) {
-      hasSendStartTrain = true 
+    if (hasSendStartTrain) {
+      return
     }
 
+    hasSendStartTrain = true 
     const requestData = {
       operation: 'start_train',
       uid: localStorage.getItem('uid') || '',
@@ -781,11 +782,14 @@ const handlePreTrainHeartbeat = async (response) => {
           isPreTrainProcessVisible.value = false 
           router.push('/training')
         }
-      } else {
+      }
+      else {
+        hasSendStartTrain = false 
         console.error('开始训练失败，状态码:', response?.status)
         ElMessage.error('开始训练失败')
       }
     } catch (error) {
+      hasSendStartTrain = false 
       console.error('开始训练时发生异常:', error)
       ElMessage.error('开始训练过程中发生异常')
     }
