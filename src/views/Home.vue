@@ -212,7 +212,7 @@ const userData = ref([
   { uid: 3, name: '名字3', createtime: '2024-11-01', charactor: 3 },
   { uid: 4, name: '名字4', createtime: '2024-12-01', charactor: 4 },
 ])
-const userDataCache = ref()
+const userDataCache = ref([])
 
 const loadXML = async () => {
   // 从配置文件读取IP地址
@@ -343,6 +343,25 @@ const submitRegister = async () => {
     if (response.status === ERR_CODE.SUCCESS) {
       ElMessage.success('注册新用户成功')
       closeRegisterDialog()
+
+      const userManagerRequestData = {
+        operation: 'user_manager',
+        uid: localStorage.getItem('uid') || '',
+        authToken: localStorage.getItem('authToken') || ''
+      }
+
+      const userManagerResponse = await wsManager.sendMessage(userManagerRequestData, '获取用户列表')
+      userData.value = userManagerResponse.params 
+      userDataCache.value = cloneDeep(userData.value)
+
+      // 为新用户初始化按钮状态
+      userDataCache.value.forEach(user => {
+        if (!rowButtonStates.value[user.uid]) {
+          rowButtonStates.value[user.uid] = {}
+          MouseEvent.initButtonData(rowButtonStates.value[user.uid], 'edit')
+          MouseEvent.initButtonData(rowButtonStates.value[user.uid], 'delete')
+        }
+      })
     } else {
       ElMessage.error('注册新用户失败, 错误码：' + response.status)
     }
@@ -398,7 +417,9 @@ const updatePersonalSettings = async () => {
       return
     }
 
+    ElMessage.success('更新偏好设置成功')
     personSettings.value[key] = cloneDeep(personSettingsCache.value[key])
+    personalSettingsDialogVisible.value = false
 
   } catch (error) {
     await logger.logError(error)
@@ -420,8 +441,6 @@ const getUserData = async () => {
     userData.value = response.params 
     userDataCache.value = cloneDeep(userData.value)
     userManagerDialogVisible.value = true
-    console.log("userManagerDialogVisible.value=", userManagerDialogVisible.value)
-    console.log("userDataCache.value=", userDataCache.value)
   
     // 在获取任务列表后初始化 
     userDataCache.value.forEach(user => { 
@@ -817,7 +836,10 @@ onMounted(async () => {
             <el-select v-if="editingUsers[scope.row.uid]" v-model="scope.row.charactor" size="small">
               <el-option v-for="item in ROLE_OPTIONS" :key="item.value" :label="item.label" :value="item.value"/>
             </el-select>
-            <span v-else>{{ ROLE_OPTIONS[scope.row.charactor-1].label }}</span>
+            <span v-else>
+              {{ scope.row.charactor && scope.row.charactor >= 1 && scope.row.charactor <= ROLE_OPTIONS.length ? 
+                ROLE_OPTIONS[scope.row.charactor-1].label : '未知角色' }}
+            </span>
           </template>
         </el-table-column>
         <el-table-column prop="createtime" label="注册时间" min-width="40" align="center" header-align="center" />

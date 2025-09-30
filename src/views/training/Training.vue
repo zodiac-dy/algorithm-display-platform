@@ -343,14 +343,14 @@ const initWebSocket = async () => {
     
     wsManager.ws.addEventListener('message', postMessage)
     
-    // 开始心跳监听
-    heartbeatInterval = setInterval(() => {
-      if (wsManager.ws && wsManager.ws.readyState === WebSocket.OPEN) {
-        wsManager.ws.send(JSON.stringify({
-          operation: 'trainheartbeat'
-        }))
-      }
-    }, 5000) // 每5秒发送一次心跳
+    // 后端收到后会受到影响，要求暂时注释，20250930 
+    // heartbeatInterval = setInterval(() => {
+    //   if (wsManager.ws && wsManager.ws.readyState === WebSocket.OPEN) {
+    //     wsManager.ws.send(JSON.stringify({
+    //       operation: 'trainheartbeat'
+    //     }))
+    //   }
+    // }, 5000) // 每5秒发送一次心跳
     
   } catch (error) {
     console.error('WebSocket连接失败:', error)
