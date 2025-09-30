@@ -138,7 +138,7 @@ const registerForm = reactive({
   username: '',
   password: '',
   confirmPassword: '',
-  role: '访客',
+  role: 4,
 })
 
 // 错误信息
@@ -168,7 +168,7 @@ const openRegisterDialog = () => {
   registerForm.username = ''
   registerForm.password = ''
   registerForm.confirmPassword = ''
-  registerForm.role = '访客'
+  registerForm.role = 4 
 }
 
 // 个人设置相关
