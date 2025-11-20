@@ -25,8 +25,8 @@ copy /y run.bat nginx\
 copy /y stop.bat nginx\
 
 echo step(5/5): pack to zip
-REM 5. 将nginx目录打包为瑶光.zip
-powershell Compress-Archive -Path nginx -DestinationPath "algorithm-display-platform.zip" -Force
+REM 5. 将nginx目录打包为algorithm-display-platform.zip
+powershell -ExecutionPolicy Bypass -Command "Compress-Archive -Path nginx -DestinationPath 'algorithm-display-platform.zip' -Force"
 
 echo pack completed!
 pause
