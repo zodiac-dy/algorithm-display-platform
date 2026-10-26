@@ -47,6 +47,8 @@ class WebSocketManager extends EventTarget {
         this.ws.onopen = () => {
           this.reconnectAttempts = 0
           this.processMessageQueue()
+          // 通知页面重新挂载消息监听，避免重连后丢失心跳
+          this.dispatchEvent(new Event('open'))
         }
 
         this.ws.onmessage = (event) => {

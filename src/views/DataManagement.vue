@@ -73,9 +73,9 @@ const stopDrag = () => {
 
 const uploadFiles = ref([])
 const selectedFiles = ref([])
+const uploadProgress = ref(0)
 let session_id = null;
 let totalSize = 0;
-let uploadedSize = 0;
 
 // 标注任务弹窗状态
 const taskDetailDialogVisible = ref(false)
@@ -123,6 +123,9 @@ const contextMenuCtrl = ref({
 const contextMenuPosition = ref({ x: 0, y: 0 })
 const currentDataset = ref(null)
 
+// 数据集删除状态：按 datasetId 保存进度，进度由 dataheartbeat 上报
+const deletingDatasets = ref({})
+
 // 筛选弹窗显示状态
 const filterDialogVisible = ref(false)
 const isAutoFiltering = ref(false)
@@ -148,6 +151,7 @@ const AUDIT_ST_SHOW_MAP = {
 const openFileSelector = () => {
   importDialogVisible.value = true
   uploadFiles.value = []
+  uploadProgress.value = 0
 }
 
 function handleSubmit(next) {
@@ -169,10 +173,17 @@ const uploadDataset = async () => {
   const fileObjects = uploadFiles.value
   // console.log(fileObjects)
 
+  if (isImportDisabled.value) {
+    return
+  }
+  isImportDisabled.value = true
+
   try {
-    // 计算总大小
+    // 计算总大小，并重置本次上传进度
     totalSize = uploadFiles.value.reduce((sum, fileInfo) => sum + (fileInfo.file?.size || fileInfo.size), 0);
-    
+    uploadProgress.value = 0
+    let sentBytes = 0
+
     const requestData = {
       operation: 'rawdataimport',
       uid: localStorage.getItem('uid') || '',
@@ -189,12 +200,11 @@ const uploadDataset = async () => {
       authToken: localStorage.getItem('authToken') || ''
     }
 
-    if (isImportDisabled.value) {
+    const response = await wsManager.sendMessage(requestData, '上传文件')
+    if (response.status !== ERR_CODE.SUCCESS) {
+      ElMessage.error(response.params?.message || '上传请求失败')
       return
     }
-    isImportDisabled.value = true 
-
-    const response = await wsManager.sendMessage(requestData, '上传文件')
 
     // 保存端口和网关信息
     const { port, gateway, session_id: sessionId } = response.params
@@ -203,19 +213,26 @@ const uploadDataset = async () => {
     // 开始上传所有文件
     ElMessage.success('开始上传文件...')
     await Promise.all(fileObjects.map(file => 
-        uploadFile(file, session_id, port, gateway)
+        uploadFile(file, session_id, port, gateway, (bytes) => {
+          sentBytes += bytes
+          uploadProgress.value = totalSize > 0
+            ? Math.min(100, (sentBytes / totalSize) * 100)
+            : 0
+        })
     ));
     
+    uploadProgress.value = 100
     ElMessage.success('所有文件上传完成')
     importDialogVisible.value = false
-    isImportDisabled.value = false 
   } catch (error) {
     console.error('上传出错:', error)
     ElMessage.error('上传失败')
+  } finally {
+    isImportDisabled.value = false
   }
 }
 
-const uploadFile = async (file, sessionId, port, gateway) => {
+const uploadFile = async (file, sessionId, port, gateway, onBytesSent = null) => {
   console.log("file", file)
   console.log("file.arrayBuffer()", file.arrayBuffer())
   const CHUNK_SIZE = 1024 * 1024; // 1MB
@@ -227,8 +244,6 @@ const uploadFile = async (file, sessionId, port, gateway) => {
     dataWs.onopen = resolve;
     dataWs.onerror = reject;
   });
-  
-  let fileUploaded = 0;
   
   try {
     // 确保file是有效的File对象
@@ -257,8 +272,9 @@ const uploadFile = async (file, sessionId, port, gateway) => {
     while (offset < file.size) {
       const chunk = file.slice(offset, offset + CHUNK_SIZE);
       dataWs.send(await chunk.arrayBuffer());
-      fileUploaded += chunk.size;
-      uploadedSize += chunk.size;
+      if (onBytesSent) {
+        onBytesSent(chunk.size)
+      }
       offset += chunk.size;
     }
   } catch (error) {
@@ -541,7 +557,7 @@ const taskData = ref({
   name: '测试数据包', 
   description: '这是一个测试数据包的描述', 
   total: 100, 
-  distributed: 30,
+  distributed: 1,
   status: 0,
 }) 
 
@@ -1168,12 +1184,33 @@ const currentTime = ref('')
 const wsConnected = ref(false)
 
 // 初始化WebSocket连接
+let activeMessageWs = null
+
+const attachMessageHandler = () => {
+  if (!wsManager.ws || activeMessageWs === wsManager.ws) {
+    return
+  }
+  if (activeMessageWs) {
+    activeMessageWs.removeEventListener('message', messageHandler)
+  }
+  wsManager.ws.addEventListener('message', messageHandler)
+  activeMessageWs = wsManager.ws
+}
+
+const handleWsOpen = () => {
+  wsConnected.value = true
+  attachMessageHandler()
+}
+
 const initWebSocket = async () => {
   try {
     if (!wsManager.ws || wsManager.ws.readyState !== WebSocket.OPEN) {
       await wsManager.connect()
     }
     wsConnected.value = true
+
+    // 连接建立后再挂载消息监听，避免直接访问本页面时错过心跳
+    attachMessageHandler()
   } catch (error) {
     console.error('WebSocket连接失败:', error)
   }
@@ -1182,7 +1219,7 @@ const initWebSocket = async () => {
 const handleDataHeartbeat = (response) => {
   // console.log('收到心跳包:', response)
   // 转换数据格式
-  datasets.value = response.params.map(item => ({
+  const incoming = response.params.map(item => ({
     datasetId: item.id,
     name: item.id,
     status: item.status,
@@ -1191,6 +1228,18 @@ const handleDataHeartbeat = (response) => {
     size: item.size,
     attribute: item.attribute
   }))
+
+  // 正在删除的数据集即使已从后端列表移除，也先保留卡片，等进度条走到100%后由前端移除
+  const deletingIds = new Set(Object.keys(deletingDatasets.value))
+  if (deletingIds.size > 0) {
+    const incomingIds = new Set(incoming.map(item => item.datasetId))
+    const retained = datasets.value.filter(item =>
+      deletingIds.has(item.datasetId) && !incomingIds.has(item.datasetId)
+    )
+    datasets.value = [...incoming, ...retained]
+  } else {
+    datasets.value = incoming
+  }
 
   // 检查当前数据集ID是否匹配
   if (currentDataset.value && filterDialogVisible.value) {
@@ -1203,12 +1252,84 @@ const handleDataHeartbeat = (response) => {
   }
 }
 
+// 处理单个数据集的删除进度（由 dataheartbeat 携带）
+const handleDeleteProgress = (state) => {
+  if (!state || !state.dataset_id) {
+    return
+  }
+
+  const datasetId = state.dataset_id
+  const item = deletingDatasets.value[datasetId]
+  if (!item || item.token !== state.token) {
+    return
+  }
+
+  item.progress = Math.min(100, Math.max(0, Number(state.progress) || 0))
+  item.message = state.message || item.message
+
+  if (state.status === 'scanning' || state.status === 'deleting') {
+    item.status = state.status
+    return
+  }
+
+  if (state.status === 'done') {
+    item.progress = 100
+    item.status = 'done'
+    if (item.removalScheduled) {
+      return
+    }
+    item.removalScheduled = true
+    ElMessage.success(state.message || `数据集 ${datasetId} 删除完成`)
+    // 让红色进度条先走完并停留一小段时间，再移除卡片
+    setTimeout(() => {
+      datasets.value = datasets.value.filter(dataset => dataset.datasetId !== datasetId)
+      delete deletingDatasets.value[datasetId]
+    }, 500)
+    return
+  }
+
+  if (state.status === 'failed') {
+    if (item.notified) {
+      return
+    }
+    item.notified = true
+    ElMessage.error(state.message || `数据集 ${datasetId} 删除失败`)
+    delete deletingDatasets.value[datasetId]
+  }
+}
+
+const getDatasetDeleteState = (datasetId) => deletingDatasets.value[datasetId]
+
+const isDatasetDeleting = (datasetId) => {
+  const state = getDatasetDeleteState(datasetId)
+  return !!state && state.status !== 'failed'
+}
+
+const getDatasetDisplayProgress = (dataset) => {
+  const state = getDatasetDeleteState(dataset.datasetId)
+  return state ? state.progress : dataset.progress
+}
+
+const getDatasetProgressText = (dataset) => {
+  const state = getDatasetDeleteState(dataset.datasetId)
+  if (!state) {
+    return `${Math.floor(dataset.progress)}%`
+  }
+  if (state.status === 'done') {
+    return '删除完成'
+  }
+  return `删除中 ${Math.floor(state.progress)}%`
+}
+
 // 添加WebSocket消息监听
 const messageHandler = (event) => {
   const response = JSON.parse(event.data)
   // console.log('收到消息:', response.operation) 
   if (response.operation === 'dataheartbeat') {
     handleDataHeartbeat(response)
+    if (response.delete_progress) {
+      handleDeleteProgress(response.delete_progress)
+    }
   } else if (response.operation === 'processheartbeat') {
     handleAuditContentProcessUpdate(response)
   } else if (response.operation === 'labeltask_audit_generate_done') {
@@ -1216,20 +1337,18 @@ const messageHandler = (event) => {
   }
 }
 
+let timeInterval = null
+
 onMounted(() => {
   systemName = sessionStorage.getItem('systemName') // 从 sessionStorage 中获取系统名称
 
   // 更新时间
   Common.updateTime(currentTime)
-  setInterval(() => Common.updateTime(currentTime), 1000)
+  timeInterval = setInterval(() => Common.updateTime(currentTime), 1000)
 
   document.addEventListener('click', handleDocumentClick)
+  wsManager.addEventListener('open', handleWsOpen)
   initWebSocket()
- 
-  if (wsManager.ws) {
-    wsManager.ws.addEventListener('message', messageHandler)
-    window._currentMessageHandler = messageHandler
-  }
 
   // Initialize button states for all tasks
   taskList.value.forEach(task => {
@@ -1245,10 +1364,15 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleDocumentClick)
+  if (timeInterval) {
+    clearInterval(timeInterval)
+    timeInterval = null
+  }
   // 移除WebSocket消息监听
-  if (wsManager.ws && window._currentMessageHandler) {
-    wsManager.ws.removeEventListener('message', window._currentMessageHandler)
-    delete window._currentMessageHandler
+  wsManager.removeEventListener('open', handleWsOpen)
+  if (activeMessageWs) {
+    activeMessageWs.removeEventListener('message', messageHandler)
+    activeMessageWs = null
   }
 })
 
@@ -1257,10 +1381,6 @@ const handleDocumentClick = (event) => {
     contextMenuCtrl.value.visible = false
   }
 }
-
-onBeforeUnmount(() => {
-  document.removeEventListener('click', handleDocumentClick)
-})
 
 // 获取状态图标路径
 const getStatusIcon = (status) => {
@@ -1292,6 +1412,76 @@ const showContextMenu = (event, dataset) => {
   contextMenuCtrl.value.formatDisable = status !== 'imported'
   contextMenuCtrl.value.startFilterDisable = status !== 'formated' && status !== 'autofiltering' && status !== 'autofiltered'
   console.log("contextMenuCtrl=", contextMenuCtrl.value)
+}
+
+// 删除当前选中的单个数据集
+const deleteCurrentDataset = async () => {
+  contextMenuCtrl.value.visible = false
+
+  const dataset = currentDataset.value
+  if (!dataset) {
+    ElMessage.error('未选择数据集')
+    return
+  }
+
+  const datasetId = dataset.datasetId
+  if (deletingDatasets.value[datasetId]) {
+    ElMessage.warning(`数据集 ${datasetId} 正在删除`)
+    return
+  }
+  if (Object.keys(deletingDatasets.value).length > 0) {
+    ElMessage.warning('当前有数据集正在删除，请稍后再试')
+    return
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      `确认删除数据集 ${datasetId}？该数据集的原始数据、格式化数据、筛选数据、缩略图缓存和元数据都会被删除，且不可恢复。`,
+      '删除确认',
+      {
+        confirmButtonText: '确认删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger'
+      }
+    )
+  } catch (error) {
+    return
+  }
+
+  const token = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+  deletingDatasets.value[datasetId] = {
+    token,
+    progress: 0,
+    status: 'scanning',
+    message: '正在统计待删除数据...',
+    removalScheduled: false,
+    notified: false
+  }
+
+  try {
+    const response = await wsManager.sendMessage({
+      operation: 'rawdatadelete',
+      authToken: localStorage.getItem('authToken') || '',
+      uid: localStorage.getItem('uid') || '',
+      params: { id: datasetId, token }
+    }, `删除数据集 ${datasetId}`)
+
+    if (response.status !== ERR_CODE.SUCCESS) {
+      delete deletingDatasets.value[datasetId]
+      ElMessage.error(response.params?.message || '删除请求失败')
+      return
+    }
+
+    const state = deletingDatasets.value[datasetId]
+    if (state) {
+      state.message = response.params?.message || state.message
+    }
+  } catch (error) {
+    console.error('删除数据集请求出错:', error)
+    delete deletingDatasets.value[datasetId]
+    ElMessage.error('删除请求出错')
+  }
 }
 
 const formatDataset = async () => {
@@ -1572,10 +1762,13 @@ const goToHome = () => {
               </div>
               <div class="dataset-info">
                 <div class="dataset-name">{{ dataset.name }}</div>
-                <div class="progress-bar">
-                  <div class="progress" :style="{ width: dataset.progress + '%' }"></div>
+                <div class="progress-bar" :class="{ 'deleting': isDatasetDeleting(dataset.datasetId) }">
+                  <div class="progress" :class="{ 'delete-progress': isDatasetDeleting(dataset.datasetId) }"
+                       :style="{ width: getDatasetDisplayProgress(dataset) + '%' }"></div>
                 </div>
-                <div class="progress-text">{{ Math.floor(dataset.progress) }}%</div>
+                <div class="progress-text" :class="{ 'deleting': isDatasetDeleting(dataset.datasetId) }">
+                  {{ getDatasetProgressText(dataset) }}
+                </div>
               </div>
             </div>
           </div>
@@ -1592,12 +1785,15 @@ const goToHome = () => {
       <div class="context-menu-item" :class="{ 'disabled': contextMenuCtrl?.startFilterDisable }" @click="startFilter" @click.stop>
         开始筛选
       </div>
+      <div class="context-menu-item danger" @click="deleteCurrentDataset" @click.stop>
+        删除
+      </div>
       <!-- <div class="context-menu-item" @click="viewOriginalData" :class="{ 'disabled': ['importing', 'formating', 'autofiltering'].includes(currentDataset?.status) }">查看原始数据</div> -->
     </div>
 
     <!-- 隐藏的文件输入 -->
     <input ref="fileInputRef" type="file" multiple accept="image/*,video/*,audio/*" style="display: none;" @change="handleFileSelect"/>
-    
+
     <!-- 数据筛选弹窗 -->
     <div v-if="filterDialogVisible" class="filter-dialog">
       <div class="filter-dialog-header">
@@ -1766,9 +1962,10 @@ const goToHome = () => {
         </div>
       </div>
 
-      <!-- 在此处添加导入进度条 -->
+      <!-- 上传进度条：按实际发送的字节数计算 -->
       <div class="upload-progress-container">
-        <div class="upload-progress-bar"></div>
+        <div class="upload-progress-bar" :style="{ width: uploadProgress + '%' }"></div>
+        <span class="upload-progress-text">{{ Math.floor(uploadProgress) }}%</span>
       </div>
       <template #footer>
         <div class="dialog-footer">
@@ -2126,6 +2323,22 @@ const goToHome = () => {
 
 .context-menu-item.disabled:hover {
   background-color: transparent;
+}
+
+.context-menu-item.danger {
+  color: #f56c6c;
+}
+
+.context-menu-item.danger:hover {
+  background-color: #fef0f0;
+}
+
+.progress.delete-progress {
+  background: linear-gradient(45deg, #f56c6c, #d9534f);
+}
+
+.progress-text.deleting {
+  color: #f56c6c;
 }
 
 /* 筛选弹窗样式 */
@@ -2788,6 +3001,7 @@ const goToHome = () => {
 }
 
 .upload-progress-container {
+  position: relative;
   height: 30px;
   background-color: #f5f5f5;
   border-radius: 15px;
@@ -2799,6 +3013,16 @@ const goToHome = () => {
   width: 0%;
   background: linear-gradient(45deg, #4CAF50, #45a049);
   transition: width 0.3s ease;
+}
+.upload-progress-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #303133;
+  font-size: 12px;
+  pointer-events: none;
 }
 .operation-annotation-button,
 .operation-delete-button,
